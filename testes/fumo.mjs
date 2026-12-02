@@ -646,6 +646,27 @@ try {
 
   await ctx.close()
 
+  await passo('inglês (beta): ecrã inicial, escolher clube e separadores', async () => {
+    const c3 = await browser.newContext({ viewport: { width: 1280, height: 800 } })
+    const p3 = await c3.newPage()
+    p3.on('pageerror', (e) => erros.push(`pageerror (inglês): ${e.message}`))
+    await p3.goto(URL_BASE, { waitUntil: 'networkidle' })
+    await p3.getByRole('button', { name: 'English (beta)' }).click()
+    await p3.getByRole('heading', { name: 'New game' }).waitFor({ timeout: 10000 })
+    await p3.getByRole('button', { name: 'Generate world' }).click()
+    await p3.getByText('Choose your club').first().waitFor({ timeout: 10000 })
+    await p3.locator('button.cartao.clube').first().click()
+    await p3.getByRole('button', { name: 'Sign contract' }).click()
+    await p3.getByRole('button', { name: 'Play matchday' }).waitFor({ timeout: 10000 })
+    await p3.getByRole('button', { name: 'Squad', exact: true }).click()
+    await p3.waitForTimeout(300)
+    await p3.screenshot({ path: join(OUT, '17-ingles.png') })
+    await p3.getByRole('button', { name: 'Menu' }).click()
+    await p3.getByRole('button', { name: 'Português' }).click()
+    await p3.getByRole('button', { name: 'Jogar jornada' }).waitFor({ timeout: 10000 })
+    await c3.close()
+  })
+
   await passo('app instalável: manifesto, e abre sem rede logo depois da 1.ª visita', async () => {
     const c2 = await browser.newContext({ viewport: { width: 390, height: 844 } })
     const p2 = await c2.newPage()

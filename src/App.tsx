@@ -26,6 +26,7 @@ import { espacoLivre, trocarPara } from './jogo/espacos'
 import { aplicarDificuldade, DIFICULDADES, type Dificuldade } from './core/dificuldade'
 import { Espacos } from './ui/Espacos'
 import { Instalar } from './ui/Instalar'
+import { linguaAtual, mudarLingua, type Lingua } from './ui/lingua'
 import { Emblema } from './ui/Emblema'
 import { Dicas } from './ui/Dicas'
 import { Forca, Plantel } from './ui/Plantel'
@@ -120,6 +121,12 @@ function Inicio({ temJogo, continuar, novo, copia, aberto, mudou }: { temJogo: b
         <img src="./favicon.svg" alt="" width={72} height={72} />
         <h1>Mister-foot</h1>
         <p className="lema">Só mais uma jornada.</p>
+        <div className="linguas" role="group" aria-label="Idioma / Language">
+          {([['pt', 'Português'], ['en', 'English (beta)']] as [Lingua, string][]).map(([l, t]) => (
+            <button key={l} type="button" className={`botao fantasma ${linguaAtual() === l ? 'ativo' : ''}`} aria-pressed={linguaAtual() === l}
+              onClick={() => { if (linguaAtual() !== l) mudarLingua(l) }}>{t}</button>
+          ))}
+        </div>
       </div>
       {temJogo && (
         <button className="botao principal grande" onClick={continuar}>Continuar carreira</button>
