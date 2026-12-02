@@ -106,7 +106,9 @@ describe('repetição 2D', () => {
           }
           // No penálti, só o marcador e o guarda-redes estão na área no remate.
           if (origem === 'penalti') {
-            const ps = caricasEm(c, c.tRemate)
+            // Com recarga, a regra vale para o primeiro remate (depois todos podem entrar).
+            const prim = c.acoes.some((x) => x.tipo === 'recarga') ? c.acoes.find((x) => x.tipo === 'defesa' || x.tipo === 'trave')!.t - 0.3 : c.tRemate
+            const ps = caricasEm(c, prim)
             c.caricas.forEach((k, i) => {
               if (k.id === c.rematadorId || k.pos === 'GR') return
               expect(ps[i][0]).toBeLessThan(88.6)
@@ -287,6 +289,8 @@ describe('variedade dos lances 2D', () => {
     expect(conta.recarga ?? 0).toBeGreaterThan(n * 0.06)
     expect(conta.desvio ?? 0).toBeGreaterThan(n * 0.03)
     expect(conta.trave ?? 0).toBeGreaterThan(n * 0.02)
-    expect(assinaturas.size).toBeGreaterThan(60)
+    expect(conta.dividida ?? 0).toBeGreaterThan(n * 0.03)
+    expect(conta.ressalto ?? 0).toBeGreaterThan(n * 0.01)
+    expect(assinaturas.size).toBeGreaterThan(150)
   })
 })

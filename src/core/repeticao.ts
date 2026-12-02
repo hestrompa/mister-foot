@@ -84,7 +84,7 @@ export interface AcaoRep {
    * 'tabela': o autor devolve de primeira ao rematador; 'chapeu': o autor pica a bola por cima do guarda-redes;
    * 'defesa': grande defesa do autor (guarda-redes); 'joelhos': o autor desliza de joelhos a festejar.
    */
-  tipo: 'finta' | 'falta' | 'tabela' | 'chapeu' | 'defesa' | 'joelhos' | 'curto' | 'entrada' | 'poste2' | 'marcacao' | 'arrancada' | 'desarme' | 'corte' | 'bloqueio' | 'lancamento' | 'cabeca' | 'cartao' | 'lesao' | 'recarga' | 'desvio' | 'trave' | 'ressalto'
+  tipo: 'finta' | 'falta' | 'tabela' | 'chapeu' | 'defesa' | 'joelhos' | 'curto' | 'entrada' | 'poste2' | 'marcacao' | 'arrancada' | 'desarme' | 'corte' | 'bloqueio' | 'lancamento' | 'cabeca' | 'cartao' | 'lesao' | 'recarga' | 'desvio' | 'trave' | 'ressalto' | 'dividida'
   /** Instante da finta. */
   t: number
   /** Quem finta e quem vai ao chão. */
@@ -223,6 +223,8 @@ interface Guiao {
   /** A defesa foi apanhada em contra-ataque (chega atrasada). */
   contra: boolean
   festa?: { tipo: TipoFesta; t: number }
+  /** Penálti com recarga: depois do primeiro remate todos podem entrar na área. */
+  tPenalti?: number
 }
 
 /**
@@ -276,7 +278,8 @@ function guiao(rng: Rng, l: Lance, rem: Lugar, pas: Lugar | undefined, dfs: Luga
   let cabeca = false
   let forcaRemate = 27
 
-  const conducaoEPasse = (A: { x: number; y: number }, B: { x: number; y: number }, tConduz: number, condutor: Lugar, pFinta: number) => {
+  /** Devolve o instante em que o condutor chega a B (a bola dividida faz perder tempo). */
+  const conducaoEPasse = (A: { x: number; y: number }, B: { x: number; y: number }, tConduz: number, condutor: Lugar, pFinta: number): number => {
     bola.push({ t: 0, ...A, z: 0 })
     const candidatos = ld.filter((c) => c !== gr && c !== dfs && c.pos !== 'GR')
     const meios = candidatos.filter((c) => c.pos === 'MED')
@@ -297,10 +300,26 @@ function guiao(rng: Rng, l: Lance, rem: Lugar, pas: Lugar | undefined, dfs: Luga
       passos.push({ t: tm - 0.25, x: lerp(A.x, M0.x, 0.85) - 0.9, y: lerp(A.y, M0.y, 0.85) }, { t: tm + 0.05, x: M.x - 0.9, y: M.y })
       fixos.set(vitima.id, [{ t: 0, ...ini }, { t: tm - 0.3, ...toque }, { t: tm + 0.1, ...chao }, { t: tm + 1.3, ...chao }])
       g.acoes.push({ tipo: 'finta', t: tm, autorId: condutor.id, vitimaId: vitima.id, de: toque, ate: chao })
+    } else if (candidatos.length && rng.chance(0.3)) {
+      // Bola dividida: um adversário entra ao mesmo tempo, a bola ressalta e o condutor (mais forte, ou com sorte) fica com ela.
+      const quem = rng.pick(meios.length ? meios : candidatos)
+      const tm = tConduz * 0.5
+      tConduz += 0.7
+      const lado = sinal()
+      const M0 = { x: lerp(A.x, B.x, 0.5), y: lerp(A.y, B.y, 0.5) }
+      const M2 = { x: M0.x + 1.6 + r() * 1.2, y: clamp(M0.y + lado * (1.8 + r() * 1.5), 3, 65) }
+      const ini = { x: M0.x + 6, y: clamp(M0.y + lado * 2, 2, 66) }
+      const choque = { x: M0.x + 1.3, y: M0.y }
+      const depois = { x: M0.x + 0.6, y: clamp(M0.y - lado * 1.6, 2, 66) }
+      bola.push({ t: tm - 0.05, ...M0, z: 0 }, { t: tm + 0.45, ...M2, z: 0.5 })
+      passos.push({ t: tm - 0.05, x: M0.x - 0.9, y: M0.y }, { t: tm + 0.5, x: M2.x - 0.9, y: M2.y })
+      fixos.set(quem.id, [{ t: 0, ...ini }, { t: tm - 0.05, ...choque }, { t: tm + 0.4, ...depois }, { t: tm + 1.2, x: depois.x - 1.5, y: depois.y }])
+      g.acoes.push({ tipo: 'dividida', t: tm, autorId: quem.id, vitimaId: condutor.id, de: choque, ate: M2 })
     }
     bola.push({ t: tConduz, ...B, z: 0 })
     passos.push({ t: tConduz, x: B.x - 0.9, y: B.y }, { t: tConduz + 0.8, x: B.x + 3.5, y: lerp(B.y, 34, 0.15) })
     fixos.set(condutor.id, passos)
+    return tConduz
   }
   /** Corrida do rematador até S, a chegar em tS. */
   const corridaRematador = (desvio: number) => {
@@ -316,7 +335,7 @@ function guiao(rng: Rng, l: Lance, rem: Lugar, pas: Lugar | undefined, dfs: Luga
       const A = { x: contra ? 28 + r() * 10 : 50 + r() * 10, y: yc }
       const B = { x: A.x + (contra ? 26 + r() * 6 : 15 + r() * 7), y: lerp(yc, 34, 0.2) }
       // Conduz mais depressa quem é mais rápido.
-      const tConduz = (contra ? 3.2 : 1.9) * (1.12 - 0.24 * n01((pas ?? rem).a.vel))
+      let tConduz = (contra ? 3.2 : 1.9) * (1.12 - 0.24 * n01((pas ?? rem).a.vel))
       // Bola passada pelo bom passador viaja mais depressa e mais certinha.
       const vPasse = 15 + 8 * n01((pas ?? rem).a.pas)
       const ala = l.corredor !== 0
@@ -338,10 +357,22 @@ function guiao(rng: Rng, l: Lance, rem: Lugar, pas: Lugar | undefined, dfs: Luga
         fixos.set(rem.id, [{ t: 0, x: A.x - 0.9, y: A.y }, { t: tP, x: A2.x - 0.9, y: A2.y }, { t: tP + (tS - tP) * 0.5, x: lerp(A2.x, S.x, 0.55), y: lerp(A2.y, S.y, 0.45) }, { t: tS, x: S.x - 0.7, y: S.y }])
         g.acoes.push({ tipo: 'tabela', t: tR1, autorId: pas.id, vitimaId: rem.id, de: P, ate: S })
       } else if (pas) {
-        conducaoEPasse(A, B, tConduz, pas, contra ? 0.7 : 0.55)
+        tConduz = conducaoEPasse(A, B, tConduz, pas, contra ? 0.7 : 0.55)
         tS = tConduz + Math.max(0.5, dist(B, S) / vPasse)
         // Cruzamento das alas vai pelo ar (mais vezes com bons passadores); cabeceia quem é forte no ar.
-        if (ala && rng.chance(0.4 + 0.3 * n01(pas.a.pas))) { arco(bola, tConduz, tS, B, S, null, 2.2, 0, 6); cabeca = rng.chance(0.3 + 0.55 * n01(rem.a.fis)) } else bola.push({ t: tS, ...S, z: 0 })
+        const tocados = ld.filter((c) => c !== gr && c !== dfs && c.pos !== 'GR' && !fixos.has(c.id))
+        if (ala && rng.chance(0.4 + 0.3 * n01(pas.a.pas))) { arco(bola, tConduz, tS, B, S, null, 2.2, 0, 6); cabeca = rng.chance(0.3 + 0.55 * n01(rem.a.fis)) }
+        else if (tocados.length && dist(B, S) > 9 && rng.chance(0.22 * (1.3 - 0.6 * n01(pas.a.pas)))) {
+          // O passe bate no pé de um defesa a meio do caminho e a bola, mais lenta, sobra na mesma para o rematador.
+          const quem = rng.pick(tocados)
+          const Q = { x: lerp(B.x, S.x, 0.45), y: lerp(B.y, S.y, 0.45) + sinal() * 1.2 }
+          const tQ = tConduz + dist(B, Q) / vPasse
+          tS = tQ + Math.max(0.6, dist(Q, S) / 9)
+          bola.push({ t: tQ, ...Q, z: 0.2 })
+          arco(bola, tQ, tS, Q, S, null, 0.9, 0, 5)
+          fixos.set(quem.id, [{ t: 0, x: Q.x + 6, y: clamp(Q.y + 3, 2, 66) }, { t: tQ, x: Q.x + 0.9, y: Q.y + 0.6 }, { t: tQ + 0.6, x: Q.x + 0.4, y: Q.y + 0.4 }])
+          g.acoes.push({ tipo: 'ressalto', t: tQ, autorId: quem.id, vitimaId: rem.id, de: Q, ate: S })
+        } else bola.push({ t: tS, ...S, z: 0 })
         corridaRematador((yc - 34) * 0.25 + sinal() * (2 + r() * 3))
       } else {
         // Sem passe: o rematador conduz até ao remate.
@@ -358,8 +389,8 @@ function guiao(rng: Rng, l: Lance, rem: Lugar, pas: Lugar | undefined, dfs: Luga
       const B = { x: A.x + 6, y: lerp(yc, 34, 0.3) }
       S = { x: 75 + r() * 5, y: 34 + sinal() * r() * 12 }
       if (pas) {
-        conducaoEPasse(A, B, 1.1, pas, 0.3)
-        tS = 1.1 + Math.max(0.5, dist(B, S) / 16)
+        const tB = conducaoEPasse(A, B, 1.1, pas, 0.3)
+        tS = tB + Math.max(0.5, dist(B, S) / 16)
         bola.push({ t: tS, ...S, z: 0 })
         corridaRematador(sinal() * (3 + r() * 3))
       } else {
@@ -483,16 +514,19 @@ function guiao(rng: Rng, l: Lance, rem: Lugar, pas: Lugar | undefined, dfs: Luga
 
   // Segunda bola: o primeiro remate é defendido, bate no poste ou num defesa, e a bola sobra para o rematador.
   // O desfecho do motor é sempre o do último remate (a recarga).
-  const pSegunda = l.origem === 'penalti' || (l.origem === 'livre' && l.esquema !== 'cruzar') ? 0
+  const pSegunda = l.origem === 'livre' && l.esquema !== 'cruzar' ? 0
+    : l.origem === 'penalti' ? (l.desfecho === 'fora' ? 0 : 0.12)
     : l.desfecho === 'golo' ? 0.24 : l.desfecho === 'defesa' ? 0.2 : l.desfecho === 'poste' ? 0.14 : 0.1
   let bloqueador: Lugar | undefined
   if (gr && rng.chance(pSegunda)) {
     const T1 = g.tRemate
     const P1 = { ...S }
-    const tipo = rng.pick<'defesa' | 'poste' | 'bloqueio'>(['defesa', 'defesa', 'defesa', 'poste', 'bloqueio', 'bloqueio'])
+    const pen = l.origem === 'penalti'
+    const tipo = pen ? (rng.chance(0.75) ? 'defesa' : 'poste') : rng.pick<'defesa' | 'poste' | 'bloqueio'>(['defesa', 'defesa', 'defesa', 'poste', 'bloqueio', 'bloqueio'])
     // Quem remata primeiro: um colega livre (avançado ou médio), ou o próprio rematador.
     const livres = la.filter((c) => c !== rem && c !== pas && c.pos !== 'GR' && c.pos !== 'DEF' && !fixos.has(c.id))
-    const X = livres.length && rng.chance(0.5) ? rng.pick(livres) : rem
+    const X = !pen && livres.length && rng.chance(0.5) ? rng.pick(livres) : rem
+    if (pen) g.tPenalti = T1
     const zP1 = cabeca ? 1.6 : 0
     if (bola[bola.length - 1].t < T1) bola.push({ t: T1, ...P1, z: zP1 })
     let O = { x: 0, y: 0 }
@@ -504,7 +538,8 @@ function guiao(rng: Rng, l: Lance, rem: Lugar, pas: Lugar | undefined, dfs: Luga
       fixos.set(rem.id, base.map((p) => ({ t: p.t, x: clamp(p.x + O.x, 1, 103), y: clamp(p.y + O.y, 2, 66) })))
     }
     // Onde a bola sobra: perto de onde o rematador vai estar.
-    const R = { x: clamp(P1.x + O.x + 2 + r() * 4, 84, 100), y: clamp(P1.y + O.y + sinal() * r() * 3, 22, 46) }
+    // (Defesa ou poste: a bola sobra dentro da área; num bloqueio pode ficar à entrada.)
+    const R = { x: clamp(P1.x + O.x + 2 + r() * 4, tipo === 'bloqueio' ? 82 : 89, 100), y: clamp(P1.y + O.y + sinal() * r() * 3, 22, 46) }
     const forca1 = (cabeca ? 17 : 26) * (0.82 + 0.36 * n01(X.a.rem))
     let tK: number
     let K: { x: number; y: number }
@@ -539,7 +574,8 @@ function guiao(rng: Rng, l: Lance, rem: Lugar, pas: Lugar | undefined, dfs: Luga
       fixos.set(gr.id, [{ t: 0, ...ini }, { t: T1, ...ini }, { t: tK, ...K }, { t: tK + 0.3, ...K }])
       g.acoes.push({ tipo: 'defesa', t: tK, autorId: gr.id, vitimaId: X.id, de: K, ate: K })
     }
-    const T2 = Math.max(tK + 0.75, tK + dist(K, R) / 11)
+    // A tempo de o rematador lá chegar a correr.
+    const T2 = Math.max(tK + 0.75, tK + dist(K, R) / 11, T1 + dist({ x: P1.x + O.x, y: P1.y + O.y }, R) / 7.5)
     arco(bola, tK, T2, K, R, null, tipo === 'bloqueio' ? 0.5 : 1.1, 0, 6)
     // O guarda-redes levanta-se e volta ao meio da baliza a tempo da recarga.
     const gf = fixos.get(gr.id)!
@@ -756,7 +792,7 @@ function simular(rng: Rng, g: Guiao, la: Lugar[], ld: Lugar[], rem: Lugar, pas: 
         y = c.by * 0.7 + b.y * 0.3
       }
     }
-    if (g.foraDaArea && t >= (g.corte ?? 0) && c !== gr && c !== rem) {
+    if (g.foraDaArea && t >= (g.corte ?? 0) && (g.tPenalti == null || t < g.tPenalti + 0.15) && c !== gr && c !== rem) {
       // Fora da área e da meia-lua no penálti.
       x = Math.min(x, 86.5 - (i % 3) * 2.6)
     }
