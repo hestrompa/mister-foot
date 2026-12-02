@@ -57,6 +57,7 @@ import { EventoCartao } from './ui/Eventos'
 import { avancarEventos } from './core/eventos'
 import { avancarPanteao } from './core/panteao'
 import { avancarDesafios } from './core/desafios'
+import { ofertasValidas as ofertasValidasDe } from './core/direcao'
 import { EditarClube } from './ui/EditarClube'
 import { AvisoDirecao, Carreira, Despedido, despedido, ofertasPendentes } from './ui/Carreira'
 
@@ -339,7 +340,13 @@ function Principal({ jogo, sair, atualizar }: { jogo: Jogo; sair: () => void; at
         noticiaExtra(jogo, 'meu', `Convocatória para o ${t.tipo} ${t.ano}: ${meus.length ? `${meus.length} do clube` : 'nenhum do clube'}`, `${meus.length ? `Convocados: ${meus.join(', ')}. ` : ''}O torneio joga-se no fim da época. Vê a lista no Balneário, em Seleções.`)
       }
     }
+    const ofertasAntes = new Set(ofertasValidasDe(jogo).map((o) => o.clubeId))
     avancarDirecao(jogo)
+    for (const o of ofertasValidasDe(jogo)) {
+      if (ofertasAntes.has(o.clubeId) || despedido(jogo)) continue
+      const c = mundo.clubes[o.clubeId]
+      if (c) noticiaExtra(jogo, 'meu', `Proposta: o ${c.nome} quer o mister ${jogo.treinador}`, `${o.motivo} A proposta está no separador Carreira${o.ate > jogo.epoca.jornada ? ` e vale até à jornada ${o.ate}` : ''}.`)
+    }
     for (const i of avancarInvestidores(mundo, jogo.epoca)) {
       const c = mundo.clubes[i.clubeId]
       noticiaExtra(jogo, i.clubeId === jogo.clubeId ? 'meu' : 'liga', `${c.nome}: ${i.nome} investe ${euros(i.valor)}`, `Os bons resultados na ${nomeDivisao(mundo, c.divisao)} convenceram os investidores. O dinheiro já está na conta do clube.`)
@@ -374,6 +381,13 @@ function Principal({ jogo, sair, atualizar }: { jogo: Jogo; sair: () => void; at
     const resumo = fecharEpoca(mundo, jogo.epoca)
     registarCampeao(jogo as JogoComTaca, resumo.campeoes)
     prepararEpoca(jogo)
+    // Ofertas de verão (valem até à 1.ª jornada): aparecem também nas notícias.
+    if (!despedido(jogo)) {
+      for (const o of ofertasValidasDe(jogo)) {
+        const c = mundo.clubes[o.clubeId]
+        if (c) noticiaExtra(jogo, 'meu', `Proposta de verão: o ${c.nome} quer o mister ${jogo.treinador}`, `${o.motivo} Decide no separador Carreira antes da 1.ª jornada.`)
+      }
+    }
     atualizar(jogo)
     setDiv(mundo.clubes[jogo.clubeId].divisao)
     setFim({ resumo, posicao, divisaoAntes, divisaoDepois: mundo.clubes[jogo.clubeId].divisao })

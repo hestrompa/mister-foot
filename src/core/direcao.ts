@@ -90,6 +90,8 @@ export type JogoComCarreira = Jogo & { carreira?: EstadoCarreira; mercado?: Esta
 export const LIMIAR_DESPEDIMENTO = 15
 export const LIMIAR_AVISO = 30
 const JORNADA_MIN_DESPEDIR = 8
+/** Jornadas em que clubes maiores podem fazer ofertas a meio da época. */
+export const JANELAS_OFERTAS = [10, 17, 24]
 const CONFIANCA_INICIAL = 55
 
 function clamp(v: number, lo: number, hi: number) {
@@ -262,8 +264,9 @@ export function avancarDirecao(jogo: JogoComCarreira): void {
       despedir(jogo, st, 'A direção perdeu a confiança no teu trabalho e decidiu despedir-te.')
       return
     }
-    // A meio da época, um treinador com bom nome pode ser desafiado por clubes maiores.
-    if (jn === 17 && st.confianca >= 65) gerarOfertas(jogo, st, jn + 1, semente(mundo.semente, epoca.ano, 17))
+    // Durante a época, um treinador com bom nome pode ser desafiado por clubes maiores (sobretudo os aflitos):
+    // há três janelas, e cada oferta vale 3 jornadas.
+    if (JANELAS_OFERTAS.includes(jn) && st.confianca >= 60) gerarOfertas(jogo, st, jn + 3, semente(mundo.semente, epoca.ano, jn))
   }
   if (!st.despedido && epocaTerminada(epoca) && !st.avaliada) avaliarEpoca(jogo, st)
 }
@@ -310,8 +313,9 @@ function avaliarEpoca(jogo: JogoComCarreira, st: EstadoCarreira): void {
     despedir(jogo, st, `${txt} Decidiu não continuar contigo.`)
     return
   }
-  // Ofertas de verão: valem até à 1.ª jornada da época seguinte.
-  gerarOfertas(jogo, st, 1, semente(mundo.semente, epoca.ano, 99), epoca.ano + 1)
+  // Ofertas de verão: valem até à 1.ª jornada da época seguinte. Um título, uma subida ou um objetivo
+  // superado dão nas vistas: há sempre pelo menos uma (se houver clube maior à medida).
+  gerarOfertas(jogo, st, 1, semente(mundo.semente, epoca.ano, 99), epoca.ano + 1, campeao || subiu || av === 'superado')
 }
 
 /** Campeões e quem sobe ganha reputação; quem desce perde (devagar, entre 5 e 100). */
@@ -378,17 +382,17 @@ function motivoDe(mundo: Mundo, epoca: Jogo['epoca'], clubeId: number): string {
 }
 
 /** Ofertas de clubes maiores para um treinador com bom nome. */
-function gerarOfertas(jogo: JogoComCarreira, st: EstadoCarreira, ate: number, s: number, ano = jogo.epoca.ano) {
+function gerarOfertas(jogo: JogoComCarreira, st: EstadoCarreira, ate: number, s: number, ano = jogo.epoca.ano, destaque = false) {
   const { mundo, epoca } = jogo
   const rng = createRng(s)
   const meu = mundo.clubes[jogo.clubeId]
   // Só depois de mostrar trabalho: meio da época com confiança alta, ou fim de época cumprido.
   if (st.confianca < 55) return
   const cands = Object.values(mundo.clubes)
-    .filter((c) => c.id !== meu.id && nivelDe(c) <= nivelDe(meu) && c.reputacao > meu.reputacao + 2 && c.reputacao <= st.reputacao + 12)
+    .filter((c) => c.id !== meu.id && !st.ofertas.some((o) => o.clubeId === c.id && o.ano === ano) && nivelDe(c) <= nivelDe(meu) && c.reputacao > meu.reputacao + 2 && c.reputacao <= st.reputacao + (destaque ? 16 : 12))
     .map((c) => ({ c, peso: aflicao(mundo, epoca, c.id) + rng.next() * 1.5 }))
     .sort((a, b) => b.peso - a.peso)
-  const quantas = Math.min(cands.length, rng.chance(0.35 + (st.reputacao - meu.reputacao) / 60) ? rng.int(1, 2) : 0)
+  const quantas = Math.min(cands.length, destaque || rng.chance(0.35 + (st.reputacao - meu.reputacao) / 60) ? rng.int(1, 2) : 0)
   for (const { c } of cands.slice(0, quantas)) {
     st.ofertas.push({ clubeId: c.id, ate, ano, motivo: motivoDe(mundo, epoca, c.id) })
   }

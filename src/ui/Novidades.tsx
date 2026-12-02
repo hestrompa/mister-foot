@@ -5,6 +5,7 @@ export const NOVIDADES: { data: string; itens: string[] }[] = [
   {
     data: '02/12',
     itens: [
+      'Mais propostas de outros clubes: durante a época há três janelas (jornadas 10, 17 e 24) em que clubes maiores podem chamar-te se a direção estiver contente contigo (confiança 60 ou mais), e cada proposta vale 3 jornadas. No verão, um título, uma subida ou um objetivo superado garantem pelo menos uma proposta. Cada proposta nova sai também nas notícias.',
       'Lances 2D mais variados: ressaltos e recargas (o guarda-redes defende, a bola bate no poste ou num defesa e alguém aparece na sobra), remates desviados que enganam o guarda-redes, bolas que batem no poste e entram, defesas para canto e alívios depois da defesa. Num teste com 960 lances, passou de 58 para 154 sequências diferentes.',
       'Corrigido: na tabelinha o rematador já não corre tão depressa como a bola (havia caricas a saltar).',
       'Mais imprevisto antes do remate: bolas divididas em que a bola ressalta e alguém fica com ela, passes que batem no pé de um defesa e sobram na mesma, e penáltis defendidos (ou ao poste) com recarga do marcador, com todos a entrar na área depois do remate. Agora há 224 sequências diferentes em 960 lances.',
