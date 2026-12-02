@@ -553,6 +553,39 @@ try {
     await foto('13c-calendario-telemovel.png')
   })
 
+  await passo('acontecimento da época: escolher e ver nos momentos da carreira', async () => {
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await page.getByRole('button', { name: 'Menu' }).click()
+    await page.evaluate(async () => {
+      // A gravação vem comprimida (z1: + deflate em base64); volta a ir como JSON simples, que também se lê.
+      let s = localStorage.getItem('mister-foot:jogo')
+      if (s.startsWith('z1:')) {
+        const bytes = Uint8Array.from(atob(s.slice(3)), (c) => c.charCodeAt(0))
+        s = await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text()
+      }
+      const j = JSON.parse(s)
+      j.eventos ??= { seq: 0, historico: [], usados: {} }
+      j.eventos.pendente = {
+        id: 99, ano: j.epoca.ano, jornada: j.epoca.jornada, tipo: 'apostas', titulo: 'Casa de apostas quer a camisola',
+        texto: 'Teste do fumo.', padrao: 1,
+        opcoes: [
+          { texto: 'Aceitar o dinheiro', dinheiro: 50000, adeptos: -7, manchete: 'Casa de apostas na camisola: adeptos protestam' },
+          { texto: 'Recusar', adeptos: 4, manchete: 'Clube recusa' },
+        ],
+      }
+      localStorage.setItem('mister-foot:jogo', JSON.stringify(j))
+    })
+    await page.reload()
+    const ev = page.getByTestId('evento')
+    await ev.waitFor({ timeout: 5000 })
+    await foto('14a-acontecimento.png')
+    await ev.getByRole('button', { name: /Aceitar o dinheiro/ }).click()
+    await ev.waitFor({ state: 'detached', timeout: 5000 })
+    await page.getByRole('button', { name: 'História', exact: true }).click()
+    await page.getByText('Momentos da carreira').waitFor({ timeout: 5000 })
+    await foto('14b-momentos.png')
+  })
+
   await passo('cópia de segurança: guardar num ficheiro e voltar a abrir', async () => {
     await page.setViewportSize({ width: 1280, height: 800 })
     await page.getByRole('button', { name: 'Menu' }).click()

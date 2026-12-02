@@ -1,6 +1,7 @@
 // História: campeões (hall of fame), recordes, melhores marcadores de sempre, rivalidades e números do mister.
 import type { Jogo } from '../core/types'
 import { ListaConquistas } from './Conquistas'
+import { ListaMomentos } from './Eventos'
 import { NOMES_DIVISAO } from '../core/mundo'
 import { nomeDivisao } from '../core/ligas'
 import { estadoRecordes, marcadoresDeSempre, NOME_RECORDE, confronto, type TipoRecorde } from '../core/recordes'
@@ -35,6 +36,8 @@ export function Historia({ jogo }: { jogo: Jogo }) {
       </div>
 
       <ListaConquistas jogo={jogo} />
+
+      <ListaMomentos jogo={jogo} />
 
       <h3 className="sub-tit">Rivais{reg ? ` · região ${reg.de.replace(/^d[oa] /, '')}` : ''}</h3>
       <div className="tabela-wrap">
