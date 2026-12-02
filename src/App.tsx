@@ -20,6 +20,8 @@ import { epocaTerminada, fecharEpoca, indisponiveisDe, tabela } from './core/epo
 import { escalarAuto } from './core/motor'
 import { manterPlano } from './core/plano'
 import { apagar, carregar, gravar, prepararEpoca } from './jogo/gravar'
+import { espacoLivre, trocarPara } from './jogo/espacos'
+import { Espacos } from './ui/Espacos'
 import { Emblema } from './ui/Emblema'
 import { Dicas } from './ui/Dicas'
 import { Forca, Plantel } from './ui/Plantel'
@@ -63,8 +65,10 @@ export default function App() {
         temJogo={!!jogo}
         continuar={() => setEcra('jogo')}
         copia={jogo ? () => descarregarCopia(jogo) : undefined}
-        aberto={() => { const j = carregar(); if (j) { setJogo(j); setEcra('jogo') } }}
+        aberto={() => { const j = carregar(); setJogo(j); if (j) setEcra('jogo') }}
+        mudou={() => setJogo(carregar())}
         novo={(treinador, semente, estrangeiros) => {
+          setJogo(null)
           setMundoNovo({ mundo: gerarMundo(semente, { estrangeiros }), treinador })
           setEcra('escolher')
         }}
@@ -93,7 +97,9 @@ function Rodape() {
   return <footer className="rodape">Mister-foot · {__VERSAO__} · clubes e jogadores fictícios</footer>
 }
 
-function Inicio({ temJogo, continuar, novo, copia, aberto }: { temJogo: boolean; continuar: () => void; novo: (t: string, s: number, estrangeiros: boolean) => void; copia?: () => void; aberto: () => void }) {
+function Inicio({ temJogo, continuar, novo, copia, aberto, mudou }: { temJogo: boolean; continuar: () => void; novo: (t: string, s: number, estrangeiros: boolean) => void; copia?: () => void; aberto: () => void; mudou: () => void }) {
+  const livre = temJogo ? espacoLivre() : 0
+  const [erro, setErro] = useState('')
   const [treinador, setTreinador] = useState('')
   const [semente, setSemente] = useState('')
   const [estrangeiros, setEstrangeiros] = useState(true)
@@ -109,9 +115,12 @@ function Inicio({ temJogo, continuar, novo, copia, aberto }: { temJogo: boolean;
       )}
       <form
         className="cartao novo-jogo"
-        onSubmit={(e) => {
+        onSubmit={async (e) => {
           e.preventDefault()
-          if (temJogo && !confirm('Começar um jogo novo apaga a carreira atual. Continuar?')) return
+          if (temJogo && livre) {
+            const msg = await trocarPara(livre)
+            if (msg) { setErro(msg); return }
+          } else if (temJogo && !confirm('Os 3 espaços estão ocupados: começar um jogo novo apaga a carreira atual. Continuar?')) return
           apagar()
           const s = semente.trim() ? Number(semente.replace(/\D/g, '')) || 1 : Math.floor(Math.random() * 1e9)
           novo(treinador.trim() || 'Mister', s, estrangeiros)
@@ -130,15 +139,18 @@ function Inicio({ temJogo, continuar, novo, copia, aberto }: { temJogo: boolean;
           <input type="checkbox" checked={estrangeiros} onChange={(e) => setEstrangeiros(e.target.checked)} data-testid="estrangeiros" />
           Campeonatos de Espanha e Inglaterra <span className="dica">(2 divisões cada, com subidas e descidas; podes treinar lá e receber convites)</span>
         </label>
+        {temJogo && <p className="dica">{livre ? `A carreira atual fica guardada no espaço ${livre}.` : 'Os 3 espaços estão ocupados: o jogo novo substitui a carreira atual.'}</p>}
+        {erro && <p className="erro" role="alert">{erro}</p>}
         <button className="botao principal" type="submit">Gerar mundo</button>
       </form>
+      <Espacos aberto={aberto} mudou={mudou} />
       <Novidades />
       <div className="cartao copia-seguranca">
         <h2>Cópia de segurança</h2>
-        <p className="dica">A carreira fica gravada neste browser. Guarda uma cópia num ficheiro para a passar para outro aparelho ou não a perder se limpares o browser.</p>
+        <p className="dica">As carreiras ficam gravadas neste browser. Guarda uma cópia da carreira em uso num ficheiro para a passar para outro aparelho ou não a perder se limpares o browser. Abrir uma cópia põe-na num espaço livre.</p>
         <div className="copia-botoes">
           {copia && <button type="button" className="botao" onClick={copia}>Guardar cópia num ficheiro</button>}
-          <AbrirCopia temJogo={temJogo} aberto={aberto} />
+          <AbrirCopia temJogo={temJogo} livre={livre} aberto={aberto} />
         </div>
       </div>
       <Rodape />

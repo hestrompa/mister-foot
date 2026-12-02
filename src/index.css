@@ -447,3 +447,17 @@ html { background: var(--fundo); }
 .bandeira { display: inline-block; width: 16px; height: 11px; border-radius: 2px; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.25); flex: none; }
 .novo-jogo .chk { display: flex; gap: 8px; align-items: flex-start; flex-direction: row; }
 .novo-jogo .chk input { width: auto; margin-top: 3px; }
+
+/* Carreiras guardadas (ecrã inicial) */
+.espacos h2 { font-size: 18px; margin: 0 0 6px; }
+.espacos .dica { margin: 0; }
+.espacos-lista { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.espaco { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--linha); border-radius: 10px; min-height: 48px; }
+.espaco.ativo { border-color: var(--verde); }
+.espaco.vazio { opacity: 0.6; }
+.espaco-n { font-weight: 700; width: 18px; text-align: center; opacity: 0.7; }
+.espaco-cores { width: 22px; height: 22px; border-radius: 50%; flex: none; border: 1px solid #0003; }
+.espaco-info { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.espaco-info strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.espaco-tag { font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: 999px; background: var(--verde-escuro); color: #fff; }
+.espacos .erro { color: var(--f-fraca); margin: 6px 0 0; }

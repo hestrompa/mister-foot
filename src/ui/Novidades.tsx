@@ -3,6 +3,12 @@ import { useState } from 'react'
 
 export const NOVIDADES: { data: string; itens: string[] }[] = [
   {
+    data: '02/12',
+    itens: [
+      'Até 3 carreiras guardadas no mesmo aparelho: o ecrã inicial mostra cada uma (clube, época, divisão, última gravação) com Abrir e Apagar. Começar um jogo novo guarda a carreira atual num espaço livre em vez de a apagar, e abrir uma cópia de segurança também vai para um espaço livre.',
+    ],
+  },
+  {
     data: '27/11',
     itens: [
       'Cada jogo é novo: recomeçar a mesma jornada (atualizar a página e voltar a jogar) já não repete a mesma partida lance a lance. Antes a sorte de cada jornada vinha só da semente do mundo; agora tira-se uma sorte nova sempre que o jogo começa.',

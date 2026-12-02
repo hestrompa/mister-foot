@@ -17,7 +17,7 @@ import { garantirRivais } from '../core/rivalidades'
 import { avancarImprensa } from '../core/imprensa'
 import { qualificarEuropa, type JogoComEuropa } from '../core/europa'
 
-const CHAVE = 'mister-foot:jogo'
+import { CHAVE_JOGO as CHAVE, esquecerResumoAtivo, registarResumo } from './espacos'
 
 /**
  * Partidas antigas guardam só os eventos de golo (o relato completo ocupa demasiado).
@@ -45,6 +45,7 @@ export function gravar(jogo: Jogo): boolean {
   try {
     const dados = jogo.epoca ? { ...jogo, epoca: compactar(jogo.epoca, jogo.mundo, jogo.clubeId) } : jogo
     localStorage.setItem(CHAVE, JSON.stringify(dados))
+    registarResumo(jogo)
     return true
   } catch {
     return false
@@ -100,6 +101,7 @@ export function carregar(): Jogo | null {
       mudou = true
     }
     if (mudou) gravar(j)
+    else registarResumo(j)
     return j
   } catch {
     return null
@@ -119,9 +121,11 @@ export function importarTexto(texto: string): string | null {
   const j = d?.app === 'mister-foot' ? d.jogo : (d as unknown as Jogo)
   if (!j?.mundo?.clubes || j.mundo.versao !== 1 || !j.mundo.clubes[j.clubeId]) return 'O ficheiro não é uma gravação do Mister-foot.'
   try { localStorage.setItem(CHAVE, JSON.stringify(j)) } catch { return 'Não foi possível gravar neste aparelho (sem espaço?).' }
+  registarResumo(j)
   return null
 }
 
 export function apagar(): void {
   try { localStorage.removeItem(CHAVE) } catch { /* ignora */ }
+  esquecerResumoAtivo()
 }
