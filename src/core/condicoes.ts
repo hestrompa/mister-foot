@@ -1,0 +1,174 @@
+// Condições de cada jogo: o árbitro (com o seu perfil) e o tempo (com o estado do relvado).
+// Tudo sai do id da partida, sem mexer no gerador do jogo: o mesmo jogo tem sempre o mesmo
+// árbitro e o mesmo tempo, e os jogos antigos continuam iguais (sem condições = neutro).
+import { createRng } from './rng'
+import type { Mundo } from './types'
+import type { Partida } from './partida'
+
+export type PerfilArbitro = 'equilibrado' | 'rigoroso' | 'permissivo' | 'caseiro' | 'penaltis'
+
+export interface Arbitro {
+  nome: string
+  perfil: PerfilArbitro
+}
+
+export type Tempo = 'sol' | 'nublado' | 'chuva' | 'temporal' | 'vento' | 'calor' | 'neve' | 'nevoeiro'
+export type Relvado = 'bom' | 'pesado' | 'encharcado' | 'seco' | 'gelado'
+
+export interface Condicoes {
+  arbitro: Arbitro
+  tempo: Tempo
+  relvado: Relvado
+  /** Temperatura em graus. */
+  graus: number
+}
+
+/** Efeitos no motor. 1 = sem efeito. */
+export interface EfeitosCondicoes {
+  /** Faltas para cartão, por lado (casa, fora). */
+  cartoes: [number, number]
+  /** Penáltis a favor, por lado. */
+  penaltis: [number, number]
+  /** Jogadas que chegam ao remate. */
+  remate: number
+  /** Golos em remates de longe e livres diretos (bola molhada, vento). */
+  longe: number
+  /** Golos de cabeça em cruzamentos e cantos. */
+  cabeca: number
+  /** Expoente do físico contra a técnica (relvado pesado favorece quem é forte). */
+  fisico: number
+  /** Cansaço durante o jogo. */
+  cansaco: number
+  /** Lesões. */
+  lesoes: number
+  /** Erros dos guarda-redes (só para a nota). */
+  erroGR: number
+}
+
+export const NEUTRO: EfeitosCondicoes = { cartoes: [1, 1], penaltis: [1, 1], remate: 1, longe: 1, cabeca: 1, fisico: 0, cansaco: 1, lesoes: 1, erroGR: 1 }
+
+/** Árbitros do mundo: sempre os mesmos, cada um com a sua fama. */
+export const ARBITROS: readonly Arbitro[] = [
+  { nome: 'Rui Faustino', perfil: 'rigoroso' },
+  { nome: 'Nuno Abrantes', perfil: 'equilibrado' },
+  { nome: 'Carlos Medeiros', perfil: 'permissivo' },
+  { nome: 'Hélder Vasques', perfil: 'caseiro' },
+  { nome: 'Paulo Seixas', perfil: 'penaltis' },
+  { nome: 'Tiago Lobão', perfil: 'equilibrado' },
+  { nome: 'Joaquim Brás', perfil: 'rigoroso' },
+  { nome: 'Fábio Nogueira', perfil: 'equilibrado' },
+  { nome: 'Sérgio Amaral', perfil: 'permissivo' },
+  { nome: 'Vítor Quaresma', perfil: 'caseiro' },
+  { nome: 'André Pestana', perfil: 'equilibrado' },
+  { nome: 'Luís Gameiro', perfil: 'penaltis' },
+  { nome: 'Miguel Carvoeiro', perfil: 'rigoroso' },
+  { nome: 'Bruno Esteves', perfil: 'equilibrado' },
+  { nome: 'Ricardo Tomé', perfil: 'permissivo' },
+  { nome: 'Daniel Arruda', perfil: 'equilibrado' },
+]
+
+export const FAMA_ARBITRO: Record<PerfilArbitro, string> = {
+  equilibrado: 'equilibrado, deixa jogar e não inventa',
+  rigoroso: 'rigoroso, mostra muitos cartões',
+  permissivo: 'permissivo, deixa passar muita coisa',
+  caseiro: 'caseiro, costuma ajudar a equipa da casa',
+  penaltis: 'atento à área, marca muitos penáltis',
+}
+
+export const NOME_TEMPO: Record<Tempo, string> = {
+  sol: 'Sol', nublado: 'Nublado', chuva: 'Chuva', temporal: 'Chuva forte', vento: 'Vento forte',
+  calor: 'Calor', neve: 'Neve', nevoeiro: 'Nevoeiro',
+}
+
+export const NOME_RELVADO: Record<Relvado, string> = {
+  bom: 'relvado em bom estado', pesado: 'relvado pesado', encharcado: 'relvado encharcado',
+  seco: 'relvado seco e rápido', gelado: 'relvado gelado',
+}
+
+/** Como as condições mexem no jogo, em linguagem de treinador. */
+export function dicaCondicoes(c: Condicoes): string[] {
+  const out: string[] = []
+  if (c.relvado === 'pesado' || c.relvado === 'encharcado') out.push('Relvado pesado: o físico pesa mais do que a técnica e cansa mais.')
+  if (c.relvado === 'encharcado') out.push('Bola molhada: remates de longe traiçoeiros para os guarda-redes.')
+  if (c.tempo === 'vento') out.push('Vento: remates de longe e cruzamentos saem pior.')
+  if (c.tempo === 'calor') out.push('Calor: os jogadores cansam-se mais depressa, pressionar custa caro.')
+  if (c.relvado === 'gelado') out.push('Relvado gelado: mais lesões e menos jogadas bem feitas.')
+  if (c.relvado === 'seco') out.push('Relvado rápido: a bola corre, a técnica conta mais.')
+  if (c.tempo === 'nevoeiro') out.push('Nevoeiro: difícil ver de longe, menos remates de fora da área.')
+  if (c.arbitro.perfil === 'rigoroso') out.push('Árbitro rigoroso: cuidado com a pressão alta e a marcação homem a homem.')
+  if (c.arbitro.perfil === 'permissivo') out.push('Árbitro permissivo: dá para pressionar sem tantos cartões.')
+  if (c.arbitro.perfil === 'caseiro') out.push('Árbitro caseiro: a equipa da casa leva menos cartões e ganha mais penáltis.')
+  if (c.arbitro.perfil === 'penaltis') out.push('Árbitro atento à área: entrar na área compensa.')
+  return out
+}
+
+function hash(s: string): number {
+  let h = 2166136261
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619)
+  return h >>> 0
+}
+
+/** Mês do jogo (0 = janeiro): a liga começa em agosto e acaba em maio. */
+export function mesDoJogo(p: Partida, totalJornadas = 34): number {
+  if (p.jornada > 0) return (7 + Math.floor(((p.jornada - 1) * 10) / Math.max(1, totalJornadas))) % 12
+  // Taça e Europa: do outono à primavera.
+  return [9, 10, 11, 0, 1, 2, 3][hash(p.id + 'm') % 7]
+}
+
+/** Árbitro e tempo de um jogo. `mundo` dá o país (o clima muda). */
+export function condicoesDe(p: Partida, mundo?: Mundo, totalJornadas = 34): Condicoes {
+  const rng = createRng(hash(p.id) || 1)
+  const arbitro = ARBITROS[rng.int(0, ARBITROS.length - 1)]
+  const mes = mesDoJogo(p, totalJornadas)
+  const pais = mundo?.clubes[p.casaId]?.pais ?? 'PT'
+  const inverno = mes === 11 || mes <= 1
+  const meia = mes === 10 || mes === 2 || mes === 3
+  const verao = mes >= 5 && mes <= 8
+  // Probabilidade de chuva e calor: Inglaterra chove mais, Espanha aquece mais.
+  const pChuva = (inverno ? 0.38 : meia ? 0.28 : verao ? 0.08 : 0.18) * (pais === 'EN' ? 1.5 : pais === 'ES' ? 0.6 : 1)
+  const pCalor = verao ? (pais === 'ES' ? 0.45 : pais === 'EN' ? 0.08 : 0.3) : 0
+  const pNeve = inverno ? (pais === 'EN' ? 0.06 : pais === 'ES' ? 0.02 : 0.015) : 0
+  const r = rng.next()
+  let tempo: Tempo
+  if (r < pNeve) tempo = 'neve'
+  else if (r < pNeve + pChuva) tempo = rng.chance(0.3) ? 'temporal' : 'chuva'
+  else if (r < pNeve + pChuva + pCalor) tempo = 'calor'
+  else if (r < pNeve + pChuva + pCalor + 0.07) tempo = 'vento'
+  else if (r < pNeve + pChuva + pCalor + 0.07 + (inverno || meia ? 0.04 : 0)) tempo = 'nevoeiro'
+  else tempo = rng.chance(verao ? 0.8 : 0.5) ? 'sol' : 'nublado'
+  const base = inverno ? 8 : meia ? 14 : verao ? 26 : 19
+  const graus = Math.round(base + (pais === 'ES' ? 4 : pais === 'EN' ? -3 : 0) + rng.int(-4, 4)
+    + (tempo === 'calor' ? 8 : tempo === 'neve' ? -9 : tempo === 'temporal' || tempo === 'chuva' ? -2 : 0))
+  // Relvados das divisões de baixo estragam-se mais depressa.
+  const nivel = mundo?.clubes[p.casaId]?.nivel ?? mundo?.clubes[p.casaId]?.divisao ?? 1
+  const mau = rng.chance(0.06 * nivel)
+  let relvado: Relvado
+  if (tempo === 'temporal') relvado = 'encharcado'
+  else if (tempo === 'chuva') relvado = mau ? 'encharcado' : 'pesado'
+  else if (tempo === 'neve' || (inverno && graus <= 1)) relvado = 'gelado'
+  else if (tempo === 'calor' || (verao && tempo === 'sol' && !mau)) relvado = 'seco'
+  else relvado = mau && inverno ? 'pesado' : 'bom'
+  return { arbitro, tempo, relvado, graus }
+}
+
+/** Efeitos das condições no motor (sem condições: neutro). */
+export function efeitosDe(c: Condicoes | undefined): EfeitosCondicoes {
+  if (!c) return NEUTRO
+  const e: EfeitosCondicoes = { ...NEUTRO, cartoes: [1, 1], penaltis: [1, 1] }
+  switch (c.arbitro.perfil) {
+    case 'rigoroso': e.cartoes = [1.4, 1.4]; e.penaltis = [1.1, 1.1]; break
+    case 'permissivo': e.cartoes = [0.65, 0.65]; e.penaltis = [0.8, 0.8]; break
+    case 'caseiro': e.cartoes = [0.8, 1.3]; e.penaltis = [1.4, 0.7]; break
+    case 'penaltis': e.penaltis = [1.6, 1.6]; break
+  }
+  switch (c.relvado) {
+    case 'pesado': e.fisico = 0.4; e.remate = 0.96; e.cansaco = 1.25; break
+    case 'encharcado': e.fisico = 0.7; e.remate = 0.92; e.cansaco = 1.4; e.longe = 1.35; e.erroGR = 2; break
+    case 'seco': e.fisico = -0.25; e.remate = 1.03; break
+    case 'gelado': e.remate = 0.94; e.lesoes = 1.5; e.erroGR = 1.5; break
+  }
+  if (c.tempo === 'vento') { e.longe *= 0.75; e.cabeca *= 0.85 }
+  if (c.tempo === 'calor') e.cansaco *= 1.5
+  if (c.tempo === 'nevoeiro') e.longe *= 0.85
+  return e
+}

@@ -1,0 +1,8 @@
+.cond-linha { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 12px; font-size: 0.78rem; opacity: 0.85; margin-top: 2px; }
+.cond-arb.perfil-rigoroso { color: #f0c040; }
+.cond-arb.perfil-caseiro { color: #e8945a; }
+.cond-cartao { margin: 10px 0; padding: 8px 10px; border-radius: 8px; background: rgba(127, 127, 127, 0.08); }
+.cond-cartao h4 { margin: 0 0 6px; }
+.cond-cartao p { margin: 3px 0; }
+.cond-icone { display: inline-block; width: 1.4em; }
+.cond-dicas { margin: 6px 0 0; padding-left: 18px; font-size: 0.85rem; opacity: 0.9; }

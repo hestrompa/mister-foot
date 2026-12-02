@@ -11,6 +11,7 @@ import { fatorFaltaPers, personalidadeDe } from './personalidade'
 import { atributo, fatores, notaNaPosicao, type FatoresMotor } from './atributos'
 import { fatorForaDaPosicao } from './polivalencia'
 import { EFEITO_INSTRUCAO, fatorMarcado, type Instrucao, type Marcacao, type PlanoJogo } from './plano'
+import { condicoesDe, efeitosDe, type Condicoes } from './condicoes'
 import { calcularNotas, contarCartao, contarDesarme, contarPerda, contarRemate, novaConta, type ContaJogo, type Contas } from './notas'
 
 /** Estado interno de um jogo a decorrer. Serializável (sem funções). */
@@ -50,6 +51,8 @@ interface Extra {
   contas?: Contas
   /** Gerador próprio da nota (desarmes, perdas, erros): não mexe no gerador do jogo. */
   rngNota?: number
+  /** Árbitro e tempo (jogos gravados antes não têm: neutro). */
+  condicoes?: Condicoes
 }
 
 export const MAX_SUBS = 5
@@ -133,7 +136,7 @@ function estatVazia(): EstatJogo {
 }
 
 /** Prepara um jogo para ser jogado minuto a minuto. */
-export function iniciarJogo(_mundo: Mundo, partida: Partida, casa: Escalacao, fora: Escalacao, semente: number): EstadoJogo {
+export function iniciarJogo(mundo: Mundo, partida: Partida, casa: Escalacao, fora: Escalacao, semente: number): EstadoJogo {
   const copia = (e: Escalacao): Escalacao => ({ ...e, titulares: e.titulares.slice(), suplentes: e.suplentes.slice(), ...(e.posicoes ? { posicoes: e.posicoes.map((p) => [p[0], p[1]] as [number, number]) } : {}) })
   const extra: Extra = {
     autoSub: { casa: true, fora: true },
@@ -145,6 +148,7 @@ export function iniciarJogo(_mundo: Mundo, partida: Partida, casa: Escalacao, fo
     fimMinuto: 90,
     contas: {},
     rngNota: ((semente ^ 0x5bd1e995) >>> 0) || 1,
+    condicoes: condicoesDe(partida, mundo),
   }
   return {
     partida: { ...partida, golos: [0, 0], eventos: [], estat: estatVazia(), jogada: false, porque: undefined, onzes: [copia(casa), copia(fora)] },
@@ -201,7 +205,8 @@ function emCampo(mundo: Mundo, estado: EstadoJogo, lado: Lado): EmCampo[] {
   const iniciais = ex(estado).iniciais
   const m = estado.minuto
   // Cansaço ligeiro depois dos 60' para quem começou o jogo (o físico cansa menos). Pressão alta cansa mais.
-  const kPressao = esc.plano?.marcacao === 'pressao' ? 1.7 : 1
+  const efc = efeitosDe(ex(estado).condicoes)
+  const kPressao = (esc.plano?.marcacao === 'pressao' ? 1.7 : 1) * efc.cansaco
   const cansaco = (f: FatoresMotor) => m > 60 ? 1 - (m - 60) * 0.0025 * kPressao * (2 - f.fis) : 1
   const mi = marcacaoIndividual(estado, lado === 'casa' ? 'fora' : 'casa')
   esc.titulares.forEach((id, i) => {
@@ -212,6 +217,8 @@ function emCampo(mundo: Mundo, estado: EstadoJogo, lado: Lado): EmCampo[] {
     // Moral e cansaço acumulado das últimas semanas mexem pouco, mas mexem.
     const f = fatores(j)
     let ef = forcaNoLugar(j, pos) * (iniciais.includes(id) ? cansaco(f) : 1) * fatorMoral(j) * fatorFisico(j)
+    // Relvado pesado: quem é forte fisicamente rende mais do que quem vive da técnica (e o contrário num relvado rápido).
+    if (efc.fisico && pos !== 'GR') ef *= Math.pow(f.fis / f.pas, 0.35 * efc.fisico)
     // Marcado de perto: rende menos, conforme a qualidade do marcador.
     const marcador = mi && mi.alvo === id ? mundo.jogadores[mi.marcador] : undefined
     if (marcador) ef *= fatorMarcado(marcador, j)
@@ -418,6 +425,7 @@ export function avancarMinuto(mundo: Mundo, estado: EstadoJogo): EventoJogo[] {
   const min = estado.minuto
   const evs: EventoJogo[] = []
   const sigla = (l: Lado) => mundo.clubes[l === 'casa' ? p.casaId : p.foraId]?.sigla ?? ''
+  const efc = efeitosDe(x.condicoes)
 
   const campo = { casa: emCampo(mundo, estado, 'casa'), fora: emCampo(mundo, estado, 'fora') }
   const set = { casa: setores(mundo, estado, 'casa', campo.casa), fora: setores(mundo, estado, 'fora', campo.fora) }
@@ -458,13 +466,15 @@ export function avancarMinuto(mundo: Mundo, estado: EstadoJogo): EventoJogo[] {
   // Postura: ao ataque há mais gente na área e mais remates; à defesa, menos. A pressão alta também remata mais.
   const pAtac = estado.escalacoes[atac].postura
   const fRemate = (pAtac === 'ofensiva' ? 1.06 : pAtac === 'defensiva' ? 0.94 : 1) * (mcA === 'pressao' ? 1.04 : 1)
-  if (rng.chance(clamp(TAXA_REMATE * fRemate * Math.pow(q, 0.5), 0.05, 0.6))) {
+  if (rng.chance(clamp(TAXA_REMATE * fRemate * efc.remate * Math.pow(q, 0.5), 0.05, 0.6))) {
     // Contra-ataques: aparecem mais contra quem sobe as linhas (e pressiona alto) e para quem espera atrás.
     const pa = pAtac, pd = estado.escalacoes[def].postura
     const pContra = 0.13 * fVel * (pd === 'ofensiva' ? 1.7 : pd === 'defensiva' ? 0.5 : 1) * (pa === 'defensiva' ? 1.35 : pa === 'ofensiva' ? 0.8 : 1)
       * (mcD === 'pressao' ? 1.3 : 1)
     const r = rng.next()
-    let origem: Lance['origem'] = r < 0.03 ? 'penalti' : r < 0.11 ? 'livre' : r < 0.23 ? 'canto' : r < 0.23 + pContra ? 'contra' : r < 0.37 + pContra ? 'longe' : 'jogada'
+    // O árbitro decide quantos penáltis marca (e a quem).
+    const pPen = 0.03 * efc.penaltis[ia]
+    let origem: Lance['origem'] = r < pPen ? 'penalti' : r < 0.11 ? 'livre' : r < 0.23 ? 'canto' : r < 0.23 + pContra ? 'contra' : r < 0.37 + pContra ? 'longe' : 'jogada'
     const atacantes = campo[atac].filter((c) => c.pos !== 'GR')
     const defensores = campo[def].filter((c) => c.pos !== 'GR')
     const batedor = plA?.batedor != null ? atacantes.find((c) => c.j.id === plA.batedor) : undefined
@@ -522,6 +532,9 @@ export function avancarMinuto(mundo: Mundo, estado: EstadoJogo): EventoJogo[] {
         // Quem tem ordem para rematar de longe e sabe rematar escolhe melhor o momento.
         fOrig = 0.5 * remC.f.rem ** 1.5
       }
+      // Tempo: bola molhada engana os guarda-redes nos remates de longe; o vento estraga remates e cruzamentos.
+      if (origem === 'longe' || esquema === 'direto') fOrig *= efc.longe
+      else if (esquema === 'area' || esquema === 'cruzar') fOrig *= efc.cabeca
       const pGolo = clamp(CONVERSAO * fOrig * Math.pow(q, 0.8) * Math.pow((remC.ef * fRem + 1) / (grEf + 1), 0.6), 0.01, 0.85)
       const rr = rng.next()
       let desfecho: Lance['desfecho']
@@ -550,7 +563,7 @@ export function avancarMinuto(mundo: Mundo, estado: EstadoJogo): EventoJogo[] {
         for (const c of campo[atac]) cs[c.j.id].gf++
         for (const c of campo[def]) cs[c.j.id].gc++
         const erroDef = !!defC && origem !== 'penalti' && rn.chance(0.12 * clamp((remC.ef + 1) / (defC.ef + 1), 0.7, 1.5))
-        const erroGR = !!grC && origem !== 'penalti' && rn.chance(origem === 'longe' || esquema === 'direto' ? 0.18 : 0.04)
+        const erroGR = !!grC && origem !== 'penalti' && rn.chance((origem === 'longe' || esquema === 'direto' ? 0.18 : 0.04) * efc.erroGR)
         contarRemate(cs, lance, true, erroDef, erroGR)
         evs.push({ minuto: min, tipo: 'golo', lado: atac, jogadorId: remC.j.id, outroId: pasC?.j.id, lance, texto: `${textoGolo(lance, remC.j.curto, pasC?.j.curto)} (${sigla(atac)})` })
       } else {
@@ -580,7 +593,7 @@ export function avancarMinuto(mundo: Mundo, estado: EstadoJogo): EventoJogo[] {
     if (!cl.length) continue
     // Marcação individual e pressão alta fazem mais faltas.
     const mcl = estado.escalacoes[lado].plano?.marcacao
-    if (rng.chance(0.0195 * (mcl === 'homem' ? 1.2 : mcl === 'pressao' ? 1.15 : 1))) {
+    if (rng.chance(0.0195 * efc.cartoes[il] * (mcl === 'homem' ? 1.2 : mcl === 'pressao' ? 1.15 : 1))) {
       // Quem já tem amarelo joga com cuidado: arrisca muito menos a falta.
       const c = pesado(rng, cl, (c) => PESO_FALTA[c.pos] * fatorFaltaPers(c.j) * (x.amarelosJogo[c.j.id] ? 0.3 : 1))!
       const id = c.j.id
@@ -596,7 +609,7 @@ export function avancarMinuto(mundo: Mundo, estado: EstadoJogo): EventoJogo[] {
         contarCartao(cs[id], 'amarelo')
         evs.push({ minuto: min, tipo: 'amarelo', lado, jogadorId: id, texto: `Amarelo para ${c.j.curto} (${sigla(lado)}).` })
       }
-    } else if (rng.chance(0.0004)) {
+    } else if (rng.chance(0.0004 * efc.cartoes[il])) {
       const c = pesado(rng, cl, (c) => PESO_FALTA[c.pos] * fatorFaltaPers(c.j))!
       p.estat.vermelhos[il]++
       x.expulsos.push(c.j.id)
@@ -607,7 +620,7 @@ export function avancarMinuto(mundo: Mundo, estado: EstadoJogo): EventoJogo[] {
     const vivos = cl.filter((c) => !estado.fora.includes(c.j.id))
     // Lesões: quem está cansado (ou voltou antes do tempo) arrisca mais. 1,15 é o risco médio de um onze normal.
     const risco = vivos.reduce((s, c) => s + riscoLesao(c.j), 0) / Math.max(1, vivos.length)
-    if (vivos.length && rng.chance(0.0017 * risco / 1.15)) {
+    if (vivos.length && rng.chance(0.0017 * efc.lesoes * risco / 1.15)) {
       const c = pesado(rng, vivos, (c) => riscoLesao(c.j) * c.f.fisLes)!
       const les = sortearLesao(rng, c.j)
       const duracao = les.jogos
@@ -868,4 +881,9 @@ export function notasDoJogo(estado: EstadoJogo): Record<number, number> {
 /** Contas de um jogador no jogo (remates, desarmes, defesas...), para a UI. */
 export function contaDoJogador(estado: EstadoJogo, id: number): ContaJogo | undefined {
   return ex(estado).contas?.[id]
+}
+
+/** Árbitro e tempo de um jogo a decorrer (jogos gravados antes desta versão: calculados do id). */
+export function condicoesDoJogo(mundo: Mundo, estado: EstadoJogo): Condicoes {
+  return ex(estado).condicoes ?? condicoesDe(estado.partida, mundo)
 }

@@ -9,6 +9,8 @@ import { forcaSetores } from '../core/motor'
 import { escalarIA } from '../core/tatica'
 import { indisponiveisDe } from '../core/epoca'
 import { minhaPartida } from './comum'
+import { CartaoCondicoes } from './Condicoes'
+import { condicoesDe } from '../core/condicoes'
 import './antevisao.css'
 import './plano.css'
 
@@ -99,6 +101,7 @@ export function Antevisao({ jogo, partida, indispAdv, aplicar }: { jogo: Jogo; p
       <Duelo titulo="O teu ataque contra a defesa deles" meu={eu.ataque} deles={ele.defesa} dica="Decide a qualidade das tuas oportunidades." />
       <Duelo titulo="A tua defesa contra o ataque deles" meu={eu.defesa} deles={ele.ataque} dica="Decide quanto perigo vais sofrer." />
       {conselho && <p className="nota">{conselho}</p>}
+      <CartaoCondicoes c={condicoesDe(p, mundo)} />
       <RelatorioOlheiro jogo={jogo} escAdv={escAdv} aplicar={aplicar} />
     </div>
   )

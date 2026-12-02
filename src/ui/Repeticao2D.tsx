@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Clube, Mundo } from '../core/types'
 import type { Lado } from '../core/partida'
+import type { Tempo } from '../core/condicoes'
 import { bolaEm, caricasEm, COMPRIMENTO, LARGURA, POSTES, RAIO, T_MACAS, TEXTO_FESTA, type AcaoRep, type CenaRepeticao } from '../core/repeticao'
 import './repeticao.css'
 
@@ -53,17 +54,61 @@ export function coresJogo(casa: Clube, fora: Clube): Record<Lado, [string, strin
   return { casa: [casa.cores[0], casa.cores[1]], fora: f }
 }
 
+/** Chuva, neve, nevoeiro e calor por cima do campo (em píxeis de ecrã; `s` em segundos). */
+export function desenharTempo(ctx: CanvasRenderingContext2D, w: number, h: number, tempo: Tempo, s: number, dpr: number): void {
+  ctx.save()
+  if (tempo === 'chuva' || tempo === 'temporal') {
+    const forte = tempo === 'temporal'
+    ctx.fillStyle = forte ? 'rgba(20,30,50,0.28)' : 'rgba(20,30,50,0.14)'
+    ctx.fillRect(0, 0, w, h)
+    ctx.strokeStyle = forte ? 'rgba(200,215,240,0.55)' : 'rgba(200,215,240,0.4)'
+    ctx.lineWidth = Math.max(1, dpr)
+    const n = forte ? 170 : 90, comp = (forte ? 16 : 11) * dpr, vy = h * (forte ? 2.2 : 1.6)
+    ctx.beginPath()
+    for (let i = 0; i < n; i++) {
+      const fx = (i * 0.6180339) % 1, fy = (i * 0.4142135) % 1
+      const x = (fx * w + s * vy * 0.25) % w, y = (fy * h + s * vy) % h
+      ctx.moveTo(x, y)
+      ctx.lineTo(x - comp * 0.25, y - comp)
+    }
+    ctx.stroke()
+  } else if (tempo === 'neve') {
+    ctx.fillStyle = 'rgba(230,240,255,0.12)'
+    ctx.fillRect(0, 0, w, h)
+    ctx.fillStyle = 'rgba(255,255,255,0.85)'
+    for (let i = 0; i < 120; i++) {
+      const fx = (i * 0.6180339) % 1, fy = (i * 0.4142135) % 1
+      const x = (fx * w + Math.sin(s * 1.3 + i) * 12 * dpr) % w, y = (fy * h + s * h * 0.12) % h
+      ctx.beginPath()
+      ctx.arc(x, y, (1 + (i % 3) * 0.6) * dpr, 0, Math.PI * 2)
+      ctx.fill()
+    }
+  } else if (tempo === 'nevoeiro') {
+    const g = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.15, w / 2, h / 2, Math.max(w, h) * 0.65)
+    g.addColorStop(0, 'rgba(210,215,220,0.12)')
+    g.addColorStop(1, 'rgba(210,215,220,0.62)')
+    ctx.fillStyle = g
+    ctx.fillRect(0, 0, w, h)
+  } else if (tempo === 'calor') {
+    ctx.fillStyle = 'rgba(255,170,60,0.08)'
+    ctx.fillRect(0, 0, w, h)
+  }
+  ctx.restore()
+}
+
 /**
  * Repetição de um lance em caricas, vista de cima. Toca sozinha; `fim` é chamado quando acaba
  * (ou ao carregar em "Continuar"/"Saltar").
  */
-export function Repeticao2D({ cena, mundo, casa, fora, fim, rotuloFim = 'Continuar', velocidade = 1, autoFim = true, outroJogo, emDireto = false, revelar }: {
+export function Repeticao2D({ cena, mundo, casa, fora, fim, rotuloFim = 'Continuar', velocidade = 1, autoFim = true, outroJogo, emDireto = false, revelar, tempo }: {
   cena: CenaRepeticao; mundo: Mundo; casa: Clube; fora: Clube; fim: () => void; rotuloFim?: string; velocidade?: number; autoFim?: boolean
   /** Em direto: o desfecho só aparece quando a bola chega ao fim (`revelar` é chamado nesse instante). */
   emDireto?: boolean
   revelar?: () => void
   /** Quando é a repetição de outro jogo: o resultado desse jogo. */
   outroJogo?: string
+  /** Tempo do jogo: chuva, neve e nevoeiro desenhados por cima do campo. */
+  tempo?: Tempo
 }) {
   const tela = useRef<HTMLCanvasElement>(null)
   const caixa = useRef<HTMLDivElement>(null)
@@ -514,6 +559,7 @@ export function Repeticao2D({ cena, mundo, casa, fora, fim, rotuloFim = 'Continu
       }
       // A partir daqui, letras sem câmara (tamanho fixo), nos sítios certos.
       ctx.setTransform(1, 0, 0, 1, 0, 0)
+      if (tempo) desenharTempo(ctx, cv.width, cv.height, tempo, performance.now() / 1000, dpr)
       const P = (x: number, y: number) => noEcra(mt, x, y)
       // Nomes do passe e do remate.
       const iR = cena.caricas.findIndex((c) => c.id === cena.rematadorId)
@@ -632,7 +678,7 @@ export function Repeticao2D({ cena, mundo, casa, fora, fim, rotuloFim = 'Continu
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => { medir(); if (parado) desenhar() }) : null
     ro?.observe(cx)
     return () => { cancelAnimationFrame(raf); ro?.disconnect() }
-  }, [cena, mundo, casa, fora, vez, velocidade])
+  }, [cena, mundo, casa, fora, vez, velocidade, tempo])
 
   // Depois de acabar, segue sozinha ao fim de um instante.
   useEffect(() => {
