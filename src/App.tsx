@@ -20,6 +20,7 @@ import { epocaTerminada, fecharEpoca, indisponiveisDe, tabela } from './core/epo
 import { escalarAuto } from './core/motor'
 import { manterPlano } from './core/plano'
 import { avancarRumores, textoRumor } from './core/rumores'
+import { avancarRivais } from './core/rivalidade-viva'
 import { apagar, carregar, gravar, gravarEmBreve, prepararEpoca } from './jogo/gravar'
 import { espacoLivre, trocarPara } from './jogo/espacos'
 import { aplicarDificuldade, DIFICULDADES, type Dificuldade } from './core/dificuldade'
@@ -337,6 +338,7 @@ function Principal({ jogo, sair, atualizar }: { jogo: Jogo; sair: () => void; at
       noticiaExtra(jogo, meu ? 'meu' : 'liga', meu ? `Mister ${jogo.treinador} é o treinador do mês!` : `Treinador do mês: ${mundo.clubes[pr.clubeId].nome}`, `${pr.pontos} pontos em ${JORNADAS_MES} jornadas na ${nomeDivisao(mundo, pr.divisao)}.${meu ? ' A direção gostou.' : ''}`)
     }
     verificarConquistas(jogo)
+    for (const n of avancarRivais(jogo)) noticiaExtra(jogo, 'derbi', n.titulo, n.texto)
     if (!epocaTerminada(jogo.epoca) && despedido(jogo)) { atualizar(jogo); return }
     if (!epocaTerminada(jogo.epoca)) {
       // Lesionados ou castigados no onze: refaz a escalação mantendo formação e postura.
