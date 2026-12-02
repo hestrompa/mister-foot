@@ -1,5 +1,5 @@
 // Países e campeonatos do mundo: Portugal (4 divisões) e, nos jogos novos, os campeonatos estrangeiros
-// (Espanha e Inglaterra, 2 divisões cada). Cada divisão tem um número único no mundo (o índice em
+// (Espanha, Inglaterra, Itália, Alemanha e França, 2 divisões cada). Cada divisão tem um número único no mundo (o índice em
 // `mundo.divisoes` e no calendário) e um nível no seu país (1 = a primeira). Tudo o que depende do
 // "tamanho" da divisão (receitas, salários, juros, staff) usa o nível; o que identifica a divisão
 // (tabela, calendário) usa o número. Sem imports para poder ser usado em qualquer módulo do núcleo.
@@ -20,10 +20,13 @@ export const PAISES: Record<string, InfoPais> = {
   PT: { codigo: 'PT', nome: 'Portugal', de: 'de Portugal', cores: ['#046a38', '#da291c'] },
   ES: { codigo: 'ES', nome: 'Espanha', de: 'de Espanha', cores: ['#aa151b', '#f1bf00'] },
   EN: { codigo: 'EN', nome: 'Inglaterra', de: 'de Inglaterra', cores: ['#ffffff', '#cf142b'] },
+  IT: { codigo: 'IT', nome: 'Itália', de: 'de Itália', cores: ['#009246', '#ce2b37'] },
+  DE: { codigo: 'DE', nome: 'Alemanha', de: 'da Alemanha', cores: ['#000000', '#ffce00'] },
+  FR: { codigo: 'FR', nome: 'França', de: 'de França', cores: ['#0055a4', '#ef4135'] },
 }
 
 /** Campeonatos estrangeiros dos jogos novos, pela ordem em que aparecem. */
-export const PAISES_ESTRANGEIROS = ['ES', 'EN'] as const
+export const PAISES_ESTRANGEIROS = ['ES', 'EN', 'IT', 'DE', 'FR'] as const
 
 /** Nível da divisão do clube no seu país (1 = a primeira). */
 export function nivelDe(c: Pick<Clube, 'divisao' | 'nivel'> | undefined): number {
@@ -82,7 +85,7 @@ export function etiquetaDivisao(mundo: Mundo | undefined, numero: number): strin
   const d = mundo?.divisoes[numero - 1]
   const n = nivelDivisao(d, numero)
   const p = paisDivisao(d)
-  return p === PAIS_BASE ? `${n}.ª` : `${PAISES[p]?.nome.slice(0, 3).toUpperCase() ?? p} ${n}.ª`
+  return p === PAIS_BASE ? `${n}.ª` : `${PAISES[p]?.nome.normalize('NFD').replace(/[\u0300-\u036f]/g, '').slice(0, 3).toUpperCase() ?? p} ${n}.ª`
 }
 
 /** A última divisão do país (onde vão parar os treinadores despedidos, por exemplo). */

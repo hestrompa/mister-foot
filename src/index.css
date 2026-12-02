@@ -447,6 +447,9 @@ html { background: var(--fundo); }
 .bandeira { display: inline-block; width: 16px; height: 11px; border-radius: 2px; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.25); flex: none; }
 .novo-jogo .chk { display: flex; gap: 8px; align-items: flex-start; flex-direction: row; }
 .novo-jogo .chk input { width: auto; margin-top: 3px; }
+.novo-jogo .paises-novo { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: -4px 0 4px 26px; }
+.novo-jogo .paises-novo .chk { align-items: center; font-size: 14px; }
+.novo-jogo .paises-novo .chk input { margin-top: 0; }
 
 /* Carreiras guardadas (ecrã inicial) */
 .espacos h2 { font-size: 18px; margin: 0 0 6px; }

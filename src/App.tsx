@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { forcaClube, gerarMundo } from './core/mundo'
-import { divisoesDoPais, nivelDivisao, nomeDivisao, PAISES, paisDivisao, paisesDoMundo } from './core/ligas'
+import { divisoesDoPais, nivelDivisao, nomeDivisao, PAISES, PAISES_ESTRANGEIROS, paisDivisao, paisesDoMundo } from './core/ligas'
 import { salariosPorJornada } from './core/financas'
 import { ObrasBanco } from './ui/ObrasBanco'
 import { AbrirCopia, descarregarCopia } from './ui/CopiaSeguranca'
@@ -19,7 +19,7 @@ import { anunciarReformas } from './core/carreira-noticias'
 import { epocaTerminada, fecharEpoca, indisponiveisDe, tabela } from './core/epoca'
 import { escalarAuto } from './core/motor'
 import { manterPlano } from './core/plano'
-import { apagar, carregar, gravar, prepararEpoca } from './jogo/gravar'
+import { apagar, carregar, gravar, gravarEmBreve, prepararEpoca } from './jogo/gravar'
 import { espacoLivre, trocarPara } from './jogo/espacos'
 import { Espacos } from './ui/Espacos'
 import { Emblema } from './ui/Emblema'
@@ -57,7 +57,7 @@ export default function App() {
   const [jogo, setJogo] = useState<Jogo | null>(() => carregar())
   const [mundoNovo, setMundoNovo] = useState<{ mundo: Mundo; treinador: string } | null>(null)
   const [ecra, setEcra] = useState<Ecra>(() => (jogo ? 'jogo' : 'inicio'))
-  const atualizar = (j: Jogo) => { gravar(j); setJogo({ ...j }) }
+  const atualizar = (j: Jogo) => { gravarEmBreve(j); setJogo({ ...j }) }
 
   if (ecra === 'inicio' || (ecra === 'jogo' && !jogo)) {
     return (
@@ -97,12 +97,13 @@ function Rodape() {
   return <footer className="rodape">Mister-foot · {__VERSAO__} · clubes e jogadores fictícios</footer>
 }
 
-function Inicio({ temJogo, continuar, novo, copia, aberto, mudou }: { temJogo: boolean; continuar: () => void; novo: (t: string, s: number, estrangeiros: boolean) => void; copia?: () => void; aberto: () => void; mudou: () => void }) {
+function Inicio({ temJogo, continuar, novo, copia, aberto, mudou }: { temJogo: boolean; continuar: () => void; novo: (t: string, s: number, estrangeiros: string[]) => void; copia?: () => void; aberto: () => void; mudou: () => void }) {
   const livre = temJogo ? espacoLivre() : 0
   const [erro, setErro] = useState('')
   const [treinador, setTreinador] = useState('')
   const [semente, setSemente] = useState('')
   const [estrangeiros, setEstrangeiros] = useState(true)
+  const [paises, setPaises] = useState<string[]>([...PAISES_ESTRANGEIROS])
   return (
     <div className="ecra inicio">
       <div className="logo">
@@ -123,7 +124,7 @@ function Inicio({ temJogo, continuar, novo, copia, aberto, mudou }: { temJogo: b
           } else if (temJogo && !confirm('Os 3 espaços estão ocupados: começar um jogo novo apaga a carreira atual. Continuar?')) return
           apagar()
           const s = semente.trim() ? Number(semente.replace(/\D/g, '')) || 1 : Math.floor(Math.random() * 1e9)
-          novo(treinador.trim() || 'Mister', s, estrangeiros)
+          novo(treinador.trim() || 'Mister', s, estrangeiros ? paises : [])
         }}
       >
         <h2>Novo jogo</h2>
@@ -137,8 +138,19 @@ function Inicio({ temJogo, continuar, novo, copia, aberto, mudou }: { temJogo: b
         </label>
         <label className="chk">
           <input type="checkbox" checked={estrangeiros} onChange={(e) => setEstrangeiros(e.target.checked)} data-testid="estrangeiros" />
-          Campeonatos de Espanha e Inglaterra <span className="dica">(2 divisões cada, com subidas e descidas; podes treinar lá e receber convites)</span>
+          Campeonatos estrangeiros <span className="dica">(2 divisões cada, com subidas e descidas; podes treinar lá e receber convites. Mais países tornam cada jornada um pouco mais lenta)</span>
         </label>
+        {estrangeiros && (
+          <div className="paises-novo" role="group" aria-label="Países">
+            {PAISES_ESTRANGEIROS.map((p) => (
+              <label key={p} className="chk">
+                <input type="checkbox" data-testid={`pais-${p}`} checked={paises.includes(p)}
+                  onChange={(e) => setPaises((ps) => e.target.checked ? PAISES_ESTRANGEIROS.filter((x) => x === p || ps.includes(x)) : ps.filter((x) => x !== p))} />
+                <Bandeira pais={p} /> {PAISES[p].nome}
+              </label>
+            ))}
+          </div>
+        )}
         {temJogo && <p className="dica">{livre ? `A carreira atual fica guardada no espaço ${livre}.` : 'Os 3 espaços estão ocupados: o jogo novo substitui a carreira atual.'}</p>}
         {erro && <p className="erro" role="alert">{erro}</p>}
         <button className="botao principal" type="submit">Gerar mundo</button>
@@ -169,7 +181,7 @@ function EscolherClube({ mundo, escolher, voltar }: { mundo: Mundo; escolher: (i
         <button className="botao fantasma" onClick={voltar}>Voltar</button>
         <h2>Escolhe o teu clube</h2>
       </header>
-      <p className="nota">Começar na 4.ª Divisão e subir até ao topo é a forma clássica de jogar. Podes começar onde quiseres{paisesDoMundo(mundo).length > 1 ? ', também em Espanha ou Inglaterra (a Taça Nacional é só em Portugal)' : ''}.</p>
+      <p className="nota">Começar na 4.ª Divisão e subir até ao topo é a forma clássica de jogar. Podes começar onde quiseres{paisesDoMundo(mundo).length > 1 ? `, também lá fora: ${paisesDoMundo(mundo).filter((p) => p !== 'PT').map((p) => PAISES[p]?.nome ?? p).join(', ')} (a Taça Nacional é só em Portugal)` : ''}.</p>
       <Divisoes mundo={mundo} div={div} setDiv={(n) => { setDiv(n); setSel(null) }} />
       <div className="grelha-clubes">
         {clubes.map((c) => (

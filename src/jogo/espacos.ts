@@ -3,6 +3,7 @@
 // Um resumo pequeno de cada espaço deixa o ecrã inicial mostrar as carreiras sem as abrir.
 import type { Jogo } from '../core/types'
 import { nomeDivisao } from '../core/ligas'
+import { gravarPendente } from './gravar'
 
 export const N_ESPACOS = 3
 export const CHAVE_JOGO = 'mister-foot:jogo'
@@ -89,6 +90,8 @@ export function espacoLivre(): number {
 // --- compressão (texto latin-1: 1 carácter por byte, seguro no localStorage) ---
 
 async function comprimir(texto: string): Promise<string> {
+  // A gravação principal já vem comprimida (z1:): fica como está.
+  if (texto.startsWith('z1:')) return texto
   const s = new Blob([texto]).stream().pipeThrough(new CompressionStream('gzip'))
   const bytes = new Uint8Array(await new Response(s).arrayBuffer())
   let out = ''
@@ -110,6 +113,7 @@ async function descomprimir(guardado: string): Promise<string> {
  * passa para a chave principal (ou fica vazia). Devolve uma mensagem de erro, ou null.
  */
 export async function trocarPara(n: number): Promise<string | null> {
+  gravarPendente()
   const m = lerMeta()
   if (n === m.ativo || n < 1 || n > N_ESPACOS) return null
   try {

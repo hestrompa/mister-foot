@@ -1,3 +1,4 @@
+import { deflateSync, inflateSync, strFromU8, strToU8 } from 'fflate'
 import type { Jogo, Mundo } from '../core/types'
 import type { EstadoEpoca, Partida } from '../core/partida'
 import { escalarAuto } from '../core/motor'
@@ -18,6 +19,28 @@ import { avancarImprensa } from '../core/imprensa'
 import { qualificarEuropa, type JogoComEuropa } from '../core/europa'
 
 import { CHAVE_JOGO as CHAVE, esquecerResumoAtivo, registarResumo } from './espacos'
+/** Gravações comprimidas (deflate + base64) começam por isto; as antigas são JSON simples. */
+const PREFIXO_Z = 'z1:'
+
+/**
+ * Texto que vai para o localStorage. Com cinco campeonatos estrangeiros o JSON passa dos 4 MB e o
+ * browser só guarda uns 5 MB por site: comprimido fica com cerca de um oitavo.
+ */
+export function empacotar(json: string): string {
+  const z = deflateSync(strToU8(json), { level: 1 })
+  let bin = ''
+  for (let i = 0; i < z.length; i += 0x8000) bin += String.fromCharCode.apply(null, z.subarray(i, i + 0x8000) as unknown as number[])
+  return PREFIXO_Z + btoa(bin)
+}
+
+/** O inverso de `empacotar` (aceita também as gravações antigas em JSON simples). */
+export function desempacotar(s: string): string {
+  if (!s.startsWith(PREFIXO_Z)) return s
+  const bin = atob(s.slice(PREFIXO_Z.length))
+  const z = new Uint8Array(bin.length)
+  for (let i = 0; i < bin.length; i++) z[i] = bin.charCodeAt(i)
+  return strFromU8(inflateSync(z))
+}
 
 /**
  * Partidas antigas guardam só os eventos de golo (o relato completo ocupa demasiado).
@@ -44,12 +67,37 @@ function compactar(epoca: EstadoEpoca, mundo?: Mundo, clubeId?: number): EstadoE
 export function gravar(jogo: Jogo): boolean {
   try {
     const dados = jogo.epoca ? { ...jogo, epoca: compactar(jogo.epoca, jogo.mundo, jogo.clubeId) } : jogo
-    localStorage.setItem(CHAVE, JSON.stringify(dados))
+    localStorage.setItem(CHAVE, empacotar(JSON.stringify(dados)))
     registarResumo(jogo)
     return true
   } catch {
     return false
   }
+}
+
+let pendente: Jogo | null = null
+let temporizador: ReturnType<typeof setTimeout> | undefined
+
+/** Grava já o que estiver à espera (ao sair da página ou antes de carregar). */
+export function gravarPendente(): void {
+  if (temporizador !== undefined) { clearTimeout(temporizador); temporizador = undefined }
+  const j = pendente
+  pendente = null
+  if (j) gravar(j)
+}
+
+/**
+ * Grava pouco depois, fora do clique: comprimir um mundo grande leva umas dezenas de milissegundos e
+ * várias mudanças seguidas (tática, plantel) juntam-se numa só gravação. Ao sair da página grava logo.
+ */
+export function gravarEmBreve(jogo: Jogo): void {
+  pendente = jogo
+  if (temporizador === undefined) temporizador = setTimeout(gravarPendente, 250)
+}
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('pagehide', gravarPendente)
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') gravarPendente() })
 }
 
 /** Semente para uma nova época, derivada do mundo. */
@@ -85,10 +133,11 @@ export function prepararEpoca(jogo: Jogo): Jogo {
 }
 
 export function carregar(): Jogo | null {
+  gravarPendente()
   try {
     const s = localStorage.getItem(CHAVE)
     if (!s) return null
-    const j = JSON.parse(s) as Jogo
+    const j = JSON.parse(desempacotar(s)) as Jogo
     if (j?.mundo?.versao !== 1) return null
     let mudou = false
     if (j.epoca && registarFichas(j)) mudou = true
@@ -110,6 +159,7 @@ export function carregar(): Jogo | null {
 
 /** Texto da gravação para guardar num ficheiro (cópia de segurança ou passar para outro aparelho). */
 export function exportarTexto(jogo: Jogo): string {
+  gravarPendente()
   const dados = jogo.epoca ? { ...jogo, epoca: compactar(jogo.epoca, jogo.mundo, jogo.clubeId) } : jogo
   return JSON.stringify({ app: 'mister-foot', exportado: new Date().toISOString(), jogo: dados })
 }
@@ -117,15 +167,22 @@ export function exportarTexto(jogo: Jogo): string {
 /** Lê uma cópia de segurança. Devolve uma mensagem de erro, ou null se ficou gravada (carregar() abre-a). */
 export function importarTexto(texto: string): string | null {
   let d: { app?: string; jogo?: Jogo }
-  try { d = JSON.parse(texto) } catch { return 'O ficheiro não é uma gravação do Mister-foot.' }
+  try { d = JSON.parse(desempacotar(texto.trim())) } catch { return 'O ficheiro não é uma gravação do Mister-foot.' }
   const j = d?.app === 'mister-foot' ? d.jogo : (d as unknown as Jogo)
   if (!j?.mundo?.clubes || j.mundo.versao !== 1 || !j.mundo.clubes[j.clubeId]) return 'O ficheiro não é uma gravação do Mister-foot.'
-  try { localStorage.setItem(CHAVE, JSON.stringify(j)) } catch { return 'Não foi possível gravar neste aparelho (sem espaço?).' }
+  cancelarPendente()
+  try { localStorage.setItem(CHAVE, empacotar(JSON.stringify(j))) } catch { return 'Não foi possível gravar neste aparelho (sem espaço?).' }
   registarResumo(j)
   return null
 }
 
+function cancelarPendente(): void {
+  pendente = null
+  if (temporizador !== undefined) { clearTimeout(temporizador); temporizador = undefined }
+}
+
 export function apagar(): void {
+  cancelarPendente()
   try { localStorage.removeItem(CHAVE) } catch { /* ignora */ }
   esquecerResumoAtivo()
 }
