@@ -49,6 +49,8 @@ import { registarFichas } from './core/fichas'
 import { avancarImprensa, noticiaExtra, noticiasPorLer } from './core/imprensa'
 import { AvisoRival, ConferenciaCartao, Noticias, PainelAdeptos } from './ui/Imprensa'
 import { Historia } from './ui/Historia'
+import { EventoCartao } from './ui/Eventos'
+import { avancarEventos } from './core/eventos'
 import { EditarClube } from './ui/EditarClube'
 import { AvisoDirecao, Carreira, Despedido, despedido, ofertasPendentes } from './ui/Carreira'
 
@@ -282,11 +284,18 @@ function Principal({ jogo, sair, atualizar }: { jogo: Jogo; sair: () => void; at
   })
 
   const mudarEscalacao = (e: Escalacao) => atualizar({ ...jogo, escalacao: e })
+  // Depois de um acontecimento (ex.: castigo interno), quem ficou indisponível sai do onze.
+  const aposEvento = (j: Jogo) => {
+    const ind = indisponiveisDe(j.mundo, j.epoca, j.clubeId)
+    if (j.escalacao.titulares.some((id) => ind.has(id))) atualizar({ ...j, escalacao: manterPlano(escalarAuto(j.mundo, j.clubeId, ind, j.escalacao.formacao), j.escalacao) })
+    else atualizar(j)
+  }
   const avisosJogo = (
     <>
       <Dicas sep={sep} />
       <AvisoDirecao jogo={jogo} abrir={() => setSep('carreira')} />
       <AvisoConquistas jogo={jogo} atualizar={atualizar} />
+      <EventoCartao jogo={jogo} atualizar={aposEvento} />
       <AvisoInvestidor jogo={jogo} />
       <AvisoTesouraria jogo={jogo} abrir={() => setSep('clube')} />
       <PreEpoca jogo={jogo} atualizar={atualizar} />
@@ -316,6 +325,7 @@ function Principal({ jogo, sair, atualizar }: { jogo: Jogo; sair: () => void; at
       noticiaExtra(jogo, i.clubeId === jogo.clubeId ? 'meu' : 'liga', `${c.nome}: ${i.nome} investe ${euros(i.valor)}`, `Os bons resultados na ${nomeDivisao(mundo, c.divisao)} convenceram os investidores. O dinheiro já está na conta do clube.`)
     }
     avancarImprensa(jogo)
+    avancarEventos(jogo)
     for (const d of descobertas(mundo, jogo.clubeId)) {
       if (d.nova && d.ate - ESPERA === jogo.epoca.jornada - 1) noticiaExtra(jogo, 'meu', `Olheiro: ${d.j.nome}, ${d.j.idade} anos (${d.j.posicao})`, `O olheiro encontrou um talento e quer saber se avançamos. Está à espera no separador Staff durante ${ESPERA} jornadas.`)
     }
