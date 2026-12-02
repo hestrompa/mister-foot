@@ -283,7 +283,7 @@ describe('variedade dos lances 2D', () => {
         }
       }
     }
-    if (process.env.VER) console.log('VARIEDADE', n, assinaturas.size, JSON.stringify(conta))
+    if ((globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.VER) console.log('VARIEDADE', n, assinaturas.size, JSON.stringify(conta))
     expect(conta.recarga ?? 0).toBeGreaterThan(n * 0.06)
     expect(conta.desvio ?? 0).toBeGreaterThan(n * 0.03)
     expect(conta.trave ?? 0).toBeGreaterThan(n * 0.02)
