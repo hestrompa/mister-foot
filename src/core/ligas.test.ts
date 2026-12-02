@@ -11,14 +11,14 @@ import type { Jogo } from './types'
 describe('campeonatos estrangeiros', () => {
   it('Portugal fica igual com ou sem Espanha e Inglaterra', () => {
     const a = gerarMundo(9)
-    const b = gerarMundo(9, { estrangeiros: true })
+    const b = gerarMundo(9, { estrangeiros: ['ES', 'EN'] })
     expect(b.divisoes.slice(0, 4)).toEqual(a.divisoes)
     for (const id of a.divisoes[0].clubes) expect(b.clubes[id]).toEqual(a.clubes[id])
     expect(b.jogadores[500]).toEqual(a.jogadores[500])
   })
 
   it('gera 2 países com 2 divisões de 18, com nível e país nos clubes', () => {
-    const m = gerarMundo(3, { estrangeiros: true })
+    const m = gerarMundo(3, { estrangeiros: ['ES', 'EN'] })
     expect(paisesDoMundo(m)).toEqual(['PT', 'ES', 'EN'])
     expect(m.divisoes).toHaveLength(8)
     for (const p of ['ES', 'EN']) {
@@ -47,7 +47,7 @@ describe('campeonatos estrangeiros', () => {
   })
 
   it('uma época inteira: sobe e desce só dentro do mesmo país', () => {
-    const m = gerarMundo(5, { estrangeiros: true })
+    const m = gerarMundo(5, { estrangeiros: ['ES', 'EN'] })
     const epoca = novaEpoca(m, 7)
     expect(epoca.calendario).toHaveLength(8)
     expect(epoca.totalJornadas).toBe(34)
@@ -73,8 +73,51 @@ describe('campeonatos estrangeiros', () => {
     expect(r.descidas.find((s) => s.divisao === 4)).toBeUndefined()
   }, 60_000)
 
+  it('cinco países: Itália, Alemanha e França juntam-se sem mudar Espanha e Inglaterra', () => {
+    const dois = gerarMundo(21, { estrangeiros: ['ES', 'EN'] })
+    const m = gerarMundo(21, { estrangeiros: true })
+    expect(paisesDoMundo(m)).toEqual(['PT', 'ES', 'EN', 'IT', 'DE', 'FR'])
+    expect(m.divisoes).toHaveLength(14)
+    expect(m.divisoes.slice(0, 8)).toEqual(dois.divisoes)
+    for (const id of dois.divisoes[5].clubes) expect(m.clubes[id]).toEqual(dois.clubes[id])
+    for (const p of ['IT', 'DE', 'FR']) {
+      const ds = divisoesDoPais(m, p)
+      expect(ds.map((d) => d.nivel)).toEqual([1, 2])
+      for (const d of ds) for (const id of d.clubes) { expect(paisDe(m.clubes[id])).toBe(p); expect(m.clubes[id].plantel).toHaveLength(24) }
+      // A maioria dos jogadores é da casa.
+      const js = ds.flatMap((d) => d.clubes.flatMap((id) => m.clubes[id].plantel.map((j) => m.jogadores[j])))
+      expect(js.filter((j) => j.nacionalidade === p).length / js.length).toBeGreaterThan(0.7)
+    }
+    expect(new Set(Object.values(m.clubes).map((c) => c.sigla)).size).toBe(252)
+    expect(nomeDivisao(m, 9)).toBe('1.ª Divisão de Itália')
+    expect(nomeDivisao(m, 11)).toBe('1.ª Divisão da Alemanha')
+    expect(etiquetaDivisao(m, 10)).toBe('ITA 2.ª')
+    expect(etiquetaDivisao(m, 13)).toBe('FRA 1.ª')
+    // Só alguns países.
+    const so = gerarMundo(21, { estrangeiros: ['IT'] })
+    expect(paisesDoMundo(so)).toEqual(['PT', 'IT'])
+    expect(so.divisoes.slice(0, 4)).toEqual(dois.divisoes.slice(0, 4))
+  })
+
+  it('com cinco países a Europa leva 2+2 clubes de cada um e nenhum inventado desses países', () => {
+    const m = gerarMundo(23, { estrangeiros: true })
+    const clubeId = m.divisoes[0].clubes[0]
+    const jogo = { mundo: m, treinador: 'T', clubeId, criado: '', epoca: novaEpoca(m, 1), escalacao: escalarAuto(m, clubeId, new Set()) } as Jogo
+    const eu = garantirEuropa(jogo as JogoComEuropa)
+    const paises = eu.comps.flatMap((c) => c.clubes).filter((id) => m.clubes[id]).map((id) => paisDe(m.clubes[id]))
+    for (const p of ['ES', 'EN', 'IT', 'DE', 'FR']) expect(paises.filter((x) => x === p)).toHaveLength(4)
+    expect(Object.values(eu.pais).filter((p) => ['ES', 'EN', 'IT', 'DE', 'FR'].includes(p))).toHaveLength(0)
+    for (const comp of eu.comps) {
+      expect(comp.clubes).toHaveLength(16)
+      for (const g of comp.grupos) expect(new Set(g.map((id) => eu.pais[id] ?? paisDe(m.clubes[id]))).size).toBe(g.length)
+    }
+    garantirRivais(m)
+    const it = m.clubes[m.divisoes[8].clubes[0]]
+    expect(regiaoDe(it)?.nome).toMatch(/Lombardia|Piemonte|Toscana|Lácio|Campânia|Sicília/)
+  })
+
   it('a Taça é só de Portugal e a Europa leva clubes de Espanha e Inglaterra', () => {
-    const m = gerarMundo(11, { estrangeiros: true })
+    const m = gerarMundo(11, { estrangeiros: ['ES', 'EN'] })
     const clubeId = m.divisoes[0].clubes[0]
     const jogo = { mundo: m, treinador: 'T', clubeId, criado: '', epoca: novaEpoca(m, 1), escalacao: escalarAuto(m, clubeId, new Set()) } as Jogo
     const taca = garantirTaca(jogo as JogoComTaca)
@@ -96,7 +139,7 @@ describe('campeonatos estrangeiros', () => {
   })
 
   it('dérbis com regiões do próprio país', () => {
-    const m = gerarMundo(13, { estrangeiros: true })
+    const m = gerarMundo(13, { estrangeiros: ['ES', 'EN'] })
     garantirRivais(m)
     const es = m.clubes[m.divisoes[4].clubes[0]]
     expect(['Andaluzia', 'Castela', 'Catalunha', 'Galiza', 'País Basco', 'Levante']).toContain(regiaoDe(es)?.nome)

@@ -5,6 +5,9 @@ export const NOVIDADES: { data: string; itens: string[] }[] = [
   {
     data: '02/12',
     itens: [
+      'Campeonatos de Itália, Alemanha e França nos jogos novos, ao lado de Espanha e Inglaterra: 2 divisões de 18 clubes em cada país, com subidas e descidas, jogadores da casa e dérbis regionais. No ecrã inicial escolhes que países entram (mais países tornam cada jornada um pouco mais lenta).',
+      'Na Europa entram os 2 primeiros da 1.ª de cada país na Liga Continental e o 3.º e o 4.º na Taça Continental, no lugar dos clubes inventados desses países. Podes ser convidado para treinar em qualquer um deles.',
+      'A gravação passa a ser comprimida (fica cerca de 4 vezes mais pequena), para caber no browser mesmo com o mundo todo. As gravações e cópias de segurança antigas continuam a abrir.',
       'Árbitros com fama: 16 árbitros que apitam sempre da mesma maneira. Os rigorosos mostram muitos cartões, os permissivos deixam pressionar, os caseiros ajudam a equipa da casa e há quem marque muitos penáltis. O árbitro de cada jogo aparece na antevisão e no marcador ao vivo.',
       'Tempo e relvado: sol, chuva, temporal, vento, calor, neve e nevoeiro, conforme o mês e o país (em Inglaterra chove mais, em Espanha faz mais calor). Relvado pesado favorece as equipas físicas e cansa mais, bola molhada engana os guarda-redes nos remates de longe, vento estraga cruzamentos, calor cansa e relvado gelado dá mais lesões.',
       'O campo 2D mostra a chuva, a neve e o nevoeiro. A antevisão diz o que as condições mudam no jogo.',
