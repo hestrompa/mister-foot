@@ -275,6 +275,8 @@ try {
     const plano = page.getByTestId('plano-jogo')
     await plano.waitFor({ timeout: 5000 })
     await page.getByTestId('relatorio').waitFor({ timeout: 5000 })
+    await page.getByTestId('condicoes-antevisao').waitFor({ timeout: 5000 })
+    esperar(/Árbitro:/.test(await page.getByTestId('condicoes-antevisao').textContent() ?? ''), 'a antevisão não mostra o árbitro')
     await plano.getByRole('button', { name: 'Pressão alta' }).click()
     await plano.getByRole('button', { name: 'Canto curto' }).click()
     await plano.getByRole('button', { name: /Instruções individuais/ }).click()
@@ -308,6 +310,7 @@ try {
     await page.getByRole('button', { name: 'Jogar jornada' }).click()
     await page.getByRole('button', { name: '2x' }).click()
     await page.getByTestId('campo-vivo').or(page.getByTestId('repeticao')).first().waitFor({ timeout: 8000 })
+    await page.getByTestId('condicoes').first().waitFor({ timeout: 5000 })
     await page.waitForTimeout(5000)
     await foto('6-ao-vivo.png')
     const n = await page.locator('.placares li').count()
@@ -528,8 +531,14 @@ try {
   await passo('acontecimento da época: escolher e ver nos momentos da carreira', async () => {
     await page.setViewportSize({ width: 1280, height: 800 })
     await page.getByRole('button', { name: 'Menu' }).click()
-    await page.evaluate(() => {
-      const j = JSON.parse(localStorage.getItem('mister-foot:jogo'))
+    await page.evaluate(async () => {
+      // A gravação vem comprimida (z1: + deflate em base64); volta a ir como JSON simples, que também se lê.
+      let s = localStorage.getItem('mister-foot:jogo')
+      if (s.startsWith('z1:')) {
+        const bytes = Uint8Array.from(atob(s.slice(3)), (c) => c.charCodeAt(0))
+        s = await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text()
+      }
+      const j = JSON.parse(s)
       j.eventos ??= { seq: 0, historico: [], usados: {} }
       j.eventos.pendente = {
         id: 99, ano: j.epoca.ano, jornada: j.epoca.jornada, tipo: 'apostas', titulo: 'Casa de apostas quer a camisola',

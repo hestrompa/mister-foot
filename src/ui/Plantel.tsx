@@ -11,7 +11,7 @@ import { NotaEpoca, UltimasNotas } from './Nota'
 type Coluna = 'posicao' | 'nome' | 'idade' | 'forca' | 'nota' | 'atr' | 'valor' | 'salario' | 'contrato'
 const ORDEM_POS: Record<Posicao, number> = { GR: 0, DEF: 1, MED: 2, AV: 3 }
 
-const BANDEIRAS: Record<string, string> = { PT: 'Portugal', BR: 'Brasil', ES: 'Espanha', AO: 'Angola', CV: 'Cabo Verde', GW: 'Guiné-Bissau', MZ: 'Moçambique' }
+const BANDEIRAS: Record<string, string> = { PT: 'Portugal', BR: 'Brasil', ES: 'Espanha', AO: 'Angola', CV: 'Cabo Verde', GW: 'Guiné-Bissau', MZ: 'Moçambique', EN: 'Inglaterra', IT: 'Itália', DE: 'Alemanha', FR: 'França' }
 
 export function corForca(f: number): string {
   if (f >= 75) return 'var(--f-top)'

@@ -2,7 +2,7 @@
 import { useRef, useState, type ReactNode } from 'react'
 import type { Clube, Mundo } from '../core/types'
 import type { EventoJogo } from '../core/partida'
-import { lancesDoMinuto, posseDoMinuto, type EstadoJogo } from '../core/motor'
+import { condicoesDoJogo, lancesDoMinuto, posseDoMinuto, type EstadoJogo } from '../core/motor'
 import { criarAmbiente, criarIncidente, criarRepeticao, DURACAO_AMBIENTE, emCampoDe, fimEmCampo, type CenaRepeticao } from '../core/repeticao'
 import { Repeticao2D } from './Repeticao2D'
 import { gravarModoRep, lerModoRep, MODOS_REP, type ModoRep } from './AoVivo'
@@ -105,11 +105,11 @@ export function useMonitor2D({ mundo, meu, casa, fora, semente, voltar }: {
   const campo = ({ repeticao, acabou, vel }: { repeticao: boolean; acabou: boolean; vel: number }) => (
     <>
       {!(repeticao && rep) && amb && !acabou && (
-        <Repeticao2D cena={amb} mundo={mundo} casa={casa} fora={fora} autoFim={false} fim={() => {}}
+        <Repeticao2D cena={amb} mundo={mundo} casa={casa} fora={fora} autoFim={false} fim={() => {}} tempo={condicoesDoJogo(mundo, meu).tempo}
           velocidade={DURACAO_AMBIENTE / (MS_MINUTO / vel / 1000)} />
       )}
       {repeticao && rep && (
-        <Repeticao2D key={`${rep.minuto}-${rep.rematadorId}`} cena={rep} mundo={mundo} casa={casa} fora={fora}
+        <Repeticao2D key={`${rep.minuto}-${rep.rematadorId}`} cena={rep} mundo={mundo} casa={casa} fora={fora} tempo={condicoesDoJogo(mundo, meu).tempo}
           velocidade={vel > 1 ? 1.5 : 1} emDireto={esc.current != null} revelar={revelar}
           fim={() => { revelar(); setRep(null); const f = depoisRep.current; depoisRep.current = null; voltar(f) }} />
       )}
