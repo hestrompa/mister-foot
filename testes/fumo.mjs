@@ -338,7 +338,7 @@ try {
     await painel.getByText(/Sai .*, entra/).waitFor({ timeout: 3000 })
     await foto('6a-equipa-ao-vivo.png')
     const notasVivo = await page.locator('[data-testid=notas-ao-vivo] .nota-jogo').count()
-    esperar(notasVivo >= 10, `notas ao vivo da minha equipa (vi ${notasVivo})`)
+    esperar(notasVivo >= 1, `notas ao vivo da minha equipa (cedo no jogo só tem nota quem já entrou num lance) (vi ${notasVivo})`)
     await painel.getByRole('button', { name: 'Fechar', exact: true }).click()
     await page.locator('.relato').getByText(/muda para 4-3-3/).waitFor({ timeout: 5000 })
   })
@@ -523,6 +523,33 @@ try {
     esperar(sw <= iw + 1, `scrollWidth ${sw} > innerWidth ${iw}`)
     await page.getByRole('button', { name: 'Calendário' }).click()
     await foto('13c-calendario-telemovel.png')
+  })
+
+  await passo('acontecimento da época: escolher e ver nos momentos da carreira', async () => {
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await page.getByRole('button', { name: 'Menu' }).click()
+    await page.evaluate(() => {
+      const j = JSON.parse(localStorage.getItem('mister-foot:jogo'))
+      j.eventos ??= { seq: 0, historico: [], usados: {} }
+      j.eventos.pendente = {
+        id: 99, ano: j.epoca.ano, jornada: j.epoca.jornada, tipo: 'apostas', titulo: 'Casa de apostas quer a camisola',
+        texto: 'Teste do fumo.', padrao: 1,
+        opcoes: [
+          { texto: 'Aceitar o dinheiro', dinheiro: 50000, adeptos: -7, manchete: 'Casa de apostas na camisola: adeptos protestam' },
+          { texto: 'Recusar', adeptos: 4, manchete: 'Clube recusa' },
+        ],
+      }
+      localStorage.setItem('mister-foot:jogo', JSON.stringify(j))
+    })
+    await page.reload()
+    const ev = page.getByTestId('evento')
+    await ev.waitFor({ timeout: 5000 })
+    await foto('14a-acontecimento.png')
+    await ev.getByRole('button', { name: /Aceitar o dinheiro/ }).click()
+    await ev.waitFor({ state: 'detached', timeout: 5000 })
+    await page.getByRole('button', { name: 'História', exact: true }).click()
+    await page.getByText('Momentos da carreira').waitFor({ timeout: 5000 })
+    await foto('14b-momentos.png')
   })
 
   await passo('cópia de segurança: guardar num ficheiro e voltar a abrir', async () => {

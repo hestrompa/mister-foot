@@ -3,6 +3,12 @@ import { useState } from 'react'
 
 export const NOVIDADES: { data: string; itens: string[] }[] = [
   {
+    data: '02/12',
+    itens: [
+      'Acontecimentos da época: a meio do campeonato caem histórias que pedem uma decisão tua (um jogador apanhado na noite, salários em risco, o capitão lesionado, outro clube a sondar-te, uma casa de apostas que quer a camisola, a claque à porta, polémica com o árbitro, o jovem de quem todos falam, o aniversário do clube). Cada resposta mostra o efeito na moral, na direção, nos adeptos e no dinheiro; se deixares passar duas jornadas, decide o clube por ti. Ficam na História, em «Momentos da carreira».',
+    ],
+  },
+  {
     data: '27/11',
     itens: [
       'Cada jogo é novo: recomeçar a mesma jornada (atualizar a página e voltar a jogar) já não repete a mesma partida lance a lance. Antes a sorte de cada jornada vinha só da semente do mundo; agora tira-se uma sorte nova sempre que o jogo começa.',
