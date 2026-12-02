@@ -595,6 +595,12 @@ try {
     await pt.getByRole('button', { name: /Retirar a camisola/ }).first().click()
     await pt.getByText(/retirada em/).waitFor({ timeout: 3000 })
     await foto('14c-panteao.png')
+    await page.getByRole('button', { name: /^Carreira/ }).click()
+    const ds = page.getByTestId('desafios')
+    await ds.scrollIntoViewIfNeeded()
+    await ds.locator('.ds-livre', { hasText: 'Invencíveis' }).getByRole('button', { name: 'Aceitar desafio' }).click()
+    await ds.locator('.ds-ativo', { hasText: 'Invencíveis' }).waitFor({ timeout: 3000 })
+    await foto('14d-desafios.png')
   })
 
   await passo('cópia de segurança: guardar num ficheiro e voltar a abrir', async () => {

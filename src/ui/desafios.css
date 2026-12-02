@@ -1,0 +1,12 @@
+.ds-sec { padding: 14px; margin-top: 12px; }
+.ds-lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 8px; margin-bottom: 10px; }
+.ds-ativo, .ds-livre { display: flex; flex-direction: column; gap: 5px; padding: 10px 12px; }
+.ds-ativo { border-color: var(--verde); }
+.ds-livre .botao { align-self: flex-start; margin-top: 2px; }
+.ds-topo { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.ds-barra { display: block; height: 6px; background: var(--linha); border-radius: 3px; overflow: hidden; }
+.ds-barra span { display: block; height: 100%; background: var(--verde); }
+.ds-prog { font-size: 12px; font-weight: 600; color: var(--verde); }
+.ds-nao { font-size: 12px; font-style: italic; }
+.ds-sub { margin: 6px 0; font-size: 14px; }
+.ds-feitos { margin: 0; padding-left: 4px; list-style: none; display: flex; flex-direction: column; gap: 4px; }

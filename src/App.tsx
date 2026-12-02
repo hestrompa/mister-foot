@@ -55,6 +55,7 @@ import { Historia } from './ui/Historia'
 import { EventoCartao } from './ui/Eventos'
 import { avancarEventos } from './core/eventos'
 import { avancarPanteao } from './core/panteao'
+import { avancarDesafios } from './core/desafios'
 import { EditarClube } from './ui/EditarClube'
 import { AvisoDirecao, Carreira, Despedido, despedido, ofertasPendentes } from './ui/Carreira'
 
@@ -347,6 +348,7 @@ function Principal({ jogo, sair, atualizar }: { jogo: Jogo; sair: () => void; at
       noticiaExtra(jogo, meu ? 'meu' : 'liga', meu ? `Mister ${jogo.treinador} é o treinador do mês!` : `Treinador do mês: ${mundo.clubes[pr.clubeId].nome}`, `${pr.pontos} pontos em ${JORNADAS_MES} jornadas na ${nomeDivisao(mundo, pr.divisao)}.${meu ? ' A direção gostou.' : ''}`)
     }
     verificarConquistas(jogo)
+    avancarDesafios(jogo)
     for (const n of avancarRivais(jogo)) noticiaExtra(jogo, 'derbi', n.titulo, n.texto)
     if (!epocaTerminada(jogo.epoca) && despedido(jogo)) { atualizar(jogo); return }
     if (!epocaTerminada(jogo.epoca)) {

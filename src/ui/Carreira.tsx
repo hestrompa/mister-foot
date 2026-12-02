@@ -1,5 +1,6 @@
 // Direção e carreira do treinador: separador Carreira, ecrã de despedimento e balanço no fim da época.
 import { nomeDivisao } from '../core/ligas'
+import { Desafios } from './Desafios'
 import type { Jogo } from '../core/types'
 import { euros } from '../core/formato'
 import {
@@ -150,6 +151,7 @@ export function Carreira({ jogo, atualizar, mudouClube }: { jogo: Jogo; atualiza
           </tbody>
         </table>
       </div>
+      <Desafios jogo={jogo} atualizar={atualizar} />
     </div>
   )
 }
