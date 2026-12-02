@@ -47,6 +47,7 @@ import { AoVivoEuropa, EuropaSeparador, avisoEuropa } from './ui/Europa'
 import { avancarDirecao } from './core/direcao'
 import { avancarBalneario } from './core/balneario-acoes'
 import { avancarSelecao } from './core/selecao'
+import { avancarTorneio, jogarTorneio } from './core/torneios'
 import { Balneario, conflitosPendentes } from './ui/Balneario'
 import { registarFichas } from './core/fichas'
 import { avancarImprensa, noticiaExtra, noticiasPorLer } from './core/imprensa'
@@ -331,6 +332,13 @@ function Principal({ jogo, sair, atualizar }: { jogo: Jogo; sair: () => void; at
     avancarBalneario(jogo)
     avancarPremiosJogo(jogo)
     avancarSelecao(jogo)
+    {
+      const t = avancarTorneio(jogo)
+      if (t) {
+        const meus = Object.values(t.convocados).flat().filter((id) => mundo.jogadores[id]?.clubeId === jogo.clubeId).map((id) => mundo.jogadores[id].curto)
+        noticiaExtra(jogo, 'meu', `Convocatória para o ${t.tipo} ${t.ano}: ${meus.length ? `${meus.length} do clube` : 'nenhum do clube'}`, `${meus.length ? `Convocados: ${meus.join(', ')}. ` : ''}O torneio joga-se no fim da época. Vê a lista no Balneário, em Seleções.`)
+      }
+    }
     avancarDirecao(jogo)
     for (const i of avancarInvestidores(mundo, jogo.epoca)) {
       const c = mundo.clubes[i.clubeId]
@@ -361,6 +369,7 @@ function Principal({ jogo, sair, atualizar }: { jogo: Jogo; sair: () => void; at
     }
     const divisaoAntes = meu.divisao
     const posicao = tabela(mundo, jogo.epoca, divisaoAntes).findIndex((l) => l.clubeId === meu.id) + 1
+    for (const n of jogarTorneio(jogo)) noticiaExtra(jogo, 'epoca', n.titulo, n.texto)
     qualificarEuropa(jogo as JogoComEuropa)
     const resumo = fecharEpoca(mundo, jogo.epoca)
     registarCampeao(jogo as JogoComTaca, resumo.campeoes)

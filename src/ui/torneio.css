@@ -1,0 +1,7 @@
+.torneio { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--linha); }
+.torneio-tit { margin: 0 0 6px; font-size: 15px; }
+.torneio-grupos { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; margin: 8px 0; }
+.torneio-grupo { font-size: 13px; }
+.torneio-grupo tr.passa td:first-child { font-weight: 600; }
+.torneio-elim li.pt { border-left: 3px solid var(--verde); padding-left: 6px; }
+.bn-conv li.meu { font-weight: 600; }

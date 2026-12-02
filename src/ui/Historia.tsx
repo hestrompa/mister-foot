@@ -9,6 +9,7 @@ import { estadoRecordes, marcadoresDeSempre, NOME_RECORDE, confronto, type TipoR
 import { regiaoDe, rivaisDe, type Rivalidade } from '../core/rivalidades'
 import { LIMIAR_RIVAL, rivaisVivos, tensoes } from '../core/rivalidade-viva'
 import { Temperatura, UltimosEncontros } from './Rivais'
+import { PalmaresTorneios } from './Torneio'
 import type { JogoComTaca } from '../core/taca'
 import { Emblema } from './Emblema'
 import './imprensa.css'
@@ -86,6 +87,8 @@ export function Historia({ jogo, atualizar }: { jogo: Jogo; atualizar: (j: Jogo)
           <p className="nota">Quando a tensão chega a {LIMIAR_RIVAL}, nasce uma rivalidade nova: esse jogo passa a contar como dérbi.</p>
         </>
       )}
+
+      <PalmaresTorneios jogo={jogo} />
 
       <h3 className="sub-tit">Galeria de campeões</h3>
       {anos.length || taca.length ? (

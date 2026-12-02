@@ -12,6 +12,7 @@ import {
 } from '../core/balneario-acoes'
 import { fadigaDe, fragilDe, textoFadiga, tipoLesao } from '../core/lesoes'
 import { salarioAumento } from '../core/rumores'
+import { TorneioSelecoes } from './Torneio'
 import { estadoSelecao, PAISES, PARAGENS, textoJogoSelecao, type JogoComSelecao } from '../core/selecao'
 import { euros } from '../core/formato'
 import { Forca } from './Plantel'
@@ -211,6 +212,7 @@ export function Balneario({ jogo, atualizar }: { jogo: Jogo; atualizar: (j: Jogo
         ) : <p className="nota">Ainda não houve paragem para as seleções esta época.</p>}
         {proxima && <p className="nota">Próxima paragem depois da jornada {proxima}. Os convocados ganham moral e valor, mas voltam mais cansados.</p>}
         <SelecaoNacional jogo={g} />
+        <TorneioSelecoes jogo={g} />
       </section>
 
       {st.mensagens.length > 0 && (

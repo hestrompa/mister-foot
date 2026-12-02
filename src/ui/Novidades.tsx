@@ -5,6 +5,8 @@ export const NOVIDADES: { data: string; itens: string[] }[] = [
   {
     data: '02/12',
     itens: [
+      'Europeu e Mundial de seleções: no fim de cada duas épocas há um grande torneio de 16 seleções (grupos, quartos, meias e final). A convocatória dos 23 sai 4 jornadas antes do fim da época e aparece no Balneário, em Seleções; quem fica à porta perde moral.',
+      'Os teus convocados voltam com moral (muita, se forem campeões) e os que brilham valem mais, mas começam a época seguinte cansados e às vezes lesionados. A História guarda o palmarés dos Europeus e Mundiais.',
       'Desafios de carreira (separador Carreira): aceita até 3 metas longas e acompanha o progresso. Do fundo à Europa (levar um clube da 3.ª ou 4.ª Divisão até uma prova europeia, sem sair), Uma vida, um clube (10 épocas seguidas), Escada rolante (3 subidas seguidas), Invencíveis (época sem derrotas), Fortaleza (sem perder em casa), Dobradinha (campeonato e Taça) e Contas de ferro (3 épocas com lucro). Cumprir dá reputação e fica registado; sair do clube faz cair os desafios desse clube.',
       'Panteão do clube (separador História): cada clube tem as suas glórias de outros tempos, e as lendas que a tua carreira criar juntam-se a elas. Com 100 jogos pelo clube podes retirar a camisola (uma homenagem por época), com festa no estádio, adeptos e balneário contentes. Os outros clubes também retiram camisolas.',
       'Lendas que voltam a casa: todas as épocas há antigas glórias que regressam como treinadores aos clubes da liga, e uma glória do teu clube pode pedir para voltar como adjunto (ou embaixador). Ficam na História, em «Lendas que voltaram a casa».',
