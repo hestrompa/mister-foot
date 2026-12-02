@@ -11,6 +11,7 @@ import {
   PROMESSA_JANELA, PROMESSA_JOGOS, resolverConflito, valorMulta, type AcaoConflito, type Resultado,
 } from '../core/balneario-acoes'
 import { fadigaDe, fragilDe, textoFadiga, tipoLesao } from '../core/lesoes'
+import { salarioAumento } from '../core/rumores'
 import { estadoSelecao, PAISES, PARAGENS, textoJogoSelecao, type JogoComSelecao } from '../core/selecao'
 import { euros } from '../core/formato'
 import { Forca } from './Plantel'
@@ -111,6 +112,7 @@ export function Balneario({ jogo, atualizar }: { jogo: Jogo; atualizar: (j: Jogo
                       {NOME_ACAO[a]}
                       {a === 'conversar' && ` (${Math.round(chanceConversa(g, k.jogadorId) * 100)}%)`}
                       {a === 'multar' && j && ` (${euros(valorMulta(j.salario))})`}
+                      {a === 'aumento' && j && ` (${euros(salarioAumento(j))}/mês)`}
                     </button>
                   ))}
                 </div>

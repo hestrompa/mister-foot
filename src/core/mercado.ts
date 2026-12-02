@@ -15,6 +15,7 @@ import { juniorExtra } from './staff'
 import { RECEITA_FIXA, publicoEsperado, salariosPorJornada } from './financas'
 import type { Jogador, Jogo, Mundo, Posicao } from './types'
 import { moralDe } from './balneario'
+import { cedenciasIA, devolverCedidos } from './cedencias'
 
 /** Jogador à venda. `meu` = anunciado pelo utilizador. */
 export interface Anuncio {
@@ -43,8 +44,11 @@ export interface Noticia {
   paraId: number
   valor: number
   leilao?: boolean
-  /** saiu = fim de contrato (paraId 0); livre = assinou sem clube (deId 0); renovou = ficou mais tempo; clausula = pagou a cláusula. */
-  tipo?: 'saiu' | 'livre' | 'renovou' | 'reformou' | 'clausula'
+  /**
+   * saiu = fim de contrato (paraId 0); livre = assinou sem clube (deId 0); renovou = ficou mais tempo; clausula = pagou a cláusula;
+   * emprestimo = foi emprestado (valor 0); regressou = voltou do empréstimo (deId = onde esteve); opcao = opção de compra exercida.
+   */
+  tipo?: 'saiu' | 'livre' | 'renovou' | 'reformou' | 'clausula' | 'emprestimo' | 'regressou' | 'opcao'
 }
 
 export interface EstadoMercado {
@@ -90,11 +94,11 @@ function mistura(...partes: number[]): number {
   return h >>> 0 || 1
 }
 
-function rngDe(mundo: Mundo, ano: number, jornada: number, ...extra: number[]): Rng {
+export function rngDe(mundo: Mundo, ano: number, jornada: number, ...extra: number[]): Rng {
   return createRng(mistura(mundo.semente, ano, jornada, ...extra))
 }
 
-function arredonda(v: number): number {
+export function arredonda(v: number): number {
   if (v >= 1_000_000) return Math.round(v / 50_000) * 50_000
   if (v >= 100_000) return Math.round(v / 5_000) * 5_000
   if (v >= 10_000) return Math.round(v / 500) * 500
@@ -200,6 +204,7 @@ function contaPos(mundo: Mundo, clubeId: number): Record<Posicao, number> {
 
 /** O clube pode ficar sem este jogador? Devolve o motivo, ou null. */
 export function impedeSaida(mundo: Mundo, j: Jogador): string | null {
+  if (j.cedido) return `${j.curto} está emprestado: não pode ser vendido.`
   const c = mundo.clubes[j.clubeId]
   if (c.plantel.length <= PLANTEL_MIN) return `O ${c.nome} ficava com menos de ${PLANTEL_MIN} jogadores.`
   if (contaPos(mundo, c.id)[j.posicao] <= MIN_POS[j.posicao]) return `O ${c.nome} ficava com menos de ${MIN_POS[j.posicao]} jogadores na posição ${j.posicao}.`
@@ -207,7 +212,7 @@ export function impedeSaida(mundo: Mundo, j: Jogador): string | null {
 }
 
 /** Quanto um jogador melhora um clube: força acima do pior dos titulares da posição (0 se não melhora). */
-function ganho(mundo: Mundo, clubeId: number, j: Jogador): number {
+export function ganho(mundo: Mundo, clubeId: number, j: Jogador): number {
   const mesmos = mundo.clubes[clubeId].plantel
     .map((id) => mundo.jogadores[id])
     .filter((x) => x.posicao === j.posicao && x.id !== j.id)
@@ -257,8 +262,8 @@ function pesoSalarial(mundo: Mundo, clubeId: number, extraMensal = 0): number {
 }
 
 /** A IA só contrata se os salários ficarem abaixo de 90% da receita estimada. */
-function iaPodePagar(mundo: Mundo, clubeId: number, salarioMensal: number): boolean {
-  return pesoSalarial(mundo, clubeId, salarioMensal) < 0.9
+export function iaPodePagar(mundo: Mundo, clubeId: number, salarioMensal: number, limite = 0.9): boolean {
+  return pesoSalarial(mundo, clubeId, salarioMensal) < limite
 }
 
 // ---------- Estado ----------
@@ -282,6 +287,7 @@ export function estadoMercado(jogo: JogoComMercado): EstadoMercado {
       if (jogo.mundo.jogadores[id].clubeId === 0 && !ficam.has(id) && !guardar.has(id)) delete jogo.mundo.jogadores[id]
     }
     jogo.mercado = { ano, jornada: jogo.epoca.jornada, lista: [], propostas: [], noticias: antigas.slice(-10), recusados: [], proximaProposta: 1, livres }
+    devolverCedidos(jogo, rngDe(jogo.mundo, ano, 0, 0xced0))
     fimDeContratos(jogo, rngDe(jogo.mundo, ano, 0, 0xc047))
     formarJuniores(jogo, rngDe(jogo.mundo, ano, 0, 0x1a7))
     renovarLista(jogo, rngDe(jogo.mundo, ano, 0, 0x115a))
@@ -338,13 +344,13 @@ function renovarLista(jogo: JogoComMercado, rng: Rng) {
 /** Notícias novas desde o início do avancarMercado em curso. */
 let coletor: Noticia[] | null = null
 
-function noticiar(st: EstadoMercado, n: Noticia) {
+export function noticiar(st: EstadoMercado, n: Noticia) {
   st.noticias.push(n)
   if (st.noticias.length > MAX_NOTICIAS) st.noticias.splice(0, st.noticias.length - MAX_NOTICIAS)
   coletor?.push(n)
 }
 
-function transferir(jogo: JogoComMercado, jogadorId: number, paraId: number, valor: number, salario: number, contrato: number, leilao = false, tipo?: Noticia['tipo']) {
+export function transferir(jogo: JogoComMercado, jogadorId: number, paraId: number, valor: number, salario: number, contrato: number, leilao = false, tipo?: Noticia['tipo']) {
   const { mundo } = jogo
   const st = estadoMercado(jogo)
   const j = mundo.jogadores[jogadorId]
@@ -372,7 +378,7 @@ function transferir(jogo: JogoComMercado, jogadorId: number, paraId: number, val
 }
 
 /** Se algum jogador da minha escalação saiu do clube, refaz o onze mantendo formação e postura. */
-function corrigirEscalacao(jogo: JogoComMercado) {
+export function corrigirEscalacao(jogo: JogoComMercado) {
   const plantel = new Set(jogo.mundo.clubes[jogo.clubeId].plantel)
   const esc = jogo.escalacao
   if (!esc) return
@@ -441,6 +447,7 @@ export function pagarClausula(jogo: JogoComMercado, jogadorId: number, salario: 
   if (j.clubeId === 0) return { ok: false, texto: 'Esse jogador está livre: contrata-o em Livres.' }
   if (!janelaAberta(jogo.epoca)) return { ok: false, texto: 'O mercado está fechado.' }
   if (meu.plantel.length >= PLANTEL_MAX) return { ok: false, texto: `O plantel já tem ${PLANTEL_MAX} jogadores. Vende alguém primeiro.` }
+  if (j.cedido) return { ok: false, texto: `${j.curto} está emprestado: a cláusula não se pode pagar agora.` }
   const valor = clausulaDe(j)
   if (valor + comissaoEmpresario(valor, salario) > meu.dinheiro) return { ok: false, texto: `A cláusula é de ${valor.toLocaleString('pt-PT')} € (mais a comissão). Não tens dinheiro.` }
   if (mundo.clubes[j.clubeId].plantel.length <= PLANTEL_MIN) return { ok: false, texto: `O clube ficava com menos de ${PLANTEL_MIN} jogadores: a liga não deixa.` }
@@ -492,7 +499,7 @@ export function recusarProposta(jogo: JogoComMercado, propostaId: number): void 
 // ---------- IA ----------
 
 /** Clubes da IA interessados num jogador, com quanto pagariam. */
-function interessados(jogo: JogoComMercado, j: Jogador, base: number, rng: Rng): { clubeId: number; valor: number }[] {
+export function interessados(jogo: JogoComMercado, j: Jogador, base: number, rng: Rng): { clubeId: number; valor: number }[] {
   const { mundo } = jogo
   const out: { clubeId: number; valor: number }[] = []
   const origem = mundo.clubes[j.clubeId]
@@ -692,6 +699,9 @@ function passoMercado(jogo: JogoComMercado, jornada: number) {
   // 3b. Clubes com dinheiro vão às compras: o melhor reforço que conseguem pagar, mesmo que não esteja à venda.
   comprasAtivas(jogo, rng, rng.int(3, 7))
 
+  // 3c. Empréstimos entre clubes da IA (gerador à parte: não mexe no resto do mercado).
+  cedenciasIA(jogo, rngDe(mundo, st.ano, jornada, 0xced1))
+
   // 4. Anúncios antigos saem às vezes; entram novos.
   st.lista = st.lista.filter((a) => a.meu || rng.chance(0.85))
   renovarLista(jogo, rng)
@@ -731,6 +741,7 @@ export function anosMaximos(j: Jogador): number {
 export function renovar(jogo: JogoComMercado, jogadorId: number, anos: number, nivel: NivelClausula = 'normal'): Resultado {
   const j = jogo.mundo.jogadores[jogadorId]
   if (!j || j.clubeId !== jogo.clubeId) return { ok: false, texto: 'Esse jogador não é teu.' }
+  if (j.cedido) return { ok: false, texto: `${j.curto} está emprestado: o contrato é com o clube dele.` }
   if (j.contrato > 2) return { ok: false, texto: `${j.curto} ainda tem ${j.contrato} anos de contrato.` }
   const recusa = recusaRenovar(j, jogo.mundo)
   if (recusa) return { ok: false, texto: recusa }
