@@ -2,6 +2,7 @@
 import type { Jogo } from '../core/types'
 import { ListaConquistas } from './Conquistas'
 import { ListaMomentos } from './Eventos'
+import { Panteao } from './Panteao'
 import { NOMES_DIVISAO } from '../core/mundo'
 import { nomeDivisao } from '../core/ligas'
 import { estadoRecordes, marcadoresDeSempre, NOME_RECORDE, confronto, type TipoRecorde } from '../core/recordes'
@@ -15,7 +16,7 @@ import { idolosAtivos, lendas, lendasDoClube, reformas } from '../core/carreira-
 const ep = (ano: number) => `${ano}/${String(ano + 1).slice(2)}`
 const ORDEM: TipoRecorde[] = ['maisPontos', 'maiorVitoria', 'maisGolosJogo', 'golosJogador', 'maisGolosEpoca', 'serieVitorias', 'serieInvencivel', 'serieDerrotas']
 
-export function Historia({ jogo }: { jogo: Jogo }) {
+export function Historia({ jogo, atualizar }: { jogo: Jogo; atualizar: (j: Jogo) => void }) {
   const st = estadoRecordes(jogo)
   const { mundo } = jogo
   const mi = st.mister
@@ -36,6 +37,8 @@ export function Historia({ jogo }: { jogo: Jogo }) {
       </div>
 
       <ListaConquistas jogo={jogo} />
+
+      <Panteao jogo={jogo} atualizar={atualizar} />
 
       <ListaMomentos jogo={jogo} />
 

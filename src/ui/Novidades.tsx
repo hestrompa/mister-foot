@@ -5,6 +5,8 @@ export const NOVIDADES: { data: string; itens: string[] }[] = [
   {
     data: '02/12',
     itens: [
+      'Panteão do clube (separador História): cada clube tem as suas glórias de outros tempos, e as lendas que a tua carreira criar juntam-se a elas. Com 100 jogos pelo clube podes retirar a camisola (uma homenagem por época), com festa no estádio, adeptos e balneário contentes. Os outros clubes também retiram camisolas.',
+      'Lendas que voltam a casa: todas as épocas há antigas glórias que regressam como treinadores aos clubes da liga, e uma glória do teu clube pode pedir para voltar como adjunto (ou embaixador). Ficam na História, em «Lendas que voltaram a casa».',
       'Rumores de mercado (Mercado > Rumores): os jornais ligam jogadores a clubes. Alguns são verdade e acabam em transferência, outros são desmentidos. Os rumores sobre os teus jogadores podem trazer propostas a sério nas jornadas seguintes.',
       'Jogadores que forçam a saída: quando um clube maior quer um dos teus (sobretudo os ambiciosos), ele pode pedir para sair. No Balneário escolhes deixar sair (chega logo a proposta), dar um aumento para o segurar, conversar ou ignorar.',
       'Guerra de propostas: quando alguém faz uma oferta por um jogador teu, outro clube pode cobrir com mais dinheiro.',

@@ -1,0 +1,12 @@
+.pt-lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px; margin-bottom: 14px; }
+.pt-idolo { display: flex; gap: 12px; align-items: center; padding: 10px 12px; }
+.pt-idolo.retirada { border-color: var(--aviso); }
+.pt-txt { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.pt-txt .botao { align-self: flex-start; }
+.pt-camisola { flex: none; }
+.pt-camisola.apagada { opacity: 0.35; filter: grayscale(0.6); }
+.pt-ret { font-size: 12px; font-weight: 700; color: var(--aviso); }
+.pt-nao { font-size: 12px; }
+.pt-msg { color: var(--verde); font-weight: 600; margin: 4px 0 8px; }
+.pt-voltas { margin: 0 0 14px; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
+.pt-voltas li.meu b { color: var(--verde); }

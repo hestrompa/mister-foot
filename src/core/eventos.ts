@@ -9,8 +9,10 @@ import { humorDe, mudarHumor } from './adeptos'
 import { estadoCarreira, type JogoComCarreira } from './direcao'
 import { noticiaExtra } from './imprensa'
 import { nivelDe } from './ligas'
+import { contratarStaff, nivelDe as nivelStaff, salarioStaff } from './staff'
+import { idolosDoClube, registarRegresso, regressos } from './panteao'
 
-export type TipoEvento = 'noitada' | 'crise' | 'capitao' | 'sondagem' | 'apostas' | 'claque' | 'arbitragem' | 'jovem' | 'aniversario'
+export type TipoEvento = 'noitada' | 'crise' | 'capitao' | 'sondagem' | 'apostas' | 'claque' | 'arbitragem' | 'jovem' | 'aniversario' | 'lenda'
 
 export interface OpcaoEvento {
   texto: string
@@ -26,6 +28,8 @@ export interface OpcaoEvento {
   tratamento?: number
   /** Abre uma oferta real do clube do evento (vale 3 jornadas). */
   oferta?: boolean
+  /** Contrata a lenda do evento como adjunto deste nível. */
+  adjunto?: number
   /** Manchete que sai depois da escolha. */
   manchete: string
 }
@@ -39,6 +43,8 @@ export interface Evento {
   texto: string
   jogadorId?: number
   clubeId?: number
+  /** Lenda do clube do evento (chave do panteão) e o nome dela. */
+  lenda?: { chave: string; nome: string }
   opcoes: OpcaoEvento[]
   /** Opção que fica escolhida se o mister não responder a tempo. */
   padrao: number
@@ -238,6 +244,27 @@ const GERADORES: Record<TipoEvento, Gerador> = {
       ],
     }
   },
+  lenda(jogo, rng) {
+    const meu = jogo.mundo.clubes[jogo.clubeId]
+    const usadas = new Set(regressos(jogo.mundo).map((r) => r.chave))
+    const cands = idolosDoClube(jogo.mundo, meu.id).filter((i) => !usadas.has(i.chave) && i.ate >= jogo.epoca.ano - 25 && i.ate <= jogo.epoca.ano - 1)
+    if (!cands.length) return
+    const i = rng.pick(cands)
+    const nivel = Math.min(5, Math.max(3, nivelStaff(meu, 'adjunto')))
+    const sal = salarioStaff(nivel, nivelDe(meu), 'adjunto')
+    const custo = arred(salariosPorJornada(jogo) * 0.3, 500)
+    return {
+      titulo: `${i.nome} quer voltar a casa`,
+      texto: `${i.nome}, glória do clube (${i.jogos} jogos e ${i.golos} golos entre ${i.de} e ${i.ate}), tirou o curso de treinador e diz que o sonho é ajudar o clube do coração.`,
+      lenda: { chave: i.chave, nome: i.nome },
+      padrao: 2,
+      opcoes: [
+        { texto: `Contratá-lo como adjunto (nível ${nivel}, ${Math.round(sal / 100) / 10} mil €/mês)`, adjunto: nivel, adeptos: 5, moral: 3, manchete: `${i.nome} regressa ao ${meu.nome} como adjunto` },
+        { texto: `Embaixador do clube, com homenagem no estádio (${Math.round(custo / 1000)} mil €)`, dinheiro: -custo, adeptos: 4, moral: 1, manchete: `${i.nome} é o novo embaixador do ${meu.nome}` },
+        { texto: 'Agradecer, mas a equipa técnica está fechada', adeptos: -2, manchete: `${meu.nome} fecha a porta a ${i.nome}` },
+      ],
+    }
+  },
   aniversario(jogo) {
     const meu = jogo.mundo.clubes[jogo.clubeId]
     const custo = arred(salariosPorJornada(jogo) * 0.8, 1000)
@@ -255,7 +282,7 @@ const GERADORES: Record<TipoEvento, Gerador> = {
 
 /** Ordem de prioridade: os eventos ligados a uma situação passam à frente dos de sorte. */
 const PRIORIDADE: TipoEvento[] = ['capitao', 'crise', 'claque', 'arbitragem']
-const SORTE: TipoEvento[] = ['noitada', 'sondagem', 'apostas', 'jovem', 'aniversario', 'arbitragem']
+const SORTE: TipoEvento[] = ['noitada', 'sondagem', 'apostas', 'jovem', 'aniversario', 'arbitragem', 'lenda', 'lenda']
 
 /** Evento pendente (a responder no separador Jogo). */
 export function eventoPendente(jogo: Jogo): Evento | undefined {
@@ -323,6 +350,11 @@ export function resolverEvento(jogo: Jogo, i: number, automatico = false): boole
   }
   if (o.oferta && ev.clubeId !== undefined && jogo.mundo.clubes[ev.clubeId]) {
     car.ofertas.push({ clubeId: ev.clubeId, ano: jogo.epoca.ano, ate: jogo.epoca.jornada + 2, motivo: 'Querem-te depois de te sondarem a meio da época.' })
+  }
+  if (ev.lenda && o.adjunto) {
+    const r = contratarStaff(jogo.mundo, meu.id, { id: 900_000 + ev.id, nome: ev.lenda.nome, funcao: 'adjunto', nivel: o.adjunto, salario: salarioStaff(o.adjunto, nivelDe(meu), 'adjunto') })
+    if (r.ok) registarRegresso(jogo.mundo, { ano: jogo.epoca.ano, clubeId: meu.id, chave: ev.lenda.chave, nome: ev.lenda.nome, funcao: 'adjunto' })
+    else noticiaExtra(jogo, 'meu', `${ev.lenda.nome} fica à espera`, r.texto)
   }
   ev.resposta = i
   if (automatico) ev.automatico = true
