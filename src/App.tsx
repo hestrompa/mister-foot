@@ -54,6 +54,7 @@ import { AvisoRival, ConferenciaCartao, Noticias, PainelAdeptos } from './ui/Imp
 import { Historia } from './ui/Historia'
 import { EventoCartao } from './ui/Eventos'
 import { avancarEventos } from './core/eventos'
+import { avancarPanteao } from './core/panteao'
 import { EditarClube } from './ui/EditarClube'
 import { AvisoDirecao, Carreira, Despedido, despedido, ofertasPendentes } from './ui/Carreira'
 
@@ -336,6 +337,7 @@ function Principal({ jogo, sair, atualizar }: { jogo: Jogo; sair: () => void; at
     }
     avancarImprensa(jogo)
     avancarEventos(jogo)
+    avancarPanteao(jogo)
     for (const d of descobertas(mundo, jogo.clubeId)) {
       if (d.nova && d.ate - ESPERA === jogo.epoca.jornada - 1) noticiaExtra(jogo, 'meu', `Olheiro: ${d.j.nome}, ${d.j.idade} anos (${d.j.posicao})`, `O olheiro encontrou um talento e quer saber se avançamos. Está à espera no separador Staff durante ${ESPERA} jornadas.`)
     }
@@ -467,7 +469,7 @@ function Principal({ jogo, sair, atualizar }: { jogo: Jogo; sair: () => void; at
       {sep === 'calendario' && <Calendario jogo={jogo} />}
 
       {sep === 'noticias' && <Noticias jogo={jogo} atualizar={atualizar} />}
-      {sep === 'historia' && <Historia jogo={jogo} />}
+      {sep === 'historia' && <Historia jogo={jogo} atualizar={atualizar} />}
       {sep === 'carreira' && <Carreira jogo={jogo} atualizar={atualizar} mudouClube={mudouClube} />}
 
       {sep === 'plantel' && <Plantel mundo={mundo} clubeId={meu.id} epoca={jogo.epoca} />}

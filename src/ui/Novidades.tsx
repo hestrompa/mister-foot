@@ -5,6 +5,8 @@ export const NOVIDADES: { data: string; itens: string[] }[] = [
   {
     data: '02/12',
     itens: [
+      'Panteão do clube (separador História): cada clube tem as suas glórias de outros tempos, e as lendas que a tua carreira criar juntam-se a elas. Com 100 jogos pelo clube podes retirar a camisola (uma homenagem por época), com festa no estádio, adeptos e balneário contentes. Os outros clubes também retiram camisolas.',
+      'Lendas que voltam a casa: todas as épocas há antigas glórias que regressam como treinadores aos clubes da liga, e uma glória do teu clube pode pedir para voltar como adjunto (ou embaixador). Ficam na História, em «Lendas que voltaram a casa».',
       'English (beta): no ecrã inicial podes escolher Português ou English. Em inglês ficam traduzidos os menus, os separadores, os botões, os títulos e as tabelas principais; as notícias, o relato e as dicas longas continuam em português por agora.',
       'Rivalidades vivas: cada rival tem uma temperatura (de fria a ódio de estimação) que sobe com jogos apertados, expulsões, eliminatórias, goleadas e transferências entre os dois, e arrefece no verão. A antevisão do dérbi mostra a temperatura, os últimos resultados e a maior vitória e derrota.',
       'Rivalidades novas: uma luta pelo título, uma eliminatória da Taça ou um jogo escaldante com o mesmo clube acumulam tensão (História > A aquecer). Quando chega ao limite nasce uma rivalidade, que passa a encher o estádio e a pesar como um dérbi.',

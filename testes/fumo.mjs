@@ -593,6 +593,13 @@ try {
     await page.getByRole('button', { name: 'História', exact: true }).click()
     await page.getByText('Momentos da carreira').waitFor({ timeout: 5000 })
     await foto('14b-momentos.png')
+    const pt = page.getByTestId('panteao')
+    await pt.scrollIntoViewIfNeeded()
+    const glorias = await pt.locator('.pt-idolo').count()
+    esperar(glorias >= 2, `esperava as glórias do clube no panteão (vi ${glorias})`)
+    await pt.getByRole('button', { name: /Retirar a camisola/ }).first().click()
+    await pt.getByText(/retirada em/).waitFor({ timeout: 3000 })
+    await foto('14c-panteao.png')
   })
 
   await passo('cópia de segurança: guardar num ficheiro e voltar a abrir', async () => {

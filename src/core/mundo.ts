@@ -278,3 +278,8 @@ export function forcaClube(mundo: Mundo, clubeId: number): number {
   const onze = [...melhores('GR', 1), ...melhores('DEF', 4), ...melhores('MED', 4), ...melhores('AV', 2)]
   return Math.round(onze.reduce((s, j) => s + j.forca, 0) / onze.length)
 }
+
+/** Um nome de jogador da terra de um clube (para figuras históricas, treinadores, etc.). */
+export function nomeDaTerra(rng: Rng, pais?: string): { nome: string; curto: string; nacionalidade: string } {
+  return pais && pais !== 'PT' && NOMES_LIGA[pais] ? fonteEstrangeira(pais).jogador(rng) : nomeJogador(rng)
+}
