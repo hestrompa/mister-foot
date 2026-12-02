@@ -3,6 +3,14 @@ import { useState } from 'react'
 
 export const NOVIDADES: { data: string; itens: string[] }[] = [
   {
+    data: '02/12',
+    itens: [
+      'Árbitros com fama: 16 árbitros que apitam sempre da mesma maneira. Os rigorosos mostram muitos cartões, os permissivos deixam pressionar, os caseiros ajudam a equipa da casa e há quem marque muitos penáltis. O árbitro de cada jogo aparece na antevisão e no marcador ao vivo.',
+      'Tempo e relvado: sol, chuva, temporal, vento, calor, neve e nevoeiro, conforme o mês e o país (em Inglaterra chove mais, em Espanha faz mais calor). Relvado pesado favorece as equipas físicas e cansa mais, bola molhada engana os guarda-redes nos remates de longe, vento estraga cruzamentos, calor cansa e relvado gelado dá mais lesões.',
+      'O campo 2D mostra a chuva, a neve e o nevoeiro. A antevisão diz o que as condições mudam no jogo.',
+    ],
+  },
+  {
     data: '27/11',
     itens: [
       'Cada jogo é novo: recomeçar a mesma jornada (atualizar a página e voltar a jogar) já não repete a mesma partida lance a lance. Antes a sorte de cada jornada vinha só da semente do mundo; agora tira-se uma sorte nova sempre que o jogo começa.',

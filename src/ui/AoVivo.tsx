@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { Jogo } from '../core/types'
 import { FORMACOES, type EventoJogo, type Formacao, type Lado, type LinhaTabela, type Partida, type Postura } from '../core/partida'
 import { escalarIA } from '../core/tatica'
-import { avancarMinuto, cartoesDoJogo, definirAutoSub, lancesDoMinuto, mudarFormacao, notasDoJogo, posseDoMinuto, iniciarJogo, mudarPostura, mudarMarcacao, mudarPosicoes, reporPosicoes, substituir, type EstadoJogo } from '../core/motor'
+import { avancarMinuto, cartoesDoJogo, condicoesDoJogo, definirAutoSub, lancesDoMinuto, mudarFormacao, notasDoJogo, posseDoMinuto, iniciarJogo, mudarPostura, mudarMarcacao, mudarPosicoes, reporPosicoes, substituir, type EstadoJogo } from '../core/motor'
 import { formacaoPredefinida } from '../core/posicoes'
 import { CampoTatico } from './CampoTatico'
 import { Cartao, MelhorEmCampo, Nota, NotasEquipa } from './Nota'
@@ -15,6 +15,8 @@ import { SaltarJogo, sementeJornada, sorteJogo, TabelaLiga } from './comum'
 import { criarAmbiente, criarIncidente, criarRepeticao, DURACAO_AMBIENTE, emCampoDe, fimEmCampo, type CenaRepeticao } from '../core/repeticao'
 import { Repeticao2D } from './Repeticao2D'
 import { LayoutVivo } from './LayoutVivo'
+import { LinhaCondicoes } from './Condicoes'
+import { condicoesDe } from '../core/condicoes'
 
 type Fase = 'jogo' | 'intervalo' | 'lesao' | 'pausa' | 'resumo' | 'repeticao'
 
@@ -262,6 +264,7 @@ export function AoVivo({ jogo, guardar, continuar }: { jogo: Jogo; guardar: () =
   const feed = [...mp.eventos].filter((ev) => ev !== escondido.current?.ev).reverse()
   const casa = mundo.clubes[mp.casaId], fora = mundo.clubes[mp.foraId]
   const recente = (p: Partida) => flash.current[p.id] != null && tickRef.current - flash.current[p.id] < 5 * vel
+  const cond = condicoesDoJogo(mundo, meu)
 
   const placar = (
     <div className={`cartao meu-jogo ${recente(mp) ? 'flash' : ''}`}>
@@ -271,6 +274,7 @@ export function AoVivo({ jogo, guardar, continuar }: { jogo: Jogo; guardar: () =
         <div className="mj-golos">{mp.golos[0]}<span>-</span>{mp.golos[1]}</div>
         <div className="mj-eq"><Emblema clube={fora} tamanho={40} /><span>{fora.nome}</span></div>
       </div>
+      <LinhaCondicoes c={cond} />
       <div className="mj-estat">
         {mp.jogada && <Estat t="Posse" a={`${mp.estat.posse[0]}%`} b={`${mp.estat.posse[1]}%`} pa={mp.estat.posse[0]} pb={mp.estat.posse[1]} />}
         {mp.jogada
@@ -302,11 +306,11 @@ export function AoVivo({ jogo, guardar, continuar }: { jogo: Jogo; guardar: () =
   const palco = (
     <>
       {!(fase === 'repeticao' && rep) && amb && !terminou(meu) && (
-        <Repeticao2D cena={amb} mundo={mundo} casa={casa} fora={fora} autoFim={false} fim={() => {}}
+        <Repeticao2D cena={amb} mundo={mundo} casa={casa} fora={fora} autoFim={false} fim={() => {}} tempo={cond.tempo}
           velocidade={DURACAO_AMBIENTE / (MS_MINUTO / vel / 1000)} />
       )}
       {fase === 'repeticao' && rep && (
-        <Repeticao2D key={`${rep.minuto}-${rep.rematadorId}`} cena={rep} mundo={mundo}
+        <Repeticao2D key={`${rep.minuto}-${rep.rematadorId}`} cena={rep} mundo={mundo} tempo={condicoesDe(repJogo ?? mp, mundo).tempo}
           casa={mundo.clubes[(repJogo ?? mp).casaId]} fora={mundo.clubes[(repJogo ?? mp).foraId]} velocidade={vel > 1 ? 1.5 : 1}
           outroJogo={repJogo != null && repJogo.id !== mp.id ? `${mundo.clubes[repJogo.casaId].sigla} ${repJogo.golos[0]}-${repJogo.golos[1]} ${mundo.clubes[repJogo.foraId].sigla}` : undefined}
           emDireto={escondido.current != null && repJogo?.id === mp.id} revelar={revelar}
@@ -499,7 +503,7 @@ function ResumoJornada({ jogo, r, continuar }: { jogo: Jogo; r: Resumo; continua
           </div>
         )}
         {ver && (
-          <Repeticao2D key={`${ver.minuto}-${ver.rematadorId}`} cena={ver} mundo={mundo} casa={mundo.clubes[p.casaId]} fora={mundo.clubes[p.foraId]}
+          <Repeticao2D key={`${ver.minuto}-${ver.rematadorId}`} cena={ver} mundo={mundo} casa={mundo.clubes[p.casaId]} fora={mundo.clubes[p.foraId]} tempo={condicoesDe(p, mundo).tempo}
             autoFim={false} rotuloFim="Fechar" fim={() => setVer(null)} />
         )}
         {p.porque && <p className="porque">{p.porque}</p>}
@@ -530,7 +534,7 @@ function ResumoJornada({ jogo, r, continuar }: { jogo: Jogo; r: Resumo; continua
           <ul>
             {outra && (
               <li className="placar-rep">
-                <Repeticao2D key={`${outra.p.id}-${outra.c.minuto}-${outra.c.rematadorId}`} cena={outra.c} mundo={mundo}
+                <Repeticao2D key={`${outra.p.id}-${outra.c.minuto}-${outra.c.rematadorId}`} cena={outra.c} mundo={mundo} tempo={condicoesDe(outra.p, mundo).tempo}
                   casa={mundo.clubes[outra.p.casaId]} fora={mundo.clubes[outra.p.foraId]} autoFim={false} rotuloFim="Fechar" fim={() => setOutra(null)}
                   outroJogo={`${mundo.clubes[outra.p.casaId].sigla} ${outra.p.golos[0]}-${outra.p.golos[1]} ${mundo.clubes[outra.p.foraId].sigla}`} />
                 <div className="rep-lista">
