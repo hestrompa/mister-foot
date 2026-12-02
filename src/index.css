@@ -478,3 +478,8 @@ html { background: var(--fundo); }
 .instalar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .instalar h2 { font-size: 18px; margin: 0 0 4px; }
 .instalar .dica { margin: 0; }
+
+/* Escolha de língua (ecrã inicial) */
+.linguas { display: flex; gap: 6px; justify-content: center; margin-top: 10px; }
+.linguas .botao { padding: 4px 12px; font-size: 13px; min-height: 32px; }
+.linguas .botao.ativo { border-color: var(--verde); color: var(--verde); }

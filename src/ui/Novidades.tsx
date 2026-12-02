@@ -5,6 +5,7 @@ export const NOVIDADES: { data: string; itens: string[] }[] = [
   {
     data: '02/12',
     itens: [
+      'English (beta): no ecrã inicial podes escolher Português ou English. Em inglês ficam traduzidos os menus, os separadores, os botões, os títulos e as tabelas principais; as notícias, o relato e as dicas longas continuam em português por agora.',
       'Sons no jogo ao vivo: apito no início, nos cartões, no intervalo e no fim, explosão das bancadas nos teus golos (e um lamento nos do adversário), o "uuuh" nas oportunidades e o público de fundo. O botão Som, ao lado das repetições, liga e desliga, e a escolha fica gravada.',
       'Instalar como app: no ecrã inicial aparece o botão Instalar (Android e computador) ou a dica para iPhone e iPad (Partilhar, Adicionar ao ecrã principal). Fica com ícone próprio, abre em ecrã inteiro e joga-se sem internet logo a partir da primeira visita.',
       'Rumores de mercado (Mercado > Rumores): os jornais ligam jogadores a clubes. Alguns são verdade e acabam em transferência, outros são desmentidos. Os rumores sobre os teus jogadores podem trazer propostas a sério nas jornadas seguintes.',
