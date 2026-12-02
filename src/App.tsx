@@ -24,6 +24,7 @@ import { apagar, carregar, gravar, gravarEmBreve, prepararEpoca } from './jogo/g
 import { espacoLivre, trocarPara } from './jogo/espacos'
 import { aplicarDificuldade, DIFICULDADES, type Dificuldade } from './core/dificuldade'
 import { Espacos } from './ui/Espacos'
+import { Instalar } from './ui/Instalar'
 import { Emblema } from './ui/Emblema'
 import { Dicas } from './ui/Dicas'
 import { Forca, Plantel } from './ui/Plantel'
@@ -175,6 +176,7 @@ function Inicio({ temJogo, continuar, novo, copia, aberto, mudou }: { temJogo: b
         <button className="botao principal" type="submit">Gerar mundo</button>
       </form>
       <Espacos aberto={aberto} mudou={mudou} />
+      <Instalar />
       <Novidades />
       <div className="cartao copia-seguranca">
         <h2>Cópia de segurança</h2>

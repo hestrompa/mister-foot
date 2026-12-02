@@ -332,6 +332,17 @@ try {
     esperar(sh <= ih + 1, `o jogo ao vivo faz scroll vertical: ${sh} > ${ih}`)
   })
 
+  await passo('botão de som ao vivo liga e desliga (e fica gravado)', async () => {
+    const bt = page.locator('button.som')
+    await bt.waitFor({ timeout: 5000 })
+    const antes = await bt.textContent()
+    await bt.click()
+    esperar((await bt.textContent()) !== antes, 'o botão de som não mudou')
+    const gravado = await page.evaluate(() => localStorage.getItem('mister-foot:som'))
+    esperar(gravado === (antes === 'Som' ? 'nao' : 'sim'), `som gravado: ${gravado}`)
+    await bt.click()
+  })
+
   await passo('repetição 2D em caricas de um lance do meu jogo', async () => {
     const rep = page.getByTestId('repeticao')
     await rep.waitFor({ timeout: 45000 })
@@ -627,6 +638,22 @@ try {
   })
 
   await ctx.close()
+
+  await passo('app instalável: manifesto, e abre sem rede logo depois da 1.ª visita', async () => {
+    const c2 = await browser.newContext({ viewport: { width: 390, height: 844 } })
+    const p2 = await c2.newPage()
+    p2.on('pageerror', (e) => erros.push(`pageerror (offline): ${e.message}`))
+    await p2.goto(URL_BASE, { waitUntil: 'networkidle' })
+    const man = await p2.evaluate(async () => (await fetch(document.querySelector('link[rel=manifest]').href)).json())
+    esperar(man.display === 'standalone' && man.icons.some((i) => i.purpose === 'maskable'), 'manifesto incompleto')
+    await p2.evaluate(() => navigator.serviceWorker.ready)
+    await p2.waitForFunction(async () => (await caches.keys()).length > 0 && (await (await caches.open((await caches.keys())[0])).keys()).some((r) => /assets\/.*\.js/.test(r.url)), null, { timeout: 10000 })
+    await c2.setOffline(true)
+    await p2.reload({ waitUntil: 'load' })
+    await p2.getByRole('heading', { name: 'Mister-foot' }).first().waitFor({ timeout: 10000 })
+    await p2.screenshot({ path: join(OUT, '16-sem-rede.png') })
+    await c2.close()
+  })
 } finally {
   await browser.close()
 }
