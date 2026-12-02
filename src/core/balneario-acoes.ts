@@ -4,6 +4,7 @@ import { createRng } from './rng'
 import { mistura } from './staff'
 import { indisponiveisDe } from './epoca'
 import { porAVenda } from './mercado'
+import { darAumento, deixarSair } from './rumores'
 import {
   anotar, capitaoDe, clamp, estadoBalneario, estatutos, lideranca, liderNatural, titularesDe, minutosJogados, moralDe, mudarMoral,
   mudarMoralJogador, type ClubeComCapitao, type Conflito, type JogoComBalneario,
@@ -107,11 +108,12 @@ function passo(jogo: JogoComBalneario, jornada: number) {
 
 // ---------- Ações do treinador ----------
 
-export type AcaoConflito = 'prometer' | 'conversar' | 'multar' | 'vender' | 'ignorar'
+export type AcaoConflito = 'prometer' | 'conversar' | 'multar' | 'vender' | 'ignorar' | 'deixarSair' | 'aumento'
 
 export function acoesPossiveis(k: Conflito): AcaoConflito[] {
   if (k.motivo === 'tempo') return ['prometer', 'conversar', 'vender']
   if (k.motivo === 'saida') return ['conversar', 'vender', 'ignorar']
+  if (k.motivo === 'forcar') return ['deixarSair', 'aumento', 'conversar', 'ignorar']
   return ['conversar', 'multar', 'ignorar']
 }
 
@@ -121,6 +123,8 @@ export const NOME_ACAO: Record<AcaoConflito, string> = {
   multar: 'Multar',
   vender: 'Pôr à venda',
   ignorar: 'Ignorar',
+  deixarSair: 'Deixar sair',
+  aumento: 'Dar aumento',
 }
 
 /** Probabilidade de uma conversa correr bem: o capitão e a experiência do jogador ajudam. */
@@ -150,13 +154,23 @@ export function resolverConflito(jogo: JogoComBalneario, conflitoId: number, aca
       if (!r.ok) st.conflitos.push(k)
       return r
     }
+    case 'deixarSair': {
+      const r = deixarSair(jogo, k)
+      if (!r.ok) st.conflitos.push(k)
+      return r
+    }
+    case 'aumento': {
+      const r = darAumento(jogo, k)
+      if (!r.ok) st.conflitos.push(k)
+      return r
+    }
     case 'conversar': {
       const rng = createRng(mistura(jogo.mundo.semente, jogo.epoca.ano, jogo.epoca.jornada, j.id, 0xc0a))
       if (rng.chance(chanceConversa(jogo, j.id))) {
         mudarMoralJogador(jogo, j.id, 10, `A conversa com ${j.curto} correu bem.`)
         return { ok: true, texto: `${j.curto} ouviu-te e saiu da conversa mais tranquilo.` }
       }
-      mudarMoralJogador(jogo, j.id, -6, `A conversa com ${j.curto} correu mal.`)
+      mudarMoralJogador(jogo, j.id, k.motivo === 'forcar' ? -12 : -6, `A conversa com ${j.curto} correu mal.`)
       return { ok: true, texto: `A conversa correu mal: ${j.curto} saiu ainda mais chateado.` }
     }
     case 'multar': {
@@ -173,7 +187,7 @@ export function resolverConflito(jogo: JogoComBalneario, conflitoId: number, aca
       return { ok: true, texto: `${j.curto} está na lista de vendas e ficou mais calmo.` }
     }
     case 'ignorar': {
-      if (k.motivo === 'saida') {
+      if (k.motivo === 'saida' || k.motivo === 'forcar') {
         mudarMoralJogador(jogo, j.id, -8, `${j.curto} não gostou de ficar sem resposta ao pedido de saída.`)
         return { ok: true, texto: `${j.curto} vai continuar contrariado.` }
       }
