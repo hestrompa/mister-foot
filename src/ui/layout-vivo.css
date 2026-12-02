@@ -123,3 +123,4 @@
 }
 /* O botão de fechar / segunda parte fica sempre à vista no fundo do painel. */
 .lv-painel .painel-subs > .botao.principal.grande { position: sticky; bottom: 0; box-shadow: 0 -8px 16px var(--cartao); }
+.lv .controlos.ordens { margin-top: 4px; }

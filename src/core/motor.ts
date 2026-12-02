@@ -53,7 +53,15 @@ interface Extra {
   rngNota?: number
   /** Árbitro e tempo (jogos gravados antes não têm: neutro). */
   condicoes?: Condicoes
+  /** Ordem rápida de cada lado: queimar tempo ou tudo ao ataque (abafar). */
+  ordem?: Partial<Record<Lado, Ordem>>
+  /** Minutos de tempo queimado (o árbitro dá mais descontos). */
+  queimados?: number
 }
+
+/** Ordens rápidas a meio do jogo. */
+export type Ordem = 'queimar' | 'abafar'
+
 
 export const MAX_SUBS = 5
 const LADOS: Lado[] = ['casa', 'fora']
@@ -206,7 +214,7 @@ function emCampo(mundo: Mundo, estado: EstadoJogo, lado: Lado): EmCampo[] {
   const m = estado.minuto
   // Cansaço ligeiro depois dos 60' para quem começou o jogo (o físico cansa menos). Pressão alta cansa mais.
   const efc = efeitosDe(ex(estado).condicoes)
-  const kPressao = (esc.plano?.marcacao === 'pressao' ? 1.7 : 1) * efc.cansaco
+  const kPressao = (esc.plano?.marcacao === 'pressao' ? 1.7 : 1) * efc.cansaco * (ex(estado).ordem?.[lado] === 'abafar' ? 1.4 : 1)
   const cansaco = (f: FatoresMotor) => m > 60 ? 1 - (m - 60) * 0.0025 * kPressao * (2 - f.fis) : 1
   const mi = marcacaoIndividual(estado, lado === 'casa' ? 'fora' : 'casa')
   esc.titulares.forEach((id, i) => {
@@ -466,11 +474,12 @@ export function avancarMinuto(mundo: Mundo, estado: EstadoJogo): EventoJogo[] {
   // Postura: ao ataque há mais gente na área e mais remates; à defesa, menos. A pressão alta também remata mais.
   const pAtac = estado.escalacoes[atac].postura
   const fRemate = (pAtac === 'ofensiva' ? 1.06 : pAtac === 'defensiva' ? 0.94 : 1) * (mcA === 'pressao' ? 1.04 : 1)
+    * FATOR_ORDEM_ATACA[x.ordem?.[atac] ?? ''] * FATOR_ORDEM_DEFENDE[x.ordem?.[def] ?? '']
   if (rng.chance(clamp(TAXA_REMATE * fRemate * efc.remate * Math.pow(q, 0.5), 0.05, 0.6))) {
     // Contra-ataques: aparecem mais contra quem sobe as linhas (e pressiona alto) e para quem espera atrás.
     const pa = pAtac, pd = estado.escalacoes[def].postura
     const pContra = 0.13 * fVel * (pd === 'ofensiva' ? 1.7 : pd === 'defensiva' ? 0.5 : 1) * (pa === 'defensiva' ? 1.35 : pa === 'ofensiva' ? 0.8 : 1)
-      * (mcD === 'pressao' ? 1.3 : 1)
+      * (mcD === 'pressao' ? 1.3 : 1) * (x.ordem?.[def] === 'abafar' ? 1.6 : 1)
     const r = rng.next()
     // O árbitro decide quantos penáltis marca (e a quem).
     const pPen = 0.03 * efc.penaltis[ia]
@@ -635,6 +644,23 @@ export function avancarMinuto(mundo: Mundo, estado: EstadoJogo): EventoJogo[] {
     }
   }
 
+  // Queimar tempo: o árbitro desconta mais e, de vez em quando, mostra amarelo por antijogo.
+  for (const lado of LADOS) {
+    if (x.ordem?.[lado] !== 'queimar') continue
+    x.queimados = (x.queimados ?? 0) + 1
+    const il = idx(lado)
+    if (rng.chance(0.025 * efc.cartoes[il])) {
+      const cl = campo[lado].filter((c) => !estado.fora.includes(c.j.id) && !x.amarelosJogo[c.j.id])
+      const c = cl.find((c) => c.pos === 'GR') && rng.chance(0.5) ? cl.find((c) => c.pos === 'GR') : cl[rng.int(0, Math.max(0, cl.length - 1))]
+      if (c) {
+        x.amarelosJogo[c.j.id] = 1
+        p.estat.amarelos[il]++
+        contarCartao(cs[c.j.id], 'amarelo')
+        evs.push({ minuto: min, tipo: 'amarelo', lado, jogadorId: c.j.id, texto: `Amarelo para ${c.j.curto} por queimar tempo (${sigla(lado)}).` })
+      }
+    }
+  }
+
   // Treinadores da IA mexem na postura conforme o resultado.
   for (const lado of LADOS) {
     if (!x.autoSub[lado]) continue
@@ -643,10 +669,15 @@ export function avancarMinuto(mundo: Mundo, estado: EstadoJogo): EventoJogo[] {
       estado.escalacoes[lado].postura = nova
       evs.push({ minuto: min, tipo: 'postura', lado, texto: `${mundo.clubes[lado === 'casa' ? p.casaId : p.foraId]?.nome ?? sigla(lado)} ${TEXTO_REACAO[nova]}` })
     }
+    const ord = ordemIA(min, p.golos[idx(lado)] - p.golos[1 - idx(lado)], x.ordem?.[lado])
+    if (ord !== undefined) {
+      (x.ordem ??= {})[lado] = ord ?? undefined
+      if (ord) evs.push({ minuto: min, tipo: 'postura', lado, texto: `${mundo.clubes[lado === 'casa' ? p.casaId : p.foraId]?.nome ?? sigla(lado)} ${TEXTO_ORDEM[ord]}` })
+    }
   }
 
   if (min === 45) evs.push({ minuto: 45, tipo: 'intervalo', lado: 'casa', texto: `Intervalo: ${sigla('casa')} ${p.golos[0]}-${p.golos[1]} ${sigla('fora')}.` })
-  if (min === 90) x.fimMinuto = 90 + rng.int(0, 4)
+  if (min === 90) x.fimMinuto = 90 + rng.int(0, 4) + Math.min(3, Math.floor((x.queimados ?? 0) / 6))
   if (min >= 90 && min >= x.fimMinuto) {
     const pc = Math.round((100 * x.posseAcum) / min)
     p.estat.posse = [pc, 100 - pc]
@@ -662,6 +693,36 @@ export function avancarMinuto(mundo: Mundo, estado: EstadoJogo): EventoJogo[] {
   x.rngNota = rn.state()
   p.eventos.push(...evs)
   return evs
+}
+
+/** Ordem rápida: quem ataca remata mais (abafar) ou menos (queimar); quem defende a queimar tempo também deixa jogar menos. */
+const FATOR_ORDEM_ATACA: Record<string, number> = { '': 1, queimar: 0.7, abafar: 1.18 }
+const FATOR_ORDEM_DEFENDE: Record<string, number> = { '': 1, queimar: 0.85, abafar: 1.05 }
+
+export const TEXTO_ORDEM: Record<Ordem, string> = {
+  queimar: 'começa a queimar tempo: demora nas reposições e nas substituições.',
+  abafar: 'vai com tudo para a frente: abafa o adversário mas deixa espaço atrás.',
+}
+
+/** Ordem rápida que a IA escolhe: undefined = manter, null = desligar. */
+export function ordemIA(minuto: number, dif: number, atual: Ordem | undefined): Ordem | null | undefined {
+  const quer: Ordem | null = minuto >= 82 && dif >= 1 && dif <= 2 ? 'queimar' : minuto >= 85 && dif === -1 ? 'abafar' : null
+  return quer === (atual ?? null) ? undefined : quer
+}
+
+/** Dá ou tira uma ordem rápida a um lado (null tira). Fica no relato. */
+export function mudarOrdem(mundo: Mundo, estado: EstadoJogo, lado: Lado, ordem: Ordem | null): void {
+  const x = ex(estado)
+  if ((x.ordem?.[lado] ?? null) === ordem) return
+  ;(x.ordem ??= {})[lado] = ordem ?? undefined
+  const p = estado.partida
+  const nome = mundo.clubes[lado === 'casa' ? p.casaId : p.foraId]?.nome ?? ''
+  p.eventos.push({ minuto: estado.minuto, tipo: 'postura', lado, texto: `${nome} ${ordem ? TEXTO_ORDEM[ordem] : 'volta a jogar normalmente.'}` })
+}
+
+/** Ordem rápida em vigor num lado. */
+export function ordemDe(estado: EstadoJogo, lado: Lado): Ordem | undefined {
+  return ex(estado).ordem?.[lado]
 }
 
 const TEXTO_REACAO: Record<Postura, string> = {
