@@ -39,7 +39,9 @@ export interface Promessa {
 export interface Conflito {
   id: number
   jogadorId: number
-  motivo: 'tempo' | 'moral' | 'capitao' | 'saida'
+  /** forcar = quer ir para o clube `clubeId` (rumor de mercado). */
+  motivo: 'tempo' | 'moral' | 'capitao' | 'saida' | 'forcar'
+  clubeId?: number
   texto: string
   ano: number
   jornada: number

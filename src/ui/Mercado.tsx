@@ -14,6 +14,8 @@ import {
   anosMaximos, contratarLivre, recusaDoLivre, livres, pedidoLivre, pedidoRenovacao, premioAssinatura, renovar,
 } from '../core/mercado'
 import { Emblema } from './Emblema'
+import { cedidosAMim, cedidosPorMim, emprestar, exercerOpcao, MAX_CEDIDOS, pedirEmprestado, precoOpcao, recusaEmprestimo, taxaEmprestimo } from '../core/cedencias'
+import { rumoresVisiveis, textoRumor, type JogoComRumores } from '../core/rumores'
 import { Forca } from './Plantel'
 import { AtributosJogador, PontoForte } from './Atributos'
 import { ATRIBUTOS, NOME_ATRIBUTO, atributo, type Atributo } from '../core/atributos'
@@ -27,7 +29,7 @@ function PotencialJunior({ jogo, id }: { jogo: JogoComMercado; id: number }) {
 import { salarioDe } from '../core/mundo'
 import './mercado.css'
 
-type Sub = 'lista' | 'procurar' | 'livres' | 'juniores' | 'propostas' | 'vender' | 'contratos' | 'noticias'
+type Sub = 'lista' | 'procurar' | 'livres' | 'juniores' | 'propostas' | 'vender' | 'emprestimos' | 'contratos' | 'rumores' | 'noticias'
 const POS: (Posicao | 'todas')[] = ['todas', 'GR', 'DEF', 'MED', 'AV']
 const MAX_LINHAS = 60
 
@@ -52,7 +54,7 @@ export function Mercado({ jogo, atualizar }: { jogo: JogoComMercado; atualizar: 
         <span className="janela-txt">Dinheiro: <b>{euros(meu.dinheiro)}</b> · Plantel: <b>{meu.plantel.length}/{PLANTEL_MAX}</b></span>
       </div>
       <nav className="separadores sub-sep" aria-label="Mercado">
-        {([['lista', 'À venda'], ['procurar', 'Procurar'], ['livres', 'Livres'], ['juniores', `Juniores${juniores(jogo).length ? ` (${juniores(jogo).length})` : ''}`], ['propostas', `Propostas${st.propostas.length ? ` (${st.propostas.length})` : ''}`], ['vender', 'Vender'], ['contratos', `Contratos${aAcabar(jogo) ? ` (${aAcabar(jogo)})` : ''}`], ['noticias', 'Notícias']] as [Sub, string][]).map(([k, t]) => (
+        {([['lista', 'À venda'], ['procurar', 'Procurar'], ['livres', 'Livres'], ['juniores', `Juniores${juniores(jogo).length ? ` (${juniores(jogo).length})` : ''}`], ['propostas', `Propostas${st.propostas.length ? ` (${st.propostas.length})` : ''}`], ['vender', 'Vender'], ['emprestimos', 'Empréstimos'], ['contratos', `Contratos${aAcabar(jogo) ? ` (${aAcabar(jogo)})` : ''}`], ['rumores', 'Rumores'], ['noticias', 'Notícias']] as [Sub, string][]).map(([k, t]) => (
           <button key={k} className={sub === k ? 'ativo' : ''} onClick={() => { setSub(k); setMsg(null) }}>{t}</button>
         ))}
       </nav>
@@ -63,6 +65,8 @@ export function Mercado({ jogo, atualizar }: { jogo: JogoComMercado; atualizar: 
       {sub === 'contratos' && <Contratos jogo={jogo} feito={feito} />}
       {sub === 'propostas' && <Propostas jogo={jogo} feito={feito} />}
       {sub === 'vender' && <Vender jogo={jogo} feito={feito} />}
+      {sub === 'emprestimos' && <Emprestimos jogo={jogo} feito={feito} />}
+      {sub === 'rumores' && <Rumores jogo={jogo} />}
       {sub === 'noticias' && <Noticias jogo={jogo} />}
     </div>
   )
@@ -254,6 +258,7 @@ function Negociar({ jogo, id, fechar, feito }: { jogo: JogoComMercado; id: numbe
               Pagar cláusula ({euros(clausula)})
             </button>
           </div>
+          <PedirEmprestado jogo={jogo} j={j} feito={feito} />
         </>
       )}
     </div>
@@ -353,6 +358,15 @@ function Anunciar({ jogo, id, fechar, feito }: { jogo: JogoComMercado; id: numbe
         <button className="botao" onClick={() => feito(porAVenda(jogo, id, preco, true))}>Leilão</button>
         {a && <button className="botao" onClick={() => { retirarDaVenda(jogo, id); feito({ ok: true, texto: `${j.curto} saiu da lista de vendas.` }) }}>Retirar</button>}
       </div>
+      {j.cedido ? <p className="nota">{j.curto} está emprestado ao teu clube: volta ao dono no fim da época.</p> : (
+        <>
+          <p className="nota">Emprestar até ao fim da época: joga a titular noutro clube (que lhe paga o salário) e volta no verão. Com opção de compra, o outro clube pode ficar com ele por {euros(precoOpcao(j))}.</p>
+          <div className="grupo-botoes">
+            <button className="botao" disabled={!janelaAberta(jogo.epoca)} data-testid="emprestar" onClick={() => feito(emprestar(jogo, id, false))}>Emprestar</button>
+            <button className="botao" disabled={!janelaAberta(jogo.epoca)} onClick={() => feito(emprestar(jogo, id, true))}>Emprestar com opção de compra</button>
+          </div>
+        </>
+      )}
     </div>
   )
 }
@@ -375,6 +389,15 @@ function Noticias({ jogo }: { jogo: JogoComMercado }) {
         }
         if (n.tipo === 'reformou') {
           return <li key={i} className={minha ? 'minha' : ''}><span className="dica">J{n.jornada}</span> <b>{j?.curto}</b> ({j?.idade} anos) terminou a carreira no <ClubeCurto jogo={jogo} id={n.deId} /></li>
+        }
+        if (n.tipo === 'emprestimo') {
+          return <li key={i} className={minha ? 'minha' : ''}><span className="dica">J{n.jornada}</span> <span className={`pos pos-${j?.posicao}`}>{j?.posicao}</span> <b>{j?.curto}</b> ({j?.forca}) emprestado: <ClubeCurto jogo={jogo} id={n.deId} /> → <ClubeCurto jogo={jogo} id={n.paraId} />{n.valor ? ` · taxa ${euros(n.valor)}` : ''}</li>
+        }
+        if (n.tipo === 'regressou') {
+          return <li key={i} className={minha ? 'minha' : ''}><span className="dica">J{n.jornada}</span> <b>{j?.curto}</b> voltou do empréstimo no <ClubeCurto jogo={jogo} id={n.deId} /> para o <ClubeCurto jogo={jogo} id={n.paraId} /></li>
+        }
+        if (n.tipo === 'opcao') {
+          return <li key={i} className={minha ? 'minha' : ''}><span className="dica">J{n.jornada}</span> <b>{j?.curto}</b> fica no <ClubeCurto jogo={jogo} id={n.paraId} />: opção de compra exercida ({euros(n.valor)} ao <ClubeCurto jogo={jogo} id={n.deId} />)</li>
         }
         if (n.tipo === 'renovou') {
           return <li key={i} className="minha"><span className="dica">J{n.jornada}</span> <b>{j?.curto}</b> renovou por 1 ano: sem ele o plantel ficava curto.</li>
@@ -588,4 +611,76 @@ function FormaEpoca({ jogo, id }: { jogo: JogoComMercado; id: number }) {
   if (n == null) return <p className="nota">Ainda sem notas esta época.</p>
   const k = jogosComNota(jogo.epoca, id)
   return <p className="nota">Nota média da época {n.toFixed(1).replace('.', ',')} em {k} {k === 1 ? 'jogo' : 'jogos'} · últimas: <UltimasNotas epoca={jogo.epoca} id={id} /></p>
+}
+
+function PedirEmprestado({ jogo, j, feito }: { jogo: JogoComMercado; j: Jogador; feito: (r: Resultado) => void }) {
+  const recusa = recusaEmprestimo(jogo, j)
+  const aberta = janelaAberta(jogo.epoca)
+  return (
+    <div className="pedir-emprestado">
+      <p className="nota">
+        Empréstimo até ao fim da época: pagas {euros(taxaEmprestimo(j))} ao clube e o salário dele; com opção de compra podes ficar com ele por {euros(precoOpcao(j))} a qualquer altura.
+        {recusa && <> <span className="erro-txt">{recusa}</span></>}
+      </p>
+      <div className="grupo-botoes">
+        <button className="botao" disabled={!aberta || !!recusa} data-testid="pedir-emprestado" onClick={() => feito(pedirEmprestado(jogo, j.id, false))}>Pedir emprestado</button>
+        <button className="botao" disabled={!aberta || !!recusa} onClick={() => feito(pedirEmprestado(jogo, j.id, true))}>Com opção de compra</button>
+      </div>
+    </div>
+  )
+}
+
+function Emprestimos({ jogo, feito }: { jogo: JogoComMercado; feito: (r: Resultado) => void }) {
+  const dentro = cedidosAMim(jogo)
+  const fora = cedidosPorMim(jogo)
+  return (
+    <div className="emprestimos">
+      <p className="nota">Pede emprestado um jogador que não joga noutro clube (no Procurar ou À venda, ao abrir o jogador), ou empresta um dos teus em Vender. Os empréstimos acabam no fim da época. Máximo de {MAX_CEDIDOS} emprestados ao teu clube.</p>
+      <h3 className="sub-tit">Emprestados ao teu clube ({dentro.length}/{MAX_CEDIDOS})</h3>
+      {!dentro.length ? <p className="nota">Nenhum.</p> : (
+        <ul className="lista-emp">
+          {dentro.map((j) => (
+            <li key={j.id} className="cartao">
+              <span><span className={`pos pos-${j.posicao}`}>{j.posicao}</span> <b>{j.curto}</b> ({j.forca}) · do <ClubeCurto jogo={jogo} id={j.cedido!.deId} /> · {euros(j.salario)}/mês</span>
+              {j.cedido!.opcao !== undefined
+                ? <button className="botao principal" onClick={() => feito(exercerOpcao(jogo, j.id))}>Exercer opção ({euros(j.cedido!.opcao)})</button>
+                : <span className="dica">sem opção de compra</span>}
+            </li>
+          ))}
+        </ul>
+      )}
+      <h3 className="sub-tit">Teus jogadores emprestados ({fora.length})</h3>
+      {!fora.length ? <p className="nota">Nenhum.</p> : (
+        <ul className="lista-emp">
+          {fora.map((j) => (
+            <li key={j.id} className="cartao">
+              <span><span className={`pos pos-${j.posicao}`}>{j.posicao}</span> <b>{j.curto}</b> ({j.forca}) · no <ClubeCurto jogo={jogo} id={j.clubeId} /></span>
+              <span className="dica">{j.cedido!.opcao !== undefined ? `opção de compra: ${euros(j.cedido!.opcao)}` : 'volta no fim da época'}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
+
+function Rumores({ jogo }: { jogo: JogoComMercado }) {
+  const lista = rumoresVisiveis(jogo as JogoComRumores)
+  if (!lista.length) return <p className="nota">Ainda não há rumores nesta época. Os jornais falam mais perto das janelas de mercado.</p>
+  return (
+    <>
+      <p className="nota">O que se diz nos jornais. Alguns rumores são verdade e acabam em transferência (ou numa proposta pelos teus jogadores); outros ficam em nada.</p>
+      <ul className="noticias rumores" data-testid="rumores">
+        {lista.map((r) => {
+          const t = textoRumor(jogo.mundo, r)
+          return (
+            <li key={r.id} className={`rumor-${r.tipo} ${r.meu ? 'minha' : ''}`}>
+              <span className="dica">J{r.jornada}</span> <b>{t.titulo}</b>
+              <span className="rumor-txt">{t.texto}</span>
+            </li>
+          )
+        })}
+      </ul>
+    </>
+  )
 }

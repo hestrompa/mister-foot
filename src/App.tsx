@@ -19,6 +19,7 @@ import { anunciarReformas } from './core/carreira-noticias'
 import { epocaTerminada, fecharEpoca, indisponiveisDe, tabela } from './core/epoca'
 import { escalarAuto } from './core/motor'
 import { manterPlano } from './core/plano'
+import { avancarRumores, textoRumor } from './core/rumores'
 import { apagar, carregar, gravar, gravarEmBreve, prepararEpoca } from './jogo/gravar'
 import { espacoLivre, trocarPara } from './jogo/espacos'
 import { aplicarDificuldade, DIFICULDADES, type Dificuldade } from './core/dificuldade'
@@ -300,6 +301,11 @@ function Principal({ jogo, sair, atualizar }: { jogo: Jogo; sair: () => void; at
     setSep('jogo')
     registarFichas(jogo)
     avancarMercado(jogo)
+    for (const r of avancarRumores(jogo)) {
+      if (!r.meu) continue
+      const t = textoRumor(mundo, r)
+      noticiaExtra(jogo, 'meu', t.titulo, t.texto)
+    }
     anunciarReformas(jogo)
     avancarTaca(jogo as JogoComTaca)
     avancarEuropa(jogo as JogoComEuropa)

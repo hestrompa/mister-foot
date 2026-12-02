@@ -34,3 +34,12 @@
 .pot-Pérola { color: var(--aviso); }
 .pot-Alto { color: var(--verde); }
 .clausula-escolha { display: flex; flex-direction: column; gap: 4px; margin: 6px 0; }
+
+.rumores .rumor-txt { flex-basis: 100%; color: var(--texto-2); font-size: 13px; }
+.rumores li.rumor-confirmado { border-left: 3px solid var(--verde); }
+.rumores li.rumor-guerra, .rumores li.rumor-forcar { border-left: 3px solid #e0a030; }
+.rumores li.rumor-desmentido b { color: var(--texto-2); font-weight: 500; }
+.lista-emp { list-style: none; margin: 0 0 12px; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.lista-emp li { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; padding: 8px 12px; font-size: 14px; }
+.pedir-emprestado { margin-top: 10px; border-top: 1px solid var(--linha, rgba(255,255,255,.08)); padding-top: 8px; }
+.erro-txt { color: var(--vermelho, #e5534b); }
