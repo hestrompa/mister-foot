@@ -4,7 +4,7 @@ import { apito, gravarSom, publicoFundo, somGolo, somLigado, somOportunidade } f
 import type { Jogo } from '../core/types'
 import { FORMACOES, type EventoJogo, type Formacao, type Lado, type LinhaTabela, type Partida, type Postura } from '../core/partida'
 import { escalarIA } from '../core/tatica'
-import { avancarMinuto, cartoesDoJogo, condicoesDoJogo, definirAutoSub, lancesDoMinuto, mudarFormacao, notasDoJogo, posseDoMinuto, iniciarJogo, mudarPostura, mudarMarcacao, mudarPosicoes, reporPosicoes, substituir, type EstadoJogo } from '../core/motor'
+import { avancarMinuto, cartoesDoJogo, condicoesDoJogo, mudarOrdem, ordemDe, definirAutoSub, lancesDoMinuto, mudarFormacao, notasDoJogo, posseDoMinuto, iniciarJogo, mudarPostura, mudarMarcacao, mudarPosicoes, reporPosicoes, substituir, type EstadoJogo } from '../core/motor'
 import { formacaoPredefinida } from '../core/posicoes'
 import { CampoTatico } from './CampoTatico'
 import { Cartao, MelhorEmCampo, Nota, NotasEquipa } from './Nota'
@@ -323,6 +323,16 @@ export function AoVivo({ jogo, guardar, continuar }: { jogo: Jogo; guardar: () =
           if (v) apito([0.15])
         }}>{som ? 'Som' : 'Sem som'}</button>
       </div>
+      {!terminou(meu) && (
+        <div className="controlos ordens" data-testid="ordens">
+          {([['queimar', 'Queimar tempo', 'Menos jogo para os dois lados e mais descontos; o árbitro pode mostrar amarelos por antijogo.'],
+            ['abafar', 'Tudo ao ataque', 'Mais remates teus, mas mais contra-ataques deles e mais cansaço.']] as const).map(([o, t, d]) => {
+            const ativo = ordemDe(meu, meuLado) === o
+            return <button key={o} title={d} className={`botao ${ativo ? 'ativo' : ''}`} disabled={fase !== 'jogo' && fase !== 'pausa'}
+              onClick={() => { mudarOrdem(mundo, meu, meuLado, ativo ? null : o); setTick((t) => t + 1) }}>{t}</button>
+          })}
+        </div>
+      )}
       <SaltarJogo saltar={saltar} />
     </>
   )

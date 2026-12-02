@@ -18,10 +18,13 @@ export type ClubeComRivais = Clube & {
   regiao?: number
   /** O grande rival (clássico). */
   rival?: number
+  /** Rivais que nasceram em jogo (luta pelo título, eliminatórias, jogos quentes): ver rivalidade-viva. */
+  rivaisNovos?: number[]
 }
 
 export interface Rivalidade {
-  tipo: 'classico' | 'derbi'
+  /** recente = rivalidade nascida em jogo, fora da região. */
+  tipo: 'classico' | 'derbi' | 'recente'
   /** Ex.: "Clássico do Douro", "Dérbi do Douro". */
   nome: string
   /** Multiplicador da procura de bilhetes. */
@@ -78,7 +81,12 @@ export function regiaoDe(c: Clube | undefined): { nome: string; de: string } | u
 export function rivalidade(a: Clube | undefined, b: Clube | undefined): Rivalidade | null {
   const ca = a as ClubeComRivais | undefined
   const cb = b as ClubeComRivais | undefined
-  if (!ca || !cb || ca.regiao === undefined || ca.regiao !== cb.regiao) return null
+  if (!ca || !cb) return null
+  if (ca.regiao === undefined || ca.regiao !== cb.regiao) {
+    if (!ca.rivaisNovos?.includes(cb.id) && !cb.rivaisNovos?.includes(ca.id)) return null
+    const [x, y] = ca.id < cb.id ? [ca, cb] : [cb, ca]
+    return { tipo: 'recente', nome: `Rivalidade ${x.cidade}-${y.cidade}`, publico: 1.2 }
+  }
   const reg = REGIOES[ca.regiao]
   if (ca.rival === cb.id || cb.rival === ca.id) return { tipo: 'classico', nome: `Clássico ${reg.de}`, publico: 1.35 }
   return { tipo: 'derbi', nome: `Dérbi ${reg.de}`, publico: 1.15 }

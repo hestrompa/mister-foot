@@ -1,12 +1,14 @@
 // História: campeões (hall of fame), recordes, melhores marcadores de sempre, rivalidades e números do mister.
-import type { Jogo } from '../core/types'
+import type { Clube, Jogo } from '../core/types'
 import { ListaConquistas } from './Conquistas'
 import { ListaMomentos } from './Eventos'
 import { Panteao } from './Panteao'
 import { NOMES_DIVISAO } from '../core/mundo'
 import { nomeDivisao } from '../core/ligas'
 import { estadoRecordes, marcadoresDeSempre, NOME_RECORDE, confronto, type TipoRecorde } from '../core/recordes'
-import { regiaoDe, rivaisDe } from '../core/rivalidades'
+import { regiaoDe, rivaisDe, type Rivalidade } from '../core/rivalidades'
+import { LIMIAR_RIVAL, rivaisVivos, tensoes } from '../core/rivalidade-viva'
+import { Temperatura, UltimosEncontros } from './Rivais'
 import type { JogoComTaca } from '../core/taca'
 import { Emblema } from './Emblema'
 import './imprensa.css'
@@ -23,7 +25,12 @@ export function Historia({ jogo, atualizar }: { jogo: Jogo; atualizar: (j: Jogo)
   const anos = [...new Set(st.campeoes.map((c) => c.ano))].sort((a, b) => b - a)
   const taca = [...((jogo as JogoComTaca).taca?.historico ?? [])].sort((a, b) => b.ano - a.ano)
   const sempre = marcadoresDeSempre(jogo, 15)
-  const rivais = rivaisDe(mundo, jogo.clubeId)
+  const vivosLista = rivaisVivos(jogo)
+  const vivos = new Map(vivosLista.map((x) => [x.clube.id, x.r]))
+  // Rivais de base primeiro (clássico, dérbis), depois os que nasceram em jogo.
+  const base = rivaisDe(mundo, jogo.clubeId)
+  const rivais: { clube: Clube; r?: Rivalidade }[] = [...base, ...vivosLista.filter((x) => !base.some((b) => b.clube.id === x.clube.id)).map((x) => ({ clube: x.clube }))]
+  const quentes = tensoes(jogo)
   const reg = regiaoDe(mundo.clubes[jogo.clubeId])
   const pct = mi.jogos ? Math.round((100 * mi.v) / mi.jogos) : 0
   return (
@@ -44,24 +51,41 @@ export function Historia({ jogo, atualizar }: { jogo: Jogo; atualizar: (j: Jogo)
 
       <h3 className="sub-tit">Rivais{reg ? ` · região ${reg.de.replace(/^d[oa] /, '')}` : ''}</h3>
       <div className="tabela-wrap">
-        <table className="tabela">
-          <thead><tr><th>Clube</th><th>Jogo</th><th className="num">V</th><th className="num">E</th><th className="num">D</th><th className="num">Golos</th></tr></thead>
+        <table className="tabela rivais-tab">
+          <thead><tr><th>Clube</th><th>Jogo</th><th>Temperatura</th><th className="num">V</th><th className="num">E</th><th className="num">D</th><th className="num">Golos</th><th>Últimos</th></tr></thead>
           <tbody>
             {rivais.map(({ clube, r }) => {
               const h = confronto(jogo, jogo.clubeId, clube.id)
+              const rv = vivos.get(clube.id)
               return (
-                <tr key={clube.id} className={r.tipo === 'classico' ? 'meu' : ''}>
-                  <td><span className="clube-linha"><Emblema clube={clube} tamanho={22} /> {clube.nome} <span className="dica">{nomeDivisao(mundo, clube.divisao)}</span></span></td>
-                  <td>{r.nome}</td>
+                <tr key={clube.id} className={r?.tipo === 'classico' ? 'meu' : ''}>
+                  <td>
+                    <span className="clube-linha"><Emblema clube={clube} tamanho={22} /> {clube.nome} <span className="dica">{nomeDivisao(mundo, clube.divisao)}</span></span>
+                    {rv?.motivo && <span className="rival-motivo">Desde {ep(rv.desde ?? 0)}: {rv.motivo}</span>}
+                  </td>
+                  <td>{r?.nome ?? 'Rivalidade'}</td>
+                  <td>{rv ? <Temperatura calor={rv.calor} /> : ''}</td>
                   <td className="num">{h.v}</td><td className="num">{h.e}</td><td className="num">{h.d}</td>
                   <td className="num">{h.gm}-{h.gs}</td>
+                  <td>{rv ? <UltimosEncontros r={rv} /> : ''}</td>
                 </tr>
               )
             })}
           </tbody>
         </table>
       </div>
-      <p className="nota">Os dérbis enchem o estádio e pesam mais na moral e na direção. O clássico é com o rival destacado.</p>
+      <p className="nota">Os dérbis enchem o estádio e pesam mais na moral e na direção. O clássico é com o rival destacado. A temperatura sobe com jogos apertados, expulsões, eliminatórias, goleadas e transferências entre os dois, e arrefece no verão. V/E/D e golos contam só o campeonato; os últimos jogos incluem a Taça e a Europa.</p>
+      {quentes.length > 0 && (
+        <>
+          <h3 className="sub-tit">A aquecer</h3>
+          <ul className="noticias">
+            {quentes.map((t) => (
+              <li key={t.clube.id}><Emblema clube={t.clube} tamanho={20} /> <b>{t.clube.nome}</b> <span className="dica">tensão {t.v}/{LIMIAR_RIVAL}</span> · {t.motivo}</li>
+            ))}
+          </ul>
+          <p className="nota">Quando a tensão chega a {LIMIAR_RIVAL}, nasce uma rivalidade nova: esse jogo passa a contar como dérbi.</p>
+        </>
+      )}
 
       <h3 className="sub-tit">Galeria de campeões</h3>
       {anos.length || taca.length ? (
