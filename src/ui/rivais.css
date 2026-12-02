@@ -1,0 +1,18 @@
+.temperatura { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; white-space: nowrap; }
+.temp-barra { width: 56px; height: 6px; border-radius: 3px; background: var(--fundo-2, rgba(255,255,255,.08)); overflow: hidden; display: inline-block; }
+.temp-barra > span { display: block; height: 100%; border-radius: 3px; background: #6aa0c8; }
+.temperatura.morna .temp-barra > span { background: #c8b46a; }
+.temperatura.quente .temp-barra > span { background: #e0a030; }
+.temperatura.escaldante .temp-barra > span { background: #e0603a; }
+.temperatura.odio .temp-barra > span { background: #d0303a; }
+.temperatura.escaldante .temp-nome, .temperatura.odio .temp-nome { color: #f07050; font-weight: 600; }
+.ultimos-enc { display: inline-flex; gap: 3px; flex-wrap: wrap; }
+.enc { font-size: 11px; font-weight: 600; padding: 1px 5px; border-radius: 4px; background: var(--fundo-2, rgba(255,255,255,.08)); }
+.enc-V { background: rgba(60, 200, 120, .22); color: #7fe0a8; }
+.enc-D { background: rgba(220, 80, 70, .22); color: #f09a90; }
+.enc-E { color: var(--texto-2); }
+.extremos-rival { display: block; font-size: 12px; color: var(--texto-2); }
+.rival-motivo { display: block; font-size: 12px; color: var(--texto-2); font-style: italic; }
+.im-rival .rival-vivo { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 6px; }
+.im-rival .rival-vivo .rival-motivo, .im-rival .rival-vivo .extremos-rival { flex-basis: 100%; }
+.rivais-tab td { vertical-align: middle; }

@@ -495,7 +495,7 @@ export function gerarConferencia(jogo: Jogo): Conferencia | undefined {
   const ult = t[posMeu]?.forma.slice(-3) ?? []
   let tema: Conferencia['tema'] | null = null
   if (jn === 1) tema = 'inicio'
-  else if (riv) tema = riv.tipo
+  else if (riv) tema = riv.tipo === 'recente' ? 'derbi' : riv.tipo
   else if (ult.length === 3 && !ult.includes('V') && ult.filter((r) => r === 'D').length >= 2) tema = 'crise'
   else if (se.v >= 3) tema = 'embalo'
   else if (jn > 4 && posAdv >= 0 && posAdv < 3 && posMeu > posAdv) tema = 'grande'

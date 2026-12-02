@@ -5,6 +5,9 @@ export const NOVIDADES: { data: string; itens: string[] }[] = [
   {
     data: '02/12',
     itens: [
+      'Rivalidades vivas: cada rival tem uma temperatura (de fria a ódio de estimação) que sobe com jogos apertados, expulsões, eliminatórias, goleadas e transferências entre os dois, e arrefece no verão. A antevisão do dérbi mostra a temperatura, os últimos resultados e a maior vitória e derrota.',
+      'Rivalidades novas: uma luta pelo título, uma eliminatória da Taça ou um jogo escaldante com o mesmo clube acumulam tensão (História > A aquecer). Quando chega ao limite nasce uma rivalidade, que passa a encher o estádio e a pesar como um dérbi.',
+      'Vender um jogador ao rival é traição: os adeptos ficam furiosos. Ir buscar um ao rival agrada às bancadas.',
       'Sons no jogo ao vivo: apito no início, nos cartões, no intervalo e no fim, explosão das bancadas nos teus golos (e um lamento nos do adversário), o "uuuh" nas oportunidades e o público de fundo. O botão Som, ao lado das repetições, liga e desliga, e a escolha fica gravada.',
       'Instalar como app: no ecrã inicial aparece o botão Instalar (Android e computador) ou a dica para iPhone e iPad (Partilhar, Adicionar ao ecrã principal). Fica com ícone próprio, abre em ecrã inteiro e joga-se sem internet logo a partir da primeira visita.',
       'Rumores de mercado (Mercado > Rumores): os jornais ligam jogadores a clubes. Alguns são verdade e acabam em transferência, outros são desmentidos. Os rumores sobre os teus jogadores podem trazer propostas a sério nas jornadas seguintes.',

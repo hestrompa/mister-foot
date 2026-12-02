@@ -6,6 +6,8 @@ import { fatorAdeptos, humorDe, NOME_HUMOR, nivelHumor } from '../core/adeptos'
 import { lotacaoAtual } from '../core/estadio'
 import { rivalidade } from '../core/rivalidades'
 import { confronto } from '../core/recordes'
+import { estadoRivais } from '../core/rivalidade-viva'
+import { ExtremosRival, Temperatura, UltimosEncontros } from './Rivais'
 import { minhaPartida } from './comum'
 import { Emblema } from './Emblema'
 import './imprensa.css'
@@ -95,6 +97,7 @@ export function AvisoRival({ jogo }: { jogo: Jogo }) {
   const r = rivalidade(jogo.mundo.clubes[jogo.clubeId], jogo.mundo.clubes[advId])
   if (!r) return null
   const h = confronto(jogo, jogo.clubeId, advId)
+  const rv = estadoRivais(jogo).rivais[advId]
   const promessa = estadoImprensa(jogo).promessa
   return (
     <div className={`cartao im-rival ${r.tipo}`}>
@@ -104,9 +107,16 @@ export function AvisoRival({ jogo }: { jogo: Jogo }) {
         <span className="info-d">
           {h.v + h.e + h.d ? `Historial: ${h.v}V ${h.e}E ${h.d}D (${h.gm}-${h.gs}). ` : 'Primeiro encontro registado. '}
           {p.casaId === jogo.clubeId ? 'Casa mais cheia do que o costume. ' : ''}
-          {r.tipo === 'classico' ? 'A direção e os adeptos não perdoam uma derrota.' : 'Um dérbi pesa mais na moral e na direção.'}
+          {r.tipo === 'classico' ? 'A direção e os adeptos não perdoam uma derrota.' : r.tipo === 'recente' ? 'Uma rivalidade que nasceu em campo: pesa como um dérbi.' : 'Um dérbi pesa mais na moral e na direção.'}
           {promessa && promessa.jornada === jogo.epoca.jornada ? ` Prometeste ${promessa.tipo === 'vencer' ? 'ganhar' : 'não perder'}.` : ''}
         </span>
+        {rv && (
+          <span className="rival-vivo">
+            <Temperatura calor={rv.calor} /> <UltimosEncontros r={rv} />
+            {rv.motivo && <span className="rival-motivo">Desde {rv.desde}/{String((rv.desde ?? 0) + 1).slice(2)}: {rv.motivo}.</span>}
+            <ExtremosRival r={rv} />
+          </span>
+        )}
       </div>
     </div>
   )
