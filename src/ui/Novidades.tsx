@@ -6,6 +6,9 @@ export const NOVIDADES: { data: string; itens: string[] }[] = [
     data: '02/12',
     itens: [
       'English (beta): no ecrã inicial podes escolher Português ou English. Em inglês ficam traduzidos os menus, os separadores, os botões, os títulos e as tabelas principais; as notícias, o relato e as dicas longas continuam em português por agora.',
+      'Rivalidades vivas: cada rival tem uma temperatura (de fria a ódio de estimação) que sobe com jogos apertados, expulsões, eliminatórias, goleadas e transferências entre os dois, e arrefece no verão. A antevisão do dérbi mostra a temperatura, os últimos resultados e a maior vitória e derrota.',
+      'Rivalidades novas: uma luta pelo título, uma eliminatória da Taça ou um jogo escaldante com o mesmo clube acumulam tensão (História > A aquecer). Quando chega ao limite nasce uma rivalidade, que passa a encher o estádio e a pesar como um dérbi.',
+      'Vender um jogador ao rival é traição: os adeptos ficam furiosos. Ir buscar um ao rival agrada às bancadas.',
       'Sons no jogo ao vivo: apito no início, nos cartões, no intervalo e no fim, explosão das bancadas nos teus golos (e um lamento nos do adversário), o "uuuh" nas oportunidades e o público de fundo. O botão Som, ao lado das repetições, liga e desliga, e a escolha fica gravada.',
       'Instalar como app: no ecrã inicial aparece o botão Instalar (Android e computador) ou a dica para iPhone e iPad (Partilhar, Adicionar ao ecrã principal). Fica com ícone próprio, abre em ecrã inteiro e joga-se sem internet logo a partir da primeira visita.',
       'Rumores de mercado (Mercado > Rumores): os jornais ligam jogadores a clubes. Alguns são verdade e acabam em transferência, outros são desmentidos. Os rumores sobre os teus jogadores podem trazer propostas a sério nas jornadas seguintes.',
@@ -21,6 +24,7 @@ export const NOVIDADES: { data: string; itens: string[] }[] = [
       'Árbitros com fama: 16 árbitros que apitam sempre da mesma maneira. Os rigorosos mostram muitos cartões, os permissivos deixam pressionar, os caseiros ajudam a equipa da casa e há quem marque muitos penáltis. O árbitro de cada jogo aparece na antevisão e no marcador ao vivo.',
       'Tempo e relvado: sol, chuva, temporal, vento, calor, neve e nevoeiro, conforme o mês e o país (em Inglaterra chove mais, em Espanha faz mais calor). Relvado pesado favorece as equipas físicas e cansa mais, bola molhada engana os guarda-redes nos remates de longe, vento estraga cruzamentos, calor cansa e relvado gelado dá mais lesões.',
       'O campo 2D mostra a chuva, a neve e o nevoeiro. A antevisão diz o que as condições mudam no jogo.',
+      'Ordens rápidas no jogo ao vivo, sem abrir o painel: Queimar tempo (menos jogo para os dois lados e mais descontos, mas o árbitro pode mostrar amarelos por antijogo) e Tudo ao ataque (mais remates teus, mais contra-ataques deles e mais cansaço). Os treinadores da IA também queimam tempo quando ganham no fim e vão com tudo quando perdem por um.',
     ],
   },
   {

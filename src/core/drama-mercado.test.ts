@@ -131,7 +131,7 @@ describe('rumores', () => {
       const jogo = novoJogo(20 + s, 3)
       for (const id of jogo.mundo.clubes[jogo.clubeId].plantel) definirPersonalidade(jogo.mundo.jogadores[id], 'ambicioso')
       jogar(jogo, 5)
-      const k = estadoBalneario(jogo).conflitos.find((x) => x.motivo === 'forcar')
+      const k = estadoBalneario(jogo).conflitos.find((x) => x.motivo === 'forcar' && jogo.mundo.jogadores[x.jogadorId]?.clubeId === jogo.clubeId)
       if (!k) continue
       forcou = true
       expect(k.clubeId).toBeDefined()
@@ -149,7 +149,7 @@ describe('rumores', () => {
       const jogo = novoJogo(40 + s, 3)
       for (const id of jogo.mundo.clubes[jogo.clubeId].plantel) definirPersonalidade(jogo.mundo.jogadores[id], 'ambicioso')
       jogar(jogo, 5)
-      const k = estadoBalneario(jogo).conflitos.find((x) => x.motivo === 'forcar')
+      const k = estadoBalneario(jogo).conflitos.find((x) => x.motivo === 'forcar' && jogo.mundo.jogadores[x.jogadorId]?.clubeId === jogo.clubeId)
       if (!k) continue
       const j = jogo.mundo.jogadores[k.jogadorId]
       const sal = j.salario
