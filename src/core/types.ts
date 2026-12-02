@@ -91,4 +91,6 @@ export interface Jogo {
   epoca: EstadoEpoca
   /** Escalação e tática guardadas do utilizador. */
   escalacao: Escalacao
+  /** Dificuldade escolhida no jogo novo (sem valor = normal). */
+  dificuldade?: 'facil' | 'normal' | 'dificil'
 }

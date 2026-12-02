@@ -21,6 +21,7 @@ import { escalarAuto } from './core/motor'
 import { manterPlano } from './core/plano'
 import { apagar, carregar, gravar, gravarEmBreve, prepararEpoca } from './jogo/gravar'
 import { espacoLivre, trocarPara } from './jogo/espacos'
+import { aplicarDificuldade, DIFICULDADES, type Dificuldade } from './core/dificuldade'
 import { Espacos } from './ui/Espacos'
 import { Emblema } from './ui/Emblema'
 import { Dicas } from './ui/Dicas'
@@ -55,7 +56,7 @@ type Separador = 'jogo' | 'plantel' | 'balneario' | 'staff' | 'mercado' | 'taca'
 
 export default function App() {
   const [jogo, setJogo] = useState<Jogo | null>(() => carregar())
-  const [mundoNovo, setMundoNovo] = useState<{ mundo: Mundo; treinador: string } | null>(null)
+  const [mundoNovo, setMundoNovo] = useState<{ mundo: Mundo; treinador: string; dificuldade: Dificuldade } | null>(null)
   const [ecra, setEcra] = useState<Ecra>(() => (jogo ? 'jogo' : 'inicio'))
   const atualizar = (j: Jogo) => { gravarEmBreve(j); setJogo({ ...j }) }
 
@@ -67,9 +68,9 @@ export default function App() {
         copia={jogo ? () => descarregarCopia(jogo) : undefined}
         aberto={() => { const j = carregar(); setJogo(j); if (j) setEcra('jogo') }}
         mudou={() => setJogo(carregar())}
-        novo={(treinador, semente, estrangeiros) => {
+        novo={(treinador, semente, estrangeiros, dificuldade) => {
           setJogo(null)
-          setMundoNovo({ mundo: gerarMundo(semente, { estrangeiros }), treinador })
+          setMundoNovo({ mundo: gerarMundo(semente, { estrangeiros }), treinador, dificuldade })
           setEcra('escolher')
         }}
       />
@@ -81,7 +82,9 @@ export default function App() {
         mundo={mundoNovo.mundo}
         voltar={() => setEcra('inicio')}
         escolher={(clubeId) => {
-          const j = prepararEpoca({ mundo: mundoNovo.mundo, treinador: mundoNovo.treinador, clubeId, criado: new Date().toISOString() } as Jogo)
+          const base = { mundo: mundoNovo.mundo, treinador: mundoNovo.treinador, clubeId, criado: new Date().toISOString(), dificuldade: mundoNovo.dificuldade } as Jogo
+          aplicarDificuldade(base)
+          const j = prepararEpoca(base)
           gravar(j)
           setJogo(j)
           setMundoNovo(null)
@@ -97,11 +100,12 @@ function Rodape() {
   return <footer className="rodape">Mister-foot · {__VERSAO__} · clubes e jogadores fictícios</footer>
 }
 
-function Inicio({ temJogo, continuar, novo, copia, aberto, mudou }: { temJogo: boolean; continuar: () => void; novo: (t: string, s: number, estrangeiros: string[]) => void; copia?: () => void; aberto: () => void; mudou: () => void }) {
+function Inicio({ temJogo, continuar, novo, copia, aberto, mudou }: { temJogo: boolean; continuar: () => void; novo: (t: string, s: number, estrangeiros: string[], dificuldade: Dificuldade) => void; copia?: () => void; aberto: () => void; mudou: () => void }) {
   const livre = temJogo ? espacoLivre() : 0
   const [erro, setErro] = useState('')
   const [treinador, setTreinador] = useState('')
   const [semente, setSemente] = useState('')
+  const [dificuldade, setDificuldade] = useState<Dificuldade>('normal')
   const [estrangeiros, setEstrangeiros] = useState(true)
   const [paises, setPaises] = useState<string[]>([...PAISES_ESTRANGEIROS])
   return (
@@ -124,7 +128,7 @@ function Inicio({ temJogo, continuar, novo, copia, aberto, mudou }: { temJogo: b
           } else if (temJogo && !confirm('Os 3 espaços estão ocupados: começar um jogo novo apaga a carreira atual. Continuar?')) return
           apagar()
           const s = semente.trim() ? Number(semente.replace(/\D/g, '')) || 1 : Math.floor(Math.random() * 1e9)
-          novo(treinador.trim() || 'Mister', s, estrangeiros ? paises : [])
+          novo(treinador.trim() || 'Mister', s, estrangeiros ? paises : [], dificuldade)
         }}
       >
         <h2>Novo jogo</h2>
@@ -136,6 +140,18 @@ function Inicio({ temJogo, continuar, novo, copia, aberto, mudou }: { temJogo: b
           Semente do mundo <span className="dica">(opcional: o mesmo número gera o mesmo mundo)</span>
           <input value={semente} onChange={(e) => setSemente(e.target.value)} inputMode="numeric" placeholder="aleatória" maxLength={10} />
         </label>
+        <fieldset className="dificuldade" aria-label="Dificuldade">
+          <legend>Dificuldade</legend>
+          <div className="dif-opcoes">
+            {DIFICULDADES.map((d) => (
+              <label key={d.id} className={`dif ${dificuldade === d.id ? 'ativo' : ''}`}>
+                <input type="radio" name="dificuldade" value={d.id} checked={dificuldade === d.id} onChange={() => setDificuldade(d.id)} />
+                {d.nome}
+              </label>
+            ))}
+          </div>
+          <span className="dica">{DIFICULDADES.find((d) => d.id === dificuldade)!.texto}</span>
+        </fieldset>
         <label className="chk">
           <input type="checkbox" checked={estrangeiros} onChange={(e) => setEstrangeiros(e.target.checked)} data-testid="estrangeiros" />
           Campeonatos estrangeiros <span className="dica">(2 divisões cada, com subidas e descidas; podes treinar lá e receber convites. Mais países tornam cada jornada um pouco mais lenta)</span>

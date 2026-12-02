@@ -28,7 +28,7 @@ export function Espacos({ aberto, mudou }: { aberto: () => void; mudou: () => vo
                 <span className="espaco-info">
                   <strong>{e.resumo.clube}</strong>
                   <span className="dica">
-                    {[e.resumo.epoca ? `Época ${e.resumo.epoca}/${String(e.resumo.epoca + 1).slice(2)}` : '', e.resumo.divisao, e.resumo.treinador && `Mister ${e.resumo.treinador}`, quando(e.resumo.gravado)].filter(Boolean).join(' · ')}
+                    {[e.resumo.epoca ? `Época ${e.resumo.epoca}/${String(e.resumo.epoca + 1).slice(2)}` : '', e.resumo.divisao, e.resumo.dificuldade, e.resumo.treinador && `Mister ${e.resumo.treinador}`, quando(e.resumo.gravado)].filter(Boolean).join(' · ')}
                   </span>
                 </span>
                 {e.ativo

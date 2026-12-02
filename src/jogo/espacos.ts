@@ -3,6 +3,7 @@
 // Um resumo pequeno de cada espaço deixa o ecrã inicial mostrar as carreiras sem as abrir.
 import type { Jogo } from '../core/types'
 import { nomeDivisao } from '../core/ligas'
+import { nomeDificuldade } from '../core/dificuldade'
 import { gravarPendente } from './gravar'
 
 export const N_ESPACOS = 3
@@ -18,6 +19,7 @@ export interface Resumo {
   epoca: number
   divisao: string
   gravado: string
+  dificuldade?: string
 }
 
 interface Meta { ativo: number; resumos: Record<string, Resumo | undefined> }
@@ -44,6 +46,7 @@ export function resumoDe(jogo: Jogo): Resumo {
     epoca: jogo.mundo.epoca,
     divisao: c ? nomeDivisao(jogo.mundo, c.divisao) : '',
     gravado: new Date().toISOString(),
+    dificuldade: jogo.dificuldade && jogo.dificuldade !== 'normal' ? nomeDificuldade(jogo) : undefined,
   }
 }
 

@@ -464,3 +464,17 @@ html { background: var(--fundo); }
 .espaco-info strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .espaco-tag { font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: 999px; background: var(--verde-escuro); color: #fff; }
 .espacos .erro { color: var(--f-fraca); margin: 6px 0 0; }
+
+/* Dificuldade (novo jogo) */
+.novo-jogo .dificuldade { border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; }
+.novo-jogo .dificuldade legend { font-weight: 600; font-size: 14px; margin-bottom: 6px; padding: 0; }
+.dif-opcoes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.dif { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; border: 1px solid var(--linha); border-radius: 8px; cursor: pointer; font-weight: 600; }
+.dif input { position: absolute; opacity: 0; pointer-events: none; }
+.dif.ativo { border-color: var(--verde); background: var(--verde-escuro); color: #fff; }
+.dif:focus-within { outline: 2px solid var(--verde); outline-offset: 2px; }
+
+/* Instalar como app */
+.instalar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.instalar h2 { font-size: 18px; margin: 0 0 4px; }
+.instalar .dica { margin: 0; }
