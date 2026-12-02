@@ -12,7 +12,7 @@ export const PARAGENS = [8, 17, 26]
 
 const VAGAS: Record<Posicao, number> = { GR: 3, DEF: 8, MED: 7, AV: 5 }
 
-export const PAISES: Record<string, string> = { PT: 'Portugal', BR: 'Brasil', ES: 'Espanha', AO: 'Angola', CV: 'Cabo Verde', GW: 'Guiné-Bissau', MZ: 'Moçambique' }
+export const PAISES: Record<string, string> = { PT: 'Portugal', BR: 'Brasil', ES: 'Espanha', AO: 'Angola', CV: 'Cabo Verde', GW: 'Guiné-Bissau', MZ: 'Moçambique', EN: 'Inglaterra', IT: 'Itália', DE: 'Alemanha', FR: 'França' }
 const ADVERSARIOS = ['Islândia', 'Escócia', 'Croácia', 'Polónia', 'Grécia', 'Sérvia', 'Noruega', 'Áustria', 'Hungria', 'Suécia', 'Turquia', 'Dinamarca', 'Bélgica', 'Itália', 'França', 'Alemanha']
 
 export interface Convocatoria {

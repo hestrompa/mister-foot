@@ -7,6 +7,7 @@ import {
   LIMIAR_AVISO, LIMIAR_DESPEDIMENTO, type Avaliacao, type JogoComCarreira, type Oferta,
 } from '../core/direcao'
 import { forcaClube } from '../core/mundo'
+import { nomeDificuldade, parametros } from '../core/dificuldade'
 import { Emblema } from './Emblema'
 import { Forca } from './Plantel'
 import './carreira.css'
@@ -22,13 +23,13 @@ export function despedido(jogo: Jogo): boolean {
   return !!estadoCarreira(jogo as JogoComCarreira).despedido
 }
 
-function BarraConfianca({ valor }: { valor: number }) {
+function BarraConfianca({ valor, limiar }: { valor: number; limiar?: number }) {
   const nivel = valor < LIMIAR_AVISO ? 'mal' : valor < 50 ? 'perto' : 'bem'
   return (
     <div className="cr-conf">
       <div className="cr-conf-barra" role="meter" aria-label="Confiança da direção" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(valor)}>
         <span className={`cr-${nivel}`} style={{ width: `${Math.round(valor)}%` }} />
-        <i style={{ left: `${LIMIAR_DESPEDIMENTO}%` }} title="Despedimento" />
+        <i style={{ left: `${limiar ?? LIMIAR_DESPEDIMENTO}%` }} title="Despedimento" />
       </div>
       <span className={`cr-conf-txt cr-t-${nivel}`}>{textoConfianca(valor)} · {Math.round(valor)}/100</span>
     </div>
@@ -67,8 +68,9 @@ export function Carreira({ jogo, atualizar, mudouClube }: { jogo: Jogo; atualiza
     <div className="carreira">
       <section className="cartao cr-direcao" aria-label="Direção">
         <h3 className="sub-tit">Confiança da direção</h3>
-        <BarraConfianca valor={st.confianca} />
-        {st.confianca < LIMIAR_AVISO && <p className="aviso-txt">O teu lugar está em risco. Abaixo de {LIMIAR_DESPEDIMENTO} a direção despede.</p>}
+        <BarraConfianca valor={st.confianca} limiar={parametros(jogo).limiarDespedir} />
+        {st.confianca < LIMIAR_AVISO && <p className="aviso-txt">O teu lugar está em risco. Abaixo de {parametros(jogo).limiarDespedir} a direção despede.</p>}
+        <p className="dica">Dificuldade: {nomeDificuldade(jogo)}</p>
         <h3 className="sub-tit">Objetivos da época</h3>
         <ul className="cr-obj">
           <li>

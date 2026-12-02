@@ -83,15 +83,24 @@ function curvaIdade(idade: number): number {
 }
 
 export interface OpcoesMundo {
-  /** Junta os campeonatos de Espanha e de Inglaterra (2 divisões cada). */
-  estrangeiros?: boolean
+  /**
+   * Junta campeonatos estrangeiros (2 divisões cada): `true` junta todos (Espanha, Inglaterra, Itália,
+   * Alemanha e França), uma lista só os desses países.
+   */
+  estrangeiros?: boolean | readonly string[]
 }
 
 /** Força média dos clubes nas divisões estrangeiras (por nível). */
 const FORCA_ESTRANGEIRA: Record<string, [number, number][]> = {
   ES: [[59, 77], [48, 61]],
   EN: [[60, 78], [48, 62]],
+  IT: [[59, 77], [47, 60]],
+  DE: [[59, 77], [47, 61]],
+  FR: [[57, 75], [46, 59]],
 }
+
+/** Semente própria de cada país (Espanha e Inglaterra ficam como eram antes dos outros chegarem). */
+const SAL_PAIS: Record<string, number> = { ES: 0xe5, EN: 0xe9, IT: 0xea, DE: 0xeb, FR: 0xec }
 
 interface FonteNomes {
   jogador: (rng: Rng) => { nome: string; curto: string; nacionalidade: string }
@@ -111,7 +120,12 @@ function fonteEstrangeira(pais: string): FonteNomes {
       const r = rng.next()
       if (r > 0.9) return nomeJogador(rng)
       let nomes = n.nomes, apelidos = n.apelidos, nac = pais
-      if (r > 0.82) { const outro = pais === 'ES' ? 'EN' : 'ES'; nomes = NOMES_LIGA[outro].nomes; apelidos = NOMES_LIGA[outro].apelidos; nac = outro }
+      if (r > 0.82) {
+        // Espanha e Inglaterra trocam entre si (como antes); os outros vão buscar a qualquer país estrangeiro.
+        const outros = Object.keys(NOMES_LIGA).filter((p) => p !== pais)
+        const outro = pais === 'ES' ? 'EN' : pais === 'EN' ? 'ES' : rng.pick(outros)
+        nomes = NOMES_LIGA[outro].nomes; apelidos = NOMES_LIGA[outro].apelidos; nac = outro
+      }
       const primeiro = rng.pick(nomes)
       const ultimo = rng.pick(apelidos)
       return { nome: `${primeiro} ${ultimo}`, curto: `${primeiro[0]}. ${ultimo}`, nacionalidade: nac }
@@ -180,7 +194,7 @@ function gerarDivisao(ctx: Contexto, nivel: number, terras: readonly string[], [
 
 /**
  * Gera um mundo novo: 4 divisões de 18 clubes em Portugal, cada clube com 24 jogadores.
- * Com `estrangeiros`, junta Espanha e Inglaterra (2 divisões de 18 cada, números 5 a 8).
+ * Com `estrangeiros`, junta os campeonatos estrangeiros (2 divisões de 18 cada, números 5 em diante).
  */
 export function gerarMundo(semente: number, opcoes: OpcoesMundo = {}): Mundo {
   const rng = createRng(semente)
@@ -193,20 +207,20 @@ export function gerarMundo(semente: number, opcoes: OpcoesMundo = {}): Mundo {
     divisoes.push({ numero: d, nome: NOMES_DIVISAO[d - 1], clubes: ids })
   }
 
-  if (opcoes.estrangeiros) {
-    for (const pais of PAISES_ESTRANGEIROS) {
-      // Gerador próprio: Portugal fica igual com ou sem os campeonatos estrangeiros.
-      const r = createRng(((semente * 2654435761) ^ (pais === 'ES' ? 0xe5 : 0xe9)) >>> 0 || 1)
-      const sub: Contexto = { ...ctx, rng: r }
-      const terrasP = r.shuffle(NOMES_LIGA[pais].terras)
-      FORCA_ESTRANGEIRA[pais].forEach((faixa, k) => {
-        const nivel = k + 1
-        const ids = gerarDivisao(sub, nivel, terrasP.slice(k * CLUBES_POR_DIVISAO, (k + 1) * CLUBES_POR_DIVISAO), faixa, fonteEstrangeira(pais), pais, divisoes.length + 1)
-        divisoes.push({ numero: divisoes.length + 1, nome: NOMES_DIVISAO[k], clubes: ids, pais, nivel })
-      })
-      ctx.proximoClube = sub.proximoClube
-      ctx.proximoJogador = sub.proximoJogador
-    }
+  const escolhidos = opcoes.estrangeiros === true ? PAISES_ESTRANGEIROS : opcoes.estrangeiros || []
+  for (const pais of PAISES_ESTRANGEIROS) {
+    if (!escolhidos.includes(pais)) continue
+    // Gerador próprio: Portugal fica igual com ou sem os campeonatos estrangeiros.
+    const r = createRng(((semente * 2654435761) ^ SAL_PAIS[pais]) >>> 0 || 1)
+    const sub: Contexto = { ...ctx, rng: r }
+    const terrasP = r.shuffle(NOMES_LIGA[pais].terras)
+    FORCA_ESTRANGEIRA[pais].forEach((faixa, k) => {
+      const nivel = k + 1
+      const ids = gerarDivisao(sub, nivel, terrasP.slice(k * CLUBES_POR_DIVISAO, (k + 1) * CLUBES_POR_DIVISAO), faixa, fonteEstrangeira(pais), pais, divisoes.length + 1)
+      divisoes.push({ numero: divisoes.length + 1, nome: NOMES_DIVISAO[k], clubes: ids, pais, nivel })
+    })
+    ctx.proximoClube = sub.proximoClube
+    ctx.proximoJogador = sub.proximoJogador
   }
 
   return { versao: 1, semente, epoca: 2027, divisoes, clubes: ctx.clubes, jogadores: ctx.jogadores }

@@ -5,6 +5,11 @@ export const NOVIDADES: { data: string; itens: string[] }[] = [
   {
     data: '02/12',
     itens: [
+      'Dificuldade no jogo novo: Fácil (mais 60% de dinheiro no arranque e uma direção paciente), Normal, ou Difícil (cofre a 60% e uma direção que despede mais cedo). O motor dos jogos não muda: os resultados continuam a sair da força, da forma e da tática. A dificuldade aparece no separador Carreira e nas carreiras guardadas.',
+      'Até 3 carreiras guardadas no mesmo aparelho: o ecrã inicial mostra cada uma (clube, época, divisão, última gravação) com Abrir e Apagar. Começar um jogo novo guarda a carreira atual num espaço livre em vez de a apagar, e abrir uma cópia de segurança também vai para um espaço livre.',
+      'Campeonatos de Itália, Alemanha e França nos jogos novos, ao lado de Espanha e Inglaterra: 2 divisões de 18 clubes em cada país, com subidas e descidas, jogadores da casa e dérbis regionais. No ecrã inicial escolhes que países entram (mais países tornam cada jornada um pouco mais lenta).',
+      'Na Europa entram os 2 primeiros da 1.ª de cada país na Liga Continental e o 3.º e o 4.º na Taça Continental, no lugar dos clubes inventados desses países. Podes ser convidado para treinar em qualquer um deles.',
+      'A gravação passa a ser comprimida (fica cerca de 4 vezes mais pequena), para caber no browser mesmo com o mundo todo. As gravações e cópias de segurança antigas continuam a abrir.',
       'Árbitros com fama: 16 árbitros que apitam sempre da mesma maneira. Os rigorosos mostram muitos cartões, os permissivos deixam pressionar, os caseiros ajudam a equipa da casa e há quem marque muitos penáltis. O árbitro de cada jogo aparece na antevisão e no marcador ao vivo.',
       'Tempo e relvado: sol, chuva, temporal, vento, calor, neve e nevoeiro, conforme o mês e o país (em Inglaterra chove mais, em Espanha faz mais calor). Relvado pesado favorece as equipas físicas e cansa mais, bola molhada engana os guarda-redes nos remates de longe, vento estraga cruzamentos, calor cansa e relvado gelado dá mais lesões.',
       'O campo 2D mostra a chuva, a neve e o nevoeiro. A antevisão diz o que as condições mudam no jogo.',

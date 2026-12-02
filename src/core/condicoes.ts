@@ -115,6 +115,16 @@ export function mesDoJogo(p: Partida, totalJornadas = 34): number {
   return [9, 10, 11, 0, 1, 2, 3][hash(p.id + 'm') % 7]
 }
 
+/** Clima de cada país: chuva (multiplica), calor e neve (probabilidade no verão / inverno), graus a mais. */
+const CLIMA: Record<string, { chuva: number; calor: number; neve: number; graus: number }> = {
+  PT: { chuva: 1, calor: 0.3, neve: 0.015, graus: 0 },
+  ES: { chuva: 0.6, calor: 0.45, neve: 0.02, graus: 4 },
+  EN: { chuva: 1.5, calor: 0.08, neve: 0.06, graus: -3 },
+  IT: { chuva: 0.8, calor: 0.4, neve: 0.03, graus: 3 },
+  DE: { chuva: 1.25, calor: 0.12, neve: 0.12, graus: -4 },
+  FR: { chuva: 1.15, calor: 0.22, neve: 0.04, graus: -1 },
+}
+
 /** Árbitro e tempo de um jogo. `mundo` dá o país (o clima muda). */
 export function condicoesDe(p: Partida, mundo?: Mundo, totalJornadas = 34): Condicoes {
   const rng = createRng(hash(p.id) || 1)
@@ -125,9 +135,10 @@ export function condicoesDe(p: Partida, mundo?: Mundo, totalJornadas = 34): Cond
   const meia = mes === 10 || mes === 2 || mes === 3
   const verao = mes >= 5 && mes <= 8
   // Probabilidade de chuva e calor: Inglaterra chove mais, Espanha aquece mais.
-  const pChuva = (inverno ? 0.38 : meia ? 0.28 : verao ? 0.08 : 0.18) * (pais === 'EN' ? 1.5 : pais === 'ES' ? 0.6 : 1)
-  const pCalor = verao ? (pais === 'ES' ? 0.45 : pais === 'EN' ? 0.08 : 0.3) : 0
-  const pNeve = inverno ? (pais === 'EN' ? 0.06 : pais === 'ES' ? 0.02 : 0.015) : 0
+  const cl = CLIMA[pais] ?? CLIMA.PT
+  const pChuva = (inverno ? 0.38 : meia ? 0.28 : verao ? 0.08 : 0.18) * cl.chuva
+  const pCalor = verao ? cl.calor : 0
+  const pNeve = inverno ? cl.neve : 0
   const r = rng.next()
   let tempo: Tempo
   if (r < pNeve) tempo = 'neve'
@@ -137,7 +148,7 @@ export function condicoesDe(p: Partida, mundo?: Mundo, totalJornadas = 34): Cond
   else if (r < pNeve + pChuva + pCalor + 0.07 + (inverno || meia ? 0.04 : 0)) tempo = 'nevoeiro'
   else tempo = rng.chance(verao ? 0.8 : 0.5) ? 'sol' : 'nublado'
   const base = inverno ? 8 : meia ? 14 : verao ? 26 : 19
-  const graus = Math.round(base + (pais === 'ES' ? 4 : pais === 'EN' ? -3 : 0) + rng.int(-4, 4)
+  const graus = Math.round(base + cl.graus + rng.int(-4, 4)
     + (tempo === 'calor' ? 8 : tempo === 'neve' ? -9 : tempo === 'temporal' || tempo === 'chuva' ? -2 : 0))
   // Relvados das divisões de baixo estragam-se mais depressa.
   const nivel = mundo?.clubes[p.casaId]?.nivel ?? mundo?.clubes[p.casaId]?.divisao ?? 1
