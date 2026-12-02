@@ -253,3 +253,40 @@ describe('bolas paradas ensaiadas e marcação no 2D', () => {
     expect(bolaEm(lc, lc.tRemate).z).toBeGreaterThan(1)
   })
 })
+
+describe('variedade dos lances 2D', () => {
+  it('ressaltos, recargas, desvios e bolas ao poste aparecem, sem saltos e com o desfecho certo', () => {
+    const conta: Record<string, number> = {}
+    const assinaturas = new Set<string>()
+    let n = 0
+    for (const origem of ORIGENS) for (const desfecho of DESFECHOS) for (let s = 1; s <= 40; s++) {
+      const corredor = ((s % 3) - 1) as -1 | 0 | 1
+      const c = criarRepeticao(evento(origem, desfecho, corredor, s % 2 ? 'casa' : 'fora'), emCampo, s * 7919 + 13)!
+      n++
+      const tipos = [...new Set(c.acoes.map((a) => a.tipo))].sort()
+      for (const t of tipos) conta[t] = (conta[t] ?? 0) + 1
+      const fimB = bolaEm(c, c.duracao)
+      assinaturas.add(`${origem}/${desfecho}/${tipos.join('+')}/${fimB.x > COMPRIMENTO ? 'linha' : fimB.x > 95 ? 'area' : 'longe'}`)
+      const iR = c.caricas.findIndex((k) => k.id === c.rematadorId)
+      const pr = caricasEm(c, c.tRemate)[iR], br = bolaEm(c, c.tRemate)
+      expect(Math.hypot(pr[0] - br.x, pr[1] - br.y)).toBeLessThan(1.6)
+      if (desfecho === 'golo') {
+        expect(fimB.x).toBeGreaterThan(COMPRIMENTO)
+        expect(fimB.y).toBeGreaterThan(POSTES[0])
+        expect(fimB.y).toBeLessThan(POSTES[1])
+      }
+      for (let k = 1; k < c.quadros.length; k++) {
+        if (c.cortes.some((tc) => (k - 1) * c.dt < tc - 1e-6 && k * c.dt >= tc - 1e-6)) continue
+        for (let i = 0; i < 22; i++) {
+          const salto = Math.hypot(c.quadros[k][i][0] - c.quadros[k - 1][i][0], c.quadros[k][i][1] - c.quadros[k - 1][i][1])
+          if (salto >= 1.6) throw new Error(`${origem}/${desfecho} s=${s} salto ${salto.toFixed(2)} ${c.caricas[i].pos} t=${(k * c.dt).toFixed(1)} acoes=${tipos.join(',')}`)
+        }
+      }
+    }
+    if (process.env.VER) console.log('VARIEDADE', n, assinaturas.size, JSON.stringify(conta))
+    expect(conta.recarga ?? 0).toBeGreaterThan(n * 0.06)
+    expect(conta.desvio ?? 0).toBeGreaterThan(n * 0.03)
+    expect(conta.trave ?? 0).toBeGreaterThan(n * 0.02)
+    expect(assinaturas.size).toBeGreaterThan(60)
+  })
+})

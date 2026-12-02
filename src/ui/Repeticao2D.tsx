@@ -23,6 +23,7 @@ const ROTULO_ACAO: Partial<Record<AcaoRep['tipo'], [string, string]>> = {
   finta: ['Finta!', '#ffe066'], tabela: ['Tabelinha!', '#8fe3ff'], chapeu: ['Chapéu!', '#ffe066'], defesa: ['Grande defesa!', '#9cf5b0'],
   arrancada: ['Arrancada!', '#ffb347'], desarme: ['Desarme!', '#9cf5b0'], corte: ['Corte!', '#9cf5b0'], bloqueio: ['Bloqueado!', '#9cf5b0'],
   lancamento: ['Lançamento', '#e6edf3'], cabeca: ['Corte de cabeça!', '#9cf5b0'], lesao: ['Ficou no chão!', '#ff8a80'],
+  recarga: ['Recarga!', '#ffb347'], desvio: ['Desvio!', '#ffb347'], trave: ['Ao poste!', '#ffe066'], ressalto: ['Ressalto!', '#ffb347'],
   curto: ['Canto curto!', '#8fe3ff'], entrada: ['À entrada da área!', '#8fe3ff'], poste2: ['Segundo poste!', '#8fe3ff'],
 }
 

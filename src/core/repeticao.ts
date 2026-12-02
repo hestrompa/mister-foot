@@ -84,7 +84,7 @@ export interface AcaoRep {
    * 'tabela': o autor devolve de primeira ao rematador; 'chapeu': o autor pica a bola por cima do guarda-redes;
    * 'defesa': grande defesa do autor (guarda-redes); 'joelhos': o autor desliza de joelhos a festejar.
    */
-  tipo: 'finta' | 'falta' | 'tabela' | 'chapeu' | 'defesa' | 'joelhos' | 'curto' | 'entrada' | 'poste2' | 'marcacao' | 'arrancada' | 'desarme' | 'corte' | 'bloqueio' | 'lancamento' | 'cabeca' | 'cartao' | 'lesao'
+  tipo: 'finta' | 'falta' | 'tabela' | 'chapeu' | 'defesa' | 'joelhos' | 'curto' | 'entrada' | 'poste2' | 'marcacao' | 'arrancada' | 'desarme' | 'corte' | 'bloqueio' | 'lancamento' | 'cabeca' | 'cartao' | 'lesao' | 'recarga' | 'desvio' | 'trave' | 'ressalto'
   /** Instante da finta. */
   t: number
   /** Quem finta e quem vai ao chão. */
@@ -331,7 +331,8 @@ function guiao(rng: Rng, l: Lance, rem: Lugar, pas: Lugar | undefined, dfs: Luga
         S = { x: 85 + r() * 5, y: 34 + sinal() * r() * 6 }
         const tP = tConduz
         const tR1 = tP + dist(A2, P) / (vPasse - 1)
-        tS = tR1 + Math.max(0.45, dist(P, S) / (vPasse + 1))
+        // O rematador corre (não voa): a devolução espera que ele chegue.
+        tS = Math.max(tR1 + Math.max(0.45, dist(P, S) / (vPasse + 1)), tP + dist(A2, S) / 8.2)
         bola.push({ t: 0, ...A, z: 0 }, { t: tP, ...A2, z: 0 }, { t: tR1, ...P, z: 0 }, { t: tS, ...S, z: 0 })
         fixos.set(pas.id, [{ t: 0, x: P.x - 4, y: P.y + lado * 2 }, { t: tR1 - 0.4, x: P.x - 0.6, y: P.y }, { t: tR1, x: P.x - 0.9, y: P.y }, { t: tR1 + 0.9, x: P.x + 2.5, y: lerp(P.y, 34, 0.2) }])
         fixos.set(rem.id, [{ t: 0, x: A.x - 0.9, y: A.y }, { t: tP, x: A2.x - 0.9, y: A2.y }, { t: tP + (tS - tP) * 0.5, x: lerp(A2.x, S.x, 0.55), y: lerp(A2.y, S.y, 0.45) }, { t: tS, x: S.x - 0.7, y: S.y }])
@@ -480,6 +481,85 @@ function guiao(rng: Rng, l: Lance, rem: Lugar, pas: Lugar | undefined, dfs: Luga
     }
   }
 
+  // Segunda bola: o primeiro remate é defendido, bate no poste ou num defesa, e a bola sobra para o rematador.
+  // O desfecho do motor é sempre o do último remate (a recarga).
+  const pSegunda = l.origem === 'penalti' || (l.origem === 'livre' && l.esquema !== 'cruzar') ? 0
+    : l.desfecho === 'golo' ? 0.24 : l.desfecho === 'defesa' ? 0.2 : l.desfecho === 'poste' ? 0.14 : 0.1
+  let bloqueador: Lugar | undefined
+  if (gr && rng.chance(pSegunda)) {
+    const T1 = g.tRemate
+    const P1 = { ...S }
+    const tipo = rng.pick<'defesa' | 'poste' | 'bloqueio'>(['defesa', 'defesa', 'defesa', 'poste', 'bloqueio', 'bloqueio'])
+    // Quem remata primeiro: um colega livre (avançado ou médio), ou o próprio rematador.
+    const livres = la.filter((c) => c !== rem && c !== pas && c.pos !== 'GR' && c.pos !== 'DEF' && !fixos.has(c.id))
+    const X = livres.length && rng.chance(0.5) ? rng.pick(livres) : rem
+    const zP1 = cabeca ? 1.6 : 0
+    if (bola[bola.length - 1].t < T1) bola.push({ t: T1, ...P1, z: zP1 })
+    let O = { x: 0, y: 0 }
+    if (X !== rem) {
+      // O colega faz o caminho que o rematador fazia; o rematador vem atrás, ao lado, para a sobra.
+      fixos.set(X.id, (fixos.get(rem.id) ?? [{ t: 0, x: P1.x - 8, y: P1.y }]).map((p) => ({ ...p })))
+      O = { x: -(3 + r() * 3), y: (P1.y > 34 ? -1 : 1) * (3 + r() * 4) }
+      const base = fixos.get(rem.id) ?? [{ t: 0, x: P1.x - 9, y: P1.y }, { t: T1, x: P1.x - 0.7, y: P1.y }]
+      fixos.set(rem.id, base.map((p) => ({ t: p.t, x: clamp(p.x + O.x, 1, 103), y: clamp(p.y + O.y, 2, 66) })))
+    }
+    // Onde a bola sobra: perto de onde o rematador vai estar.
+    const R = { x: clamp(P1.x + O.x + 2 + r() * 4, 84, 100), y: clamp(P1.y + O.y + sinal() * r() * 3, 22, 46) }
+    const forca1 = (cabeca ? 17 : 26) * (0.82 + 0.36 * n01(X.a.rem))
+    let tK: number
+    let K: { x: number; y: number }
+    const ini = { x: COMPRIMENTO - 1.4, y: 34 + (P1.y - 34) * 0.14 }
+    if (tipo === 'bloqueio') {
+      // Um defesa atira-se à frente do remate.
+      const cand = ld.filter((c) => c !== gr && c !== dfs && c.pos !== 'GR' && !fixos.has(c.id))
+      bloqueador = cand.length ? cand.reduce((a, b) => (dist({ x: a.bx + 50, y: a.by }, P1) < dist({ x: b.bx + 50, y: b.by }, P1) ? a : b)) : undefined
+      const d = dist(P1, { x: COMPRIMENTO, y: 34 })
+      K = { x: P1.x + ((COMPRIMENTO - P1.x) / d) * 2.6, y: P1.y + ((34 - P1.y) / d) * 2.6 }
+      tK = T1 + 0.14
+      if (bloqueador) {
+        const de = { x: clamp(K.x + 5, 0, 103), y: clamp(K.y + sinal() * 3, 3, 65) }
+        fixos.set(bloqueador.id, [{ t: 0, ...de }, { t: Math.max(0.5, T1 - 0.6), x: K.x + 1.2, y: K.y }, { t: tK, x: K.x + 0.4, y: K.y }, { t: tK + 0.8, x: K.x + 0.3, y: K.y }])
+        g.acoes.push({ tipo: 'bloqueio', t: tK, autorId: bloqueador.id, vitimaId: X.id, de: K, ate: K })
+      }
+      bola.push({ t: tK, ...K, z: 0.3 })
+      fixos.set(gr.id, [{ t: 0, ...ini }, { t: T1, ...ini }])
+    } else if (tipo === 'poste') {
+      const yp = P1.y > 34 ? POSTES[0] : POSTES[1]
+      K = { x: COMPRIMENTO - 0.1, y: yp }
+      tK = T1 + Math.max(0.3, dist(P1, K) / forca1)
+      arco(bola, T1, tK, P1, K, null, 0.7, cabeca ? -zP1 : 0.6, 6)
+      const meio = { x: 103.9, y: clamp(lerp(34, yp, 0.5), 31, 37) }
+      fixos.set(gr.id, [{ t: 0, ...ini }, { t: T1, ...ini }, { t: tK, ...meio }])
+      g.acoes.push({ tipo: 'trave', t: tK, autorId: X.id, vitimaId: X.id, de: K, ate: K })
+    } else {
+      // O guarda-redes defende para a frente.
+      K = { x: 103.7, y: 34 + sinal() * (0.6 + r() * 2.4) }
+      tK = T1 + Math.max(0.3, dist(P1, K) / forca1)
+      arco(bola, T1, tK, P1, K, null, cabeca ? 0.5 : 0.7, cabeca ? -zP1 : 0.3, 6)
+      fixos.set(gr.id, [{ t: 0, ...ini }, { t: T1, ...ini }, { t: tK, ...K }, { t: tK + 0.3, ...K }])
+      g.acoes.push({ tipo: 'defesa', t: tK, autorId: gr.id, vitimaId: X.id, de: K, ate: K })
+    }
+    const T2 = Math.max(tK + 0.75, tK + dist(K, R) / 11)
+    arco(bola, tK, T2, K, R, null, tipo === 'bloqueio' ? 0.5 : 1.1, 0, 6)
+    // O guarda-redes levanta-se e volta ao meio da baliza a tempo da recarga.
+    const gf = fixos.get(gr.id)!
+    const ult = gf[gf.length - 1]
+    gf.push({ t: T2, x: COMPRIMENTO - 1.2, y: clamp(lerp(ult.y, 34 + (R.y - 34) * 0.15, 0.8), 31.5, 36.5) })
+    // O rematador acompanha o lance e chega à sobra.
+    const fr = fixos.get(rem.id) ?? [{ t: 0, x: P1.x - 8, y: P1.y }]
+    const u = fr[fr.length - 1]
+    if (u.t < T1) fr.push({ t: T1, x: u.x, y: u.y })
+    fr.push({ t: T2, x: R.x - 0.7, y: R.y })
+    fixos.set(rem.id, fr)
+    if (X !== rem) fixos.get(X.id)!.push({ t: T1 + 0.5, x: Math.min(P1.x + 1.8, 103), y: P1.y })
+    g.acoes.push({ tipo: 'recarga', t: T2, autorId: rem.id, vitimaId: rem.id, de: R, ate: R })
+    S = R
+    tS = T2
+    g.tRemate = T2 + 0.15
+    cabeca = false
+    forcaRemate = 28
+  }
+
   // Remate mais forte para quem remata bem (de cabeça conta também o físico).
   forcaRemate *= 0.82 + 0.36 * n01(cabeca ? (rem.a.rem + rem.a.fis) / 2 : rem.a.rem)
   // Contra-ataque com avançado mais rápido do que o defesa: arrancada.
@@ -520,17 +600,40 @@ function guiao(rng: Rng, l: Lance, rem: Lugar, pas: Lugar | undefined, dfs: Luga
   const altura = l.origem === 'livre' && !cabeca ? 2.4 : l.origem === 'longe' ? 1.2 : 0.6
   // Chapéu: o guarda-redes sai ao caminho e a bola passa-lhe por cima.
   const chapeu = l.desfecho === 'golo' && !cabeca && gr && (l.origem === 'jogada' || l.origem === 'contra') && P.x > 82 && rng.chance(l.origem === 'contra' ? 0.35 : 0.2)
+  // Desvio num defesa a meio do caminho (o guarda-redes fica pregado ou vai para o lado errado).
+  const desviador = (): Lugar | undefined => {
+    const cand = ld.filter((c) => c !== gr && c !== dfs && c !== bloqueador && c.pos !== 'GR' && !fixos.has(c.id) && !g.barreira.includes(c.id))
+    return cand.length ? rng.pick(cand) : undefined
+  }
+  const desviar = (D: Lugar, t: number, ponto: { x: number; y: number }) => {
+    const de = { x: clamp(ponto.x + 5, 0, 103), y: clamp(ponto.y + sinal() * 3, 3, 65) }
+    fixos.set(D.id, [{ t: 0, ...de }, { t: Math.max(0.5, t - 0.7), x: ponto.x + 1.3, y: ponto.y + 0.4 }, { t, x: ponto.x + 0.3, y: ponto.y + 0.6 }, { t: t + 0.6, x: ponto.x + 0.5, y: ponto.y + 0.8 }])
+    g.acoes.push({ tipo: 'desvio', t, autorId: D.id, vitimaId: rem.id, de: ponto, ate: ponto })
+  }
+  const semDesvio = cabeca || chapeu || l.origem === 'penalti' || P.x > 96
   switch (l.desfecho) {
     case 'golo': {
       const alvo = { x: COMPRIMENTO + 0.3, y: ytiro(true) }
-      const t1 = tR + voo(alvo) * (chapeu ? 1.5 : 1)
-      if (chapeu && gr) {
+      const D = !semDesvio && rng.chance(0.13) ? desviador() : undefined
+      const trave = !D && !chapeu && l.origem !== 'penalti' && rng.chance(0.09)
+      if (trave) alvo.y = alvo.y > 34 ? POSTES[1] - 0.25 : POSTES[0] + 0.25
+      const t1 = tR + voo(alvo) * (chapeu ? 1.5 : 1) * (D ? 1.15 : 1)
+      if (D) {
+        // Remate desviado: muda de direção a 3 m do rematador.
+        const dd = dist(P, alvo)
+        const Q = { x: P.x + ((alvo.x - P.x) / dd) * 3, y: P.y + ((alvo.y - P.y) / dd) * 3 + sinal() * 0.8 }
+        const tQ = tR + Math.max(0.12, 3 / forcaRemate)
+        bola.push({ t: tQ, ...Q, z: 0.4 })
+        arco(bola, tQ, t1, Q, alvo, null, 0.8, 0.4, 6)
+        desviar(D, tQ, Q)
+      } else if (chapeu && gr) {
         const frente = { x: Math.min(102, P.x + 5.5), y: lerp(P.y, alvo.y, 0.2) }
         const ini = { x: COMPRIMENTO - 1.4, y: 34 + (P.y - 34) * 0.14 }
         fixos.set(gr.id, [{ t: 0, ...ini }, { t: Math.max(0.2, tR - 1.1), ...ini }, { t: tR, ...frente }, { t: tR + 0.4, x: frente.x + 0.6, y: frente.y + 0.6 }, { t: tR + 1.6, x: frente.x + 0.6, y: frente.y + 0.6 }])
         arco(bola, tR, t1, P, alvo, null, 4.2, 1.6, 8)
         g.acoes.push({ tipo: 'chapeu', t: tR, autorId: rem.id, vitimaId: gr.id, de: P, ate: alvo })
       } else arco(bola, tR, t1, P, alvo, curva, altura, cabeca ? -zIni : 0.6, 6)
+      if (trave) g.acoes.push({ tipo: 'trave', t: t1 - 0.05, autorId: rem.id, vitimaId: rem.id, de: alvo, ate: alvo })
       const yRede = (f: number) => clamp(alvo.y + (alvo.y - P.y) * f, POSTES[0] + 0.3, POSTES[1] - 0.3)
       bola.push({ t: t1 + 0.3, x: COMPRIMENTO + 1.7, y: yRede(0.04), z: 0.3 })
       bola.push({ t: t1 + 0.6, x: COMPRIMENTO + 1.9, y: yRede(0.05), z: 0 })
@@ -540,7 +643,7 @@ function guiao(rng: Rng, l: Lance, rem: Lugar, pas: Lugar | undefined, dfs: Luga
         // Remate ao meio: foi enganado e atira-se para o outro lado.
         let lado = alvo.y > 34 ? 1 : -1
         const longe = Math.abs(alvo.y - 34)
-        if (longe < 1.6) lado = -lado
+        if (longe < 1.6 || D) lado = -lado
         const chega = lado === (alvo.y > 34 ? 1 : -1) ? Math.max(0.4, Math.min(longe - 0.9, (0.7 + 1.8 * n01(gr.a.gr)) * (0.6 + 0.4 * r()))) : 1 + r()
         g.mergulho = { ate: { x: 103.9, y: clamp(34 + lado * chega, 31, 37) }, t1 }
       }
@@ -553,8 +656,23 @@ function guiao(rng: Rng, l: Lance, rem: Lugar, pas: Lugar | undefined, dfs: Luga
       arco(bola, tR, t1, P, alvo, curva, altura, cabeca ? -zIni : 0.3, 6)
       g.mergulho = { ate: alvo, t1 }
       if (gr && Math.abs(yk - 34) > 2 && rng.chance(0.3 + 0.6 * n01(gr.a.gr))) g.acoes.push({ tipo: 'defesa', t: t1, autorId: gr.id, vitimaId: rem.id, de: alvo, ate: alvo })
-      if (rng.chance(gr ? 0.25 + 0.4 * n01(gr.a.gr) : 0.45)) {
+      const fimDefesa = r()
+      if (fimDefesa < (gr ? 0.25 + 0.4 * n01(gr.a.gr) : 0.45)) {
         bola.push({ t: t1 + 0.1, x: alvo.x + 0.4, y: alvo.y, z: 0 }) // agarra
+      } else if (fimDefesa < 0.75) {
+        // Desvia para canto, por cima ou ao lado do poste.
+        const fim = { x: COMPRIMENTO + 2.5, y: yk > 34 ? POSTES[1] + 1.5 + r() * 3 : POSTES[0] - 1.5 - r() * 3 }
+        arco(bola, t1, t1 + 0.5, alvo, fim, null, 1.6, 0, 5)
+      } else if (fimDefesa < 0.85 && dfs) {
+        // Sacode para a frente e um defesa alivia para longe.
+        const fd = fixos.get(dfs.id)
+        const ud = fd ? fd[fd.length - 1] : { t: tR, x: 97, y: yk }
+        const sobra = { x: clamp(ud.x + 1.2, 88, 101), y: clamp(ud.y, 6, 62) }
+        arco(bola, t1, t1 + 0.6, alvo, sobra, null, 0.8, 0, 5)
+        if (fd) fd.push({ t: Math.max(ud.t + 0.1, t1 + 0.6), x: sobra.x - 0.6, y: sobra.y }, { t: Math.max(ud.t + 0.6, t1 + 1.2), x: sobra.x - 1.5, y: sobra.y })
+        const longe = { x: 70 - r() * 10, y: clamp(sobra.y + sinal() * (10 + r() * 15), 3, 65) }
+        arco(bola, t1 + 0.6, t1 + 1.5, sobra, longe, null, 6, 0, 7)
+        g.acoes.push({ tipo: 'corte', t: t1 + 0.6, autorId: dfs.id, vitimaId: rem.id, de: sobra, ate: sobra })
       } else {
         // Sacode para o lado.
         const fim = { x: 101 - r() * 3, y: clamp(yk + (yk > 34 ? 1 : -1) * (8 + r() * 6), 1, 67) }
@@ -577,7 +695,17 @@ function guiao(rng: Rng, l: Lance, rem: Lugar, pas: Lugar | undefined, dfs: Luga
     case 'fora': {
       const alvo = { x: COMPRIMENTO + 0.2, y: ytiro(false) }
       const t1 = tR + voo(alvo)
-      arco(bola, tR, t1, P, alvo, curva, altura + 0.6, 0.4, 6)
+      const D = !semDesvio && rng.chance(0.22) ? desviador() : undefined
+      if (D) {
+        // Bate num defesa e sai pela linha de fundo: canto.
+        const dd = dist(P, alvo)
+        const Q = { x: P.x + ((alvo.x - P.x) / dd) * 3, y: P.y + ((alvo.y - P.y) / dd) * 3 }
+        const tQ = tR + Math.max(0.12, 3 / forcaRemate)
+        bola.push({ t: tQ, ...Q, z: 0.4 })
+        alvo.y = alvo.y > 34 ? Math.min(66, alvo.y + 4 + r() * 6) : Math.max(2, alvo.y - 4 - r() * 6)
+        arco(bola, tQ, t1 + 0.1, Q, alvo, null, 1.5, 0.4, 6)
+        desviar(D, tQ, Q)
+      } else arco(bola, tR, t1, P, alvo, curva, altura + 0.6, 0.4, 6)
       bola.push({ t: t1 + 0.5, x: COMPRIMENTO + 3.2, y: alvo.y + (alvo.y - P.y) * 0.12, z: 0 })
       g.tFim = t1
       break
