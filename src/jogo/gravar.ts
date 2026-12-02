@@ -18,7 +18,7 @@ import { garantirRivais } from '../core/rivalidades'
 import { avancarImprensa } from '../core/imprensa'
 import { qualificarEuropa, type JogoComEuropa } from '../core/europa'
 
-const CHAVE = 'mister-foot:jogo'
+import { CHAVE_JOGO as CHAVE, esquecerResumoAtivo, registarResumo } from './espacos'
 /** Gravações comprimidas (deflate + base64) começam por isto; as antigas são JSON simples. */
 const PREFIXO_Z = 'z1:'
 
@@ -68,6 +68,7 @@ export function gravar(jogo: Jogo): boolean {
   try {
     const dados = jogo.epoca ? { ...jogo, epoca: compactar(jogo.epoca, jogo.mundo, jogo.clubeId) } : jogo
     localStorage.setItem(CHAVE, empacotar(JSON.stringify(dados)))
+    registarResumo(jogo)
     return true
   } catch {
     return false
@@ -149,6 +150,7 @@ export function carregar(): Jogo | null {
       mudou = true
     }
     if (mudou) gravar(j)
+    else registarResumo(j)
     return j
   } catch {
     return null
@@ -170,6 +172,7 @@ export function importarTexto(texto: string): string | null {
   if (!j?.mundo?.clubes || j.mundo.versao !== 1 || !j.mundo.clubes[j.clubeId]) return 'O ficheiro não é uma gravação do Mister-foot.'
   cancelarPendente()
   try { localStorage.setItem(CHAVE, empacotar(JSON.stringify(j))) } catch { return 'Não foi possível gravar neste aparelho (sem espaço?).' }
+  registarResumo(j)
   return null
 }
 
@@ -181,4 +184,5 @@ function cancelarPendente(): void {
 export function apagar(): void {
   cancelarPendente()
   try { localStorage.removeItem(CHAVE) } catch { /* ignora */ }
+  esquecerResumoAtivo()
 }

@@ -33,6 +33,8 @@ export interface Jogador {
   /** Anos de contrato restantes. */
   contrato: number
   clubeId: number
+  /** Emprestado: `clubeId` é onde joga; `deId` é o dono, até ao fim da época `ano`; `opcao` = preço da opção de compra. */
+  cedido?: { deId: number; ano: number; opcao?: number }
 }
 
 export interface Clube {
@@ -91,4 +93,6 @@ export interface Jogo {
   epoca: EstadoEpoca
   /** Escalação e tática guardadas do utilizador. */
   escalacao: Escalacao
+  /** Dificuldade escolhida no jogo novo (sem valor = normal). */
+  dificuldade?: 'facil' | 'normal' | 'dificil'
 }

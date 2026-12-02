@@ -2,6 +2,7 @@
 // ofertas de outros clubes e histórico. Tudo determinístico (createRng com semente do mundo e da jornada).
 import { nivelDe, paisDe, temAbaixo, temAcima, ultimaDivisao } from './ligas'
 import { createRng } from './rng'
+import { parametros } from './dificuldade'
 import { forcaClube } from './mundo'
 import { epocaTerminada, indisponiveisDe, tabela } from './epoca'
 import { escalarAuto } from './motor'
@@ -245,6 +246,8 @@ export function avancarDirecao(jogo: JogoComCarreira): void {
       delta += folga >= 0 ? 0.5 : folga >= -3 || emGraca(st, epoca.ano, jn) ? -0.3 : -1.2
     }
     if (mundo.clubes[jogo.clubeId].dinheiro < st.objetivos.dinheiroMin) delta -= 0.8
+    const dif = parametros(jogo)
+    delta *= delta < 0 ? dif.quedas : dif.subidas
     st.confianca = clamp(Math.round((st.confianca + delta) * 10) / 10, 0, 100)
     const e = entradaAtual(st)
     e.ate = jn
@@ -255,7 +258,7 @@ export function avancarDirecao(jogo: JogoComCarreira): void {
       st.avisado = true
       dizer(st, epoca.ano, jn, 'A direção está preocupada com os resultados. Ou a equipa reage, ou o lugar fica em risco.')
     }
-    if (jn >= JORNADA_MIN_DESPEDIR && jn <= epoca.totalJornadas - 2 && st.confianca < LIMIAR_DESPEDIMENTO && !emGraca(st, epoca.ano, jn)) {
+    if (jn >= JORNADA_MIN_DESPEDIR && jn <= epoca.totalJornadas - 2 && st.confianca < parametros(jogo).limiarDespedir && !emGraca(st, epoca.ano, jn)) {
       despedir(jogo, st, 'A direção perdeu a confiança no teu trabalho e decidiu despedir-te.')
       return
     }
@@ -303,7 +306,7 @@ function avaliarEpoca(jogo: JogoComCarreira, st: EstadoCarreira): void {
 
   // Quem pegou na equipa já na 2.ª volta não é despedido pela época que herdou.
   const chegouTarde = !!st.graca && st.graca.ano === epoca.ano && st.graca.ate - JORNADAS_GRACA > epoca.totalJornadas / 2
-  if (!chegouTarde && st.confianca < 35 && (av === 'falhado' || (av === 'quase' && !dinheiroOk))) {
+  if (!chegouTarde && st.confianca < parametros(jogo).limiarFim && (av === 'falhado' || (av === 'quase' && !dinheiroOk))) {
     despedir(jogo, st, `${txt} Decidiu não continuar contigo.`)
     return
   }

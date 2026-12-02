@@ -98,6 +98,7 @@ export function Plantel({ mundo, clubeId, epoca }: { mundo: Mundo; clubeId: numb
                 {j.craque && <span className="craque" title="Craque do plantel">craque</span>}
                 {aberto !== j.id && <span className="esconde-m"> <Carater j={j} /></span>}
                 {j.nacionalidade !== 'PT' && <span className="nac" title={BANDEIRAS[j.nacionalidade]}>{j.nacionalidade}</span>}
+                {j.cedido && <span className="nac emp" title="Emprestado até ao fim da época">emprestado</span>}
               </td>
               <td className="num">{j.idade}</td>
               <td><Forca valor={j.forca} /></td>

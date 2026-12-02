@@ -19,7 +19,11 @@ import { anunciarReformas } from './core/carreira-noticias'
 import { epocaTerminada, fecharEpoca, indisponiveisDe, tabela } from './core/epoca'
 import { escalarAuto } from './core/motor'
 import { manterPlano } from './core/plano'
+import { avancarRumores, textoRumor } from './core/rumores'
 import { apagar, carregar, gravar, gravarEmBreve, prepararEpoca } from './jogo/gravar'
+import { espacoLivre, trocarPara } from './jogo/espacos'
+import { aplicarDificuldade, DIFICULDADES, type Dificuldade } from './core/dificuldade'
+import { Espacos } from './ui/Espacos'
 import { Emblema } from './ui/Emblema'
 import { Dicas } from './ui/Dicas'
 import { Forca, Plantel } from './ui/Plantel'
@@ -55,7 +59,7 @@ type Separador = 'jogo' | 'plantel' | 'balneario' | 'staff' | 'mercado' | 'taca'
 
 export default function App() {
   const [jogo, setJogo] = useState<Jogo | null>(() => carregar())
-  const [mundoNovo, setMundoNovo] = useState<{ mundo: Mundo; treinador: string } | null>(null)
+  const [mundoNovo, setMundoNovo] = useState<{ mundo: Mundo; treinador: string; dificuldade: Dificuldade } | null>(null)
   const [ecra, setEcra] = useState<Ecra>(() => (jogo ? 'jogo' : 'inicio'))
   const atualizar = (j: Jogo) => { gravarEmBreve(j); setJogo({ ...j }) }
 
@@ -65,9 +69,11 @@ export default function App() {
         temJogo={!!jogo}
         continuar={() => setEcra('jogo')}
         copia={jogo ? () => descarregarCopia(jogo) : undefined}
-        aberto={() => { const j = carregar(); if (j) { setJogo(j); setEcra('jogo') } }}
-        novo={(treinador, semente, estrangeiros) => {
-          setMundoNovo({ mundo: gerarMundo(semente, { estrangeiros }), treinador })
+        aberto={() => { const j = carregar(); setJogo(j); if (j) setEcra('jogo') }}
+        mudou={() => setJogo(carregar())}
+        novo={(treinador, semente, estrangeiros, dificuldade) => {
+          setJogo(null)
+          setMundoNovo({ mundo: gerarMundo(semente, { estrangeiros }), treinador, dificuldade })
           setEcra('escolher')
         }}
       />
@@ -79,7 +85,9 @@ export default function App() {
         mundo={mundoNovo.mundo}
         voltar={() => setEcra('inicio')}
         escolher={(clubeId) => {
-          const j = prepararEpoca({ mundo: mundoNovo.mundo, treinador: mundoNovo.treinador, clubeId, criado: new Date().toISOString() } as Jogo)
+          const base = { mundo: mundoNovo.mundo, treinador: mundoNovo.treinador, clubeId, criado: new Date().toISOString(), dificuldade: mundoNovo.dificuldade } as Jogo
+          aplicarDificuldade(base)
+          const j = prepararEpoca(base)
           gravar(j)
           setJogo(j)
           setMundoNovo(null)
@@ -95,9 +103,12 @@ function Rodape() {
   return <footer className="rodape">Mister-foot · {__VERSAO__} · clubes e jogadores fictícios</footer>
 }
 
-function Inicio({ temJogo, continuar, novo, copia, aberto }: { temJogo: boolean; continuar: () => void; novo: (t: string, s: number, estrangeiros: string[]) => void; copia?: () => void; aberto: () => void }) {
+function Inicio({ temJogo, continuar, novo, copia, aberto, mudou }: { temJogo: boolean; continuar: () => void; novo: (t: string, s: number, estrangeiros: string[], dificuldade: Dificuldade) => void; copia?: () => void; aberto: () => void; mudou: () => void }) {
+  const livre = temJogo ? espacoLivre() : 0
+  const [erro, setErro] = useState('')
   const [treinador, setTreinador] = useState('')
   const [semente, setSemente] = useState('')
+  const [dificuldade, setDificuldade] = useState<Dificuldade>('normal')
   const [estrangeiros, setEstrangeiros] = useState(true)
   const [paises, setPaises] = useState<string[]>([...PAISES_ESTRANGEIROS])
   return (
@@ -112,12 +123,15 @@ function Inicio({ temJogo, continuar, novo, copia, aberto }: { temJogo: boolean;
       )}
       <form
         className="cartao novo-jogo"
-        onSubmit={(e) => {
+        onSubmit={async (e) => {
           e.preventDefault()
-          if (temJogo && !confirm('Começar um jogo novo apaga a carreira atual. Continuar?')) return
+          if (temJogo && livre) {
+            const msg = await trocarPara(livre)
+            if (msg) { setErro(msg); return }
+          } else if (temJogo && !confirm('Os 3 espaços estão ocupados: começar um jogo novo apaga a carreira atual. Continuar?')) return
           apagar()
           const s = semente.trim() ? Number(semente.replace(/\D/g, '')) || 1 : Math.floor(Math.random() * 1e9)
-          novo(treinador.trim() || 'Mister', s, estrangeiros ? paises : [])
+          novo(treinador.trim() || 'Mister', s, estrangeiros ? paises : [], dificuldade)
         }}
       >
         <h2>Novo jogo</h2>
@@ -129,6 +143,18 @@ function Inicio({ temJogo, continuar, novo, copia, aberto }: { temJogo: boolean;
           Semente do mundo <span className="dica">(opcional: o mesmo número gera o mesmo mundo)</span>
           <input value={semente} onChange={(e) => setSemente(e.target.value)} inputMode="numeric" placeholder="aleatória" maxLength={10} />
         </label>
+        <fieldset className="dificuldade" aria-label="Dificuldade">
+          <legend>Dificuldade</legend>
+          <div className="dif-opcoes">
+            {DIFICULDADES.map((d) => (
+              <label key={d.id} className={`dif ${dificuldade === d.id ? 'ativo' : ''}`}>
+                <input type="radio" name="dificuldade" value={d.id} checked={dificuldade === d.id} onChange={() => setDificuldade(d.id)} />
+                {d.nome}
+              </label>
+            ))}
+          </div>
+          <span className="dica">{DIFICULDADES.find((d) => d.id === dificuldade)!.texto}</span>
+        </fieldset>
         <label className="chk">
           <input type="checkbox" checked={estrangeiros} onChange={(e) => setEstrangeiros(e.target.checked)} data-testid="estrangeiros" />
           Campeonatos estrangeiros <span className="dica">(2 divisões cada, com subidas e descidas; podes treinar lá e receber convites. Mais países tornam cada jornada um pouco mais lenta)</span>
@@ -144,15 +170,18 @@ function Inicio({ temJogo, continuar, novo, copia, aberto }: { temJogo: boolean;
             ))}
           </div>
         )}
+        {temJogo && <p className="dica">{livre ? `A carreira atual fica guardada no espaço ${livre}.` : 'Os 3 espaços estão ocupados: o jogo novo substitui a carreira atual.'}</p>}
+        {erro && <p className="erro" role="alert">{erro}</p>}
         <button className="botao principal" type="submit">Gerar mundo</button>
       </form>
+      <Espacos aberto={aberto} mudou={mudou} />
       <Novidades />
       <div className="cartao copia-seguranca">
         <h2>Cópia de segurança</h2>
-        <p className="dica">A carreira fica gravada neste browser. Guarda uma cópia num ficheiro para a passar para outro aparelho ou não a perder se limpares o browser.</p>
+        <p className="dica">As carreiras ficam gravadas neste browser. Guarda uma cópia da carreira em uso num ficheiro para a passar para outro aparelho ou não a perder se limpares o browser. Abrir uma cópia põe-na num espaço livre.</p>
         <div className="copia-botoes">
           {copia && <button type="button" className="botao" onClick={copia}>Guardar cópia num ficheiro</button>}
-          <AbrirCopia temJogo={temJogo} aberto={aberto} />
+          <AbrirCopia temJogo={temJogo} livre={livre} aberto={aberto} />
         </div>
       </div>
       <Rodape />
@@ -279,6 +308,11 @@ function Principal({ jogo, sair, atualizar }: { jogo: Jogo; sair: () => void; at
     setSep('jogo')
     registarFichas(jogo)
     avancarMercado(jogo)
+    for (const r of avancarRumores(jogo)) {
+      if (!r.meu) continue
+      const t = textoRumor(mundo, r)
+      noticiaExtra(jogo, 'meu', t.titulo, t.texto)
+    }
     anunciarReformas(jogo)
     avancarTaca(jogo as JogoComTaca)
     avancarEuropa(jogo as JogoComEuropa)
