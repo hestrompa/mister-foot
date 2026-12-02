@@ -27,6 +27,7 @@ export const NOVIDADES: { data: string; itens: string[] }[] = [
       'Árbitros com fama: 16 árbitros que apitam sempre da mesma maneira. Os rigorosos mostram muitos cartões, os permissivos deixam pressionar, os caseiros ajudam a equipa da casa e há quem marque muitos penáltis. O árbitro de cada jogo aparece na antevisão e no marcador ao vivo.',
       'Tempo e relvado: sol, chuva, temporal, vento, calor, neve e nevoeiro, conforme o mês e o país (em Inglaterra chove mais, em Espanha faz mais calor). Relvado pesado favorece as equipas físicas e cansa mais, bola molhada engana os guarda-redes nos remates de longe, vento estraga cruzamentos, calor cansa e relvado gelado dá mais lesões.',
       'O campo 2D mostra a chuva, a neve e o nevoeiro. A antevisão diz o que as condições mudam no jogo.',
+      'Partilhar o jogo: no resumo da jornada há um cartão com o resultado, os marcadores, as estatísticas, o melhor em campo, o tempo e o árbitro. Dá para guardar a imagem, partilhar no telemóvel ou copiar o texto.',
       'Ordens rápidas no jogo ao vivo, sem abrir o painel: Queimar tempo (menos jogo para os dois lados e mais descontos, mas o árbitro pode mostrar amarelos por antijogo) e Tudo ao ataque (mais remates teus, mais contra-ataques deles e mais cansaço). Os treinadores da IA também queimam tempo quando ganham no fim e vão com tudo quando perdem por um.',
     ],
   },

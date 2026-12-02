@@ -17,6 +17,8 @@ import { criarAmbiente, criarIncidente, criarRepeticao, DURACAO_AMBIENTE, emCamp
 import { Repeticao2D } from './Repeticao2D'
 import { LayoutVivo } from './LayoutVivo'
 import { LinhaCondicoes } from './Condicoes'
+import { PartilharJogo } from './Partilhar'
+import { dadosPartilha } from '../core/partilhar'
 import { condicoesDe } from '../core/condicoes'
 
 type Fase = 'jogo' | 'intervalo' | 'lesao' | 'pausa' | 'resumo' | 'repeticao'
@@ -541,6 +543,7 @@ function ResumoJornada({ jogo, r, continuar }: { jogo: Jogo; r: Resumo; continua
             autoFim={false} rotuloFim="Fechar" fim={() => setVer(null)} />
         )}
         {p.porque && <p className="porque">{p.porque}</p>}
+        <PartilharJogo dados={dadosPartilha(mundo, p, `${mundo.divisoes.find((d) => d.numero === div)?.nome ?? ''} · Jornada ${r.jornada}`)} ficheiro={`mister-foot-j${r.jornada}`} />
         <MelhorEmCampo mundo={mundo} partida={p} />
         {jogo.epoca.ultimoBalanco?.[clubeId] && (() => {
           const b = jogo.epoca.ultimoBalanco![clubeId]

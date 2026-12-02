@@ -1,0 +1,4 @@
+.partilhar { margin: 10px 0; }
+.partilhar img { width: 100%; max-width: 600px; display: block; margin: 0 auto 8px; border-radius: 8px; }
+.partilhar-botoes { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.partilhar-abrir { margin: 8px auto 0; display: block; }

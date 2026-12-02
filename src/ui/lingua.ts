@@ -15,6 +15,14 @@ export function mudarLingua(l: Lingua): void {
 }
 
 export const DIC: Record<string, string> = {
+  // Condições, ordens rápidas e partilha
+  'Condições do jogo': 'Match conditions',
+  'Queimar tempo': 'Waste time',
+  'Tudo ao ataque': 'All-out attack',
+  'Partilhar o jogo': 'Share the match',
+  'Partilhar': 'Share',
+  'Guardar imagem': 'Save image',
+  'Copiar texto': 'Copy text',
   // Ecrã inicial
   'Só mais uma jornada.': 'Just one more matchday.',
   'Continuar carreira': 'Continue career',
