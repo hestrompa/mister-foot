@@ -5,6 +5,8 @@ export const NOVIDADES: { data: string; itens: string[] }[] = [
   {
     data: '02/12',
     itens: [
+      'Sons no jogo ao vivo: apito no início, nos cartões, no intervalo e no fim, explosão das bancadas nos teus golos (e um lamento nos do adversário), o "uuuh" nas oportunidades e o público de fundo. O botão Som, ao lado das repetições, liga e desliga, e a escolha fica gravada.',
+      'Instalar como app: no ecrã inicial aparece o botão Instalar (Android e computador) ou a dica para iPhone e iPad (Partilhar, Adicionar ao ecrã principal). Fica com ícone próprio, abre em ecrã inteiro e joga-se sem internet logo a partir da primeira visita.',
       'Dificuldade no jogo novo: Fácil (mais 60% de dinheiro no arranque e uma direção paciente), Normal, ou Difícil (cofre a 60% e uma direção que despede mais cedo). O motor dos jogos não muda: os resultados continuam a sair da força, da forma e da tática. A dificuldade aparece no separador Carreira e nas carreiras guardadas.',
       'Até 3 carreiras guardadas no mesmo aparelho: o ecrã inicial mostra cada uma (clube, época, divisão, última gravação) com Abrir e Apagar. Começar um jogo novo guarda a carreira atual num espaço livre em vez de a apagar, e abrir uma cópia de segurança também vai para um espaço livre.',
       'Campeonatos de Itália, Alemanha e França nos jogos novos, ao lado de Espanha e Inglaterra: 2 divisões de 18 clubes em cada país, com subidas e descidas, jogadores da casa e dérbis regionais. No ecrã inicial escolhes que países entram (mais países tornam cada jornada um pouco mais lenta).',

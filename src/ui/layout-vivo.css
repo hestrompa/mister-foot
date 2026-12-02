@@ -107,7 +107,8 @@
 /* Telemóvel ao alto: nomes longos no placar não empurram o layout. */
 @media (max-width: 640px) {
   .lv .mj-eq span { font-size: 12px; }
-  .lv .controlos .modo-rep { flex-basis: 100%; }
+  .lv .controlos .modo-rep { flex-basis: 60%; flex-grow: 3; }
+  .lv .controlos .som { flex-basis: 25%; }
 }
 
 /* Ao alto: durante uma repetição o lance fica com o espaço das abas. Ecrãs baixos: menos estatística. */
@@ -123,3 +124,5 @@
 }
 /* O botão de fechar / segunda parte fica sempre à vista no fundo do painel. */
 .lv-painel .painel-subs > .botao.principal.grande { position: sticky; bottom: 0; box-shadow: 0 -8px 16px var(--cartao); }
+.lv .controlos .som { flex: 1 0 auto; min-width: 76px; }
+.controlos .som { flex: 0 1 auto; }
