@@ -1,5 +1,6 @@
 import { euros } from '../core/formato'
 import { useEffect, useRef, useState } from 'react'
+import { apito, gravarSom, publicoFundo, somGolo, somLigado, somOportunidade } from './som'
 import type { Jogo } from '../core/types'
 import { FORMACOES, type EventoJogo, type Formacao, type Lado, type LinhaTabela, type Partida, type Postura } from '../core/partida'
 import { escalarIA } from '../core/tatica'
@@ -106,6 +107,7 @@ export function AoVivo({ jogo, guardar, continuar }: { jogo: Jogo; guardar: () =
   const [lesionado, setLesionado] = useState<number | null>(null)
   const [resumo, setResumo] = useState<Resumo | null>(null)
   const [modoRep, setModoRep] = useState<ModoRep>(lerModoRep)
+  const [som, setSom] = useState(somLigado)
   const modoRepRef = useRef(modoRep)
   const cenas = useRef<CenaRepeticao[]>([])
   const [rep, setRep] = useState<CenaRepeticao | null>(null)
@@ -127,6 +129,7 @@ export function AoVivo({ jogo, guardar, continuar }: { jogo: Jogo; guardar: () =
     const x = escondido.current
     if (!x) return
     escondido.current = null
+    if (!saltando.current) { if (x.golo) somGolo(x.ev.lado === meuLado); else somOportunidade() }
     if (x.golo) {
       meu.partida.golos[x.ev.lado === 'casa' ? 0 : 1]++
       flash.current[meu.partida.id] = tickRef.current
@@ -166,6 +169,13 @@ export function AoVivo({ jogo, guardar, continuar }: { jogo: Jogo; guardar: () =
                 escondido.current = { ev, golo: ev.tipo === 'golo' }
               }
             }
+          }
+          if (!saltando.current && escondido.current?.ev !== ev) {
+            if (ev.tipo === 'golo') somGolo(ev.lado === meuLado)
+            else if (ev.tipo === 'oportunidade') somOportunidade()
+            else if (ev.tipo === 'amarelo' || ev.tipo === 'vermelho') apito([0.22])
+            else if (ev.tipo === 'intervalo') apito([0.3, 0.8])
+            else if (ev.tipo === 'fim') apito([0.3, 0.3, 0.9])
           }
           // Cartões e lesões também se veem no campo (só com as repetições todas ligadas).
           if ((ev.tipo === 'amarelo' || ev.tipo === 'vermelho' || ev.tipo === 'lesao') && !saltando.current && !repPend.current && modoRepRef.current === 'tudo') {
@@ -230,6 +240,14 @@ export function AoVivo({ jogo, guardar, continuar }: { jogo: Jogo; guardar: () =
     setResumo({ minha: meu.partida, outras: estados.slice(1).map((e) => e.partida), antes, depois, jornada, cenas: cenas.current.slice(), outrasCenas: { ...outrasCenas.current }, estado: meu })
     setFase('resumo')
   }
+
+  // Apito inicial e público nas bancadas enquanto o jogo corre.
+  useEffect(() => { apito([0.6]) }, [])
+  useEffect(() => {
+    publicoFundo(som && (fase === 'jogo' || fase === 'repeticao' || fase === 'pausa') && !terminou(meu))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fase, som, terminou(meu)])
+  useEffect(() => () => publicoFundo(false), [])
 
   useEffect(() => {
     if (fase !== 'jogo') return
@@ -298,6 +316,12 @@ export function AoVivo({ jogo, guardar, continuar }: { jogo: Jogo; guardar: () =
           modoRepRef.current = m
           gravarModoRep(m)
         }}>{MODOS_REP[modoRep]}</button>
+        <button className={`botao som ${som ? 'ativo' : ''}`} aria-pressed={som} title="Som do jogo" onClick={() => {
+          const v = !som
+          setSom(v)
+          gravarSom(v)
+          if (v) apito([0.15])
+        }}>{som ? 'Som' : 'Sem som'}</button>
       </div>
       <SaltarJogo saltar={saltar} />
     </>
