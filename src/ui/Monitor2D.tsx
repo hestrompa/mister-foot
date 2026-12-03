@@ -2,7 +2,7 @@
 import { useRef, useState, type ReactNode } from 'react'
 import type { Clube, Mundo } from '../core/types'
 import type { EventoJogo } from '../core/partida'
-import { condicoesDoJogo, lancesDoMinuto, posseDoMinuto, type EstadoJogo } from '../core/motor'
+import { condicoesDoJogo, estilosDoJogo, lancesDoMinuto, posseDoMinuto, type EstadoJogo } from '../core/motor'
 import { criarAmbiente, criarIncidente, criarRepeticao, DURACAO_AMBIENTE, emCampoDe, fimEmCampo, type CenaRepeticao } from '../core/repeticao'
 import { Repeticao2D } from './Repeticao2D'
 import { gravarModoRep, lerModoRep, MODOS_REP, type ModoRep } from './AoVivo'
@@ -98,7 +98,7 @@ export function useMonitor2D({ mundo, meu, casa, fora, semente, voltar }: {
       const ant = ultimaCena.current
       const cena = criarAmbiente({
         emCampo: emCampo(), posse, minuto: meu.minuto, ...lancesDoMinuto(meu),
-        posturas: { casa: meu.escalacoes.casa.postura, fora: meu.escalacoes.fora.postura },
+        posturas: { casa: meu.escalacoes.casa.postura, fora: meu.escalacoes.fora.postura }, ...estilosDoJogo(meu),
         antes: pontape.current || !ant ? undefined : { ...fimEmCampo(ant), posse: ant.ambiente ? ant.atacante : undefined },
         semente: semente(900 + meu.minuto),
       })

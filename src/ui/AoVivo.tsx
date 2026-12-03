@@ -7,11 +7,12 @@ import type { Jogo } from '../core/types'
 import { FORMACOES, type EventoJogo, type Formacao, type Lado, type LinhaTabela, type Partida, type Postura } from '../core/partida'
 import { escalarIA } from '../core/tatica'
 import { efeitoDecisao, registarDecisao } from '../core/decisoes'
-import { avancarComPenalti, batedorPenaltiAuto, escolherBatedorPenalti, avancarMinuto, cartoesDoJogo, condicoesDoJogo, mudarOrdem, ordemDe, definirAutoSub, lancesDoMinuto, mudarFormacao, notasDoJogo, posseDoMinuto, iniciarJogo, mudarPostura, mudarMarcacao, mudarPosicoes, reporPosicoes, substituir, type EstadoJogo } from '../core/motor'
+import { estilosDoJogo, mudarEstilo, avancarComPenalti, batedorPenaltiAuto, escolherBatedorPenalti, avancarMinuto, cartoesDoJogo, condicoesDoJogo, mudarOrdem, ordemDe, definirAutoSub, lancesDoMinuto, mudarFormacao, notasDoJogo, posseDoMinuto, iniciarJogo, mudarPostura, mudarMarcacao, mudarPosicoes, reporPosicoes, substituir, type EstadoJogo } from '../core/motor'
 import { formacaoPredefinida } from '../core/posicoes'
 import { CampoTatico } from './CampoTatico'
 import { Cartao, MelhorEmCampo, Nota, NotasEquipa } from './Nota'
-import { BolasParadasVivo, EscolhaMarcacao, InstrucoesIndividuais } from './PlanoJogo'
+import { BolasParadasVivo, EscolhaEstilo, EscolhaMarcacao, InstrucoesIndividuais } from './PlanoJogo'
+import { NOME_ESTILO } from '../core/plano'
 import { concluirJornada, indisponiveisDe, partidasDaJornada, tabela } from '../core/epoca'
 import { Emblema } from './Emblema'
 import { POSTURAS } from './PreJogo'
@@ -222,7 +223,7 @@ export function AoVivo({ jogo, guardar, continuar }: { jogo: Jogo; guardar: () =
         const cena = criarAmbiente({
           emCampo: emCampoDe(mundo, meu),
           posse, minuto: meu.minuto, ...lancesDoMinuto(meu),
-          posturas: { casa: meu.escalacoes.casa.postura, fora: meu.escalacoes.fora.postura },
+          posturas: { casa: meu.escalacoes.casa.postura, fora: meu.escalacoes.fora.postura }, ...estilosDoJogo(meu),
           antes: pontape.current || !ant ? undefined : { ...fimEmCampo(ant), posse: ant.ambiente ? ant.atacante : undefined },
           semente: sementeJornada(jogo, 900 + meu.minuto, sorte),
         })
@@ -310,6 +311,8 @@ export function AoVivo({ jogo, guardar, continuar }: { jogo: Jogo; guardar: () =
       <div className="mj-estat">
         {mp.jogada && <Estat t="Posse" a={`${mp.estat.posse[0]}%`} b={`${mp.estat.posse[1]}%`} pa={mp.estat.posse[0]} pb={mp.estat.posse[1]} />}
         {/* Os mesmos remates que a linha do efeito das decisões usa (contam também os que não chegam ao relato). */}
+        {mp.estat.passes && <Estat t="Passes" a={`${mp.estat.passes[0]}`} b={`${mp.estat.passes[1]}`} pa={mp.estat.passes[0]} pb={mp.estat.passes[1]} />}
+        {(mp.estat.contras?.[0] || mp.estat.contras?.[1]) ? <Estat t="Contra-ataques" a={`${mp.estat.contras![0]}`} b={`${mp.estat.contras![1]}`} pa={mp.estat.contras![0]} pb={mp.estat.contras![1]} /> : null}
         <Estat t="Remates" a={`${mp.estat.remates[0]} (${mp.estat.rematesBaliza[0]})`} b={`${mp.estat.remates[1]} (${mp.estat.rematesBaliza[1]})`} pa={mp.estat.remates[0]} pb={mp.estat.remates[1]} />
       </div>
     </div>
@@ -471,6 +474,7 @@ export function PainelSubs({ jogo, estado, lado, fase, lesionado, retomar, atual
             onClick={() => { mudarPostura(estado, lado, x.v as Postura); registarDecisao(estado, lado, `postura ${x.t.toLowerCase()}`); atualizar() }}>{x.t}</button>
         ))}
       </div>
+      <EscolhaEstilo valor={esc.plano?.estilo} mudar={(st) => { mudarEstilo(mundo, estado, lado, st); registarDecisao(estado, lado, `estilo ${NOME_ESTILO[st ?? 'misto'].toLowerCase()}`); atualizar() }} />
       <EscolhaMarcacao valor={esc.plano?.marcacao ?? 'zona'} mudar={(m) => { mudarMarcacao(estado, lado, m); registarDecisao(estado, lado, m === 'pressao' ? 'pressão alta' : m === 'homem' ? 'marcação ao homem' : 'marcação à zona'); atualizar() }} />
       <BolasParadasVivo jogo={jogo} esc={esc} mudar={(p, t) => { esc.plano = p; registarDecisao(estado, lado, t); atualizar() }} />
       <InstrucoesIndividuais jogo={jogo} esc={esc} escAdv={estado.escalacoes[lado === 'casa' ? 'fora' : 'casa']}

@@ -1,7 +1,7 @@
 // Contrato comum do M1: tipos de jogo, eventos e época.
 // motor.ts e epoca.ts implementam as funções declaradas nos seus ficheiros;
 // a UI só usa o que está aqui e as funções exportadas por esses dois ficheiros.
-import type { PlanoJogo } from './plano'
+import type { Estilo, PlanoJogo } from './plano'
 
 /** Formação "D-M-A". As do menu estão em FORMACOES; outras nascem a arrastar jogadores (ver posicoes.ts). */
 export type Formacao = `${number}-${number}-${number}`
@@ -48,11 +48,15 @@ export interface Lance {
   esquema?: 'area' | 'curto' | 'entrada' | 'direto' | 'cruzar'
   /** Quem marcava o rematador de perto (marcação individual), se havia. */
   marcadorId?: number
+  /** Lance com a marca do estilo da equipa: jogada de posse, bola longa de cabeça (direto) ou contra-ataque. */
+  estilo?: Estilo
 }
 
 export type TipoEvento =
   | 'golo' | 'oportunidade' | 'amarelo' | 'vermelho' | 'lesao' | 'substituicao'
   | 'intervalo' | 'fim' | 'postura'
+  /** Linha de relato sobre o jogo (estilos, padrões); não mexe em nada. */
+  | 'relato'
 
 export interface EventoJogo {
   minuto: number
@@ -80,6 +84,10 @@ export interface EstatJogo {
   cantos: [number, number]
   amarelos: [number, number]
   vermelhos: [number, number]
+  /** Passes (casa, fora). Jogos antigos não têm. */
+  passes?: [number, number]
+  /** Remates nascidos de contra-ataques. Jogos antigos não têm. */
+  contras?: [number, number]
 }
 
 export interface Partida {

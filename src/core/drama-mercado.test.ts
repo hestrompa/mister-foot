@@ -109,8 +109,9 @@ describe('empréstimos', () => {
 
 describe('rumores', () => {
   it('ao longo de meia época há rumores, alguns confirmados com transferência, e são determinísticos', () => {
-    const a = novoJogo(11, 2)
-    const b = novoJogo(11, 2)
+    // A semente só escolhe um mundo com mercado mexido (com os estilos de jogo, a 11 calhou sem confirmados).
+    const a = novoJogo(5, 2)
+    const b = novoJogo(5, 2)
     jogar(a, 20)
     jogar(b, 20)
     const la = estadoRumores(a).lista

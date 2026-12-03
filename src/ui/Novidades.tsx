@@ -5,6 +5,7 @@ export const NOVIDADES: { data: string; itens: string[] }[] = [
   {
     data: '03/12',
     itens: [
+      'Estilos de jogo: no plano de jogo (e a meio do jogo, no painel Equipa) escolhes posse de bola, jogo direto, contra-ataque ou misto. Vê-se no campo 2D (bloco baixo, pressão alta a subir, bolas longas, passe curto), nas estatísticas (passes e contra-ataques) e no relato. Os clubes da IA também têm estilo, e a antevisão diz-te qual e como o contrariar.',
       'Melhores momentos: no fim de cada jogo (liga, Taça e Europa) há o resumo com os golos, as expulsões e as melhores ocasiões em caricas. "Ver o resumo" passa-os seguidos, ou escolhes um. Mesmo saltando o jogo, os lances ficam para ver.',
       'Câmara lenta: nas repetições há um botão para ver o lance todo em câmara lenta (fica guardado para as seguintes).',
       'Partilhar o jogo também na Taça, na Supertaça e na Europa, com o cartão do resultado, marcadores e estatísticas.',

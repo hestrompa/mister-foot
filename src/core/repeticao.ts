@@ -342,7 +342,18 @@ function guiao(rng: Rng, l: Lance, rem: Lugar, pas: Lugar | undefined, dfs: Luga
       S = ala
         ? { x: 89 + r() * 5, y: 34 + (yc > 34 ? -1 : 1) * (1 + r() * 5) }
         : { x: 83 + r() * 7, y: 34 + sinal() * r() * 7 }
-      if (pas && !ala && rng.chance((contra ? 0.25 : 0.4) * (0.6 + 0.8 * n01(pas.a.pas)))) {
+      if (l.estilo === 'direto' && pas && !contra) {
+        // Jogo direto: bola longa lá de trás, pelo ar, para a cabeça do avançado na área.
+        const L0 = { x: 30 + r() * 10, y: clamp(yc + sinal() * 6, 8, 60) }
+        const L1 = { x: L0.x + 2.5, y: L0.y }
+        S = { x: 88 + r() * 5, y: 34 + sinal() * r() * 5 }
+        bola.push({ t: 0, ...L0, z: 0 }, { t: 0.7, ...L1, z: 0 })
+        fixos.set(pas.id, [{ t: 0, x: L0.x - 0.9, y: L0.y }, { t: 0.7, x: L1.x - 0.9, y: L1.y }, { t: 1.4, x: L1.x + 3, y: L1.y }])
+        tS = 0.7 + dist(L1, S) / 23
+        arco(bola, 0.7, tS, L1, S, null, 5 + dist(L1, S) / 14, 1.7, 9)
+        corridaRematador(sinal() * (3 + r() * 3))
+        cabeca = true
+      } else if (pas && !ala && rng.chance((contra ? 0.25 : l.estilo === 'posse' ? 0.75 : 0.4) * (0.6 + 0.8 * n01(pas.a.pas)))) {
         // Tabelinha: o rematador conduz, solta no colega e recebe de primeira, já dentro da área.
         const lado = A.y > 34 ? -1 : 1
         const A2 = { x: A.x + (contra ? 18 : 9), y: lerp(A.y, 34, 0.3) }
@@ -897,6 +908,9 @@ export interface MinutoAmbiente {
   posse: Lado
   minuto: number
   posturas: Record<Lado, 'defensiva' | 'equilibrada' | 'ofensiva'>
+  /** Estilo de jogo de cada lado (posse, direto, contra) e quem pressiona alto. Sem isto, misto e à zona. */
+  estilos?: Partial<Record<Lado, 'posse' | 'direto' | 'contra'>>
+  pressao?: Partial<Record<Lado, boolean>>
   /** Onde acabou o minuto anterior (ids -> posição, e a bola). Sem isto, começa no pontapé de saída. */
   antes?: { pos: Record<number, [number, number]>; bola: { x: number; y: number }; posse?: Lado; vel?: Record<number, [number, number]> }
   /** Remate sem perigo deste minuto, já decidido pelo motor (só se encena). */
@@ -941,6 +955,7 @@ export function criarAmbiente(m: MinutoAmbiente): CenaRepeticao {
   const alvoBloco = (c: Lugar, b: Pt, comBola: Lado): Pt => {
     const bx = proprioX(c.lado, b.x) // bola medida da baliza de c
     const sobe = m.posturas[c.lado] === 'ofensiva' ? 5 : m.posturas[c.lado] === 'defensiva' ? -6 : 0
+    const est = m.estilos?.[c.lado]
     let xp: number, y: number
     if (modo === 'saida') {
       xp = Math.min(50, c.pos === 'GR' ? 4 : c.bx * 0.8 + 4)
@@ -949,17 +964,23 @@ export function criarAmbiente(m: MinutoAmbiente): CenaRepeticao {
       if (c.pos === 'GR') { xp = 5 + Math.max(0, bx - 50) * 0.3; y = 34 + (b.y - 34) * 0.2 }
       else {
         const teto = c.pos === 'DEF' ? 66 : c.pos === 'MED' ? 84 : 96
-        // Os avançados atacam a profundidade quando a bola chega ao último terço.
-        const rutura = c.pos === 'AV' && bx > 55 ? 6 : 0
-        xp = Math.min(teto, c.bx + (bx - 30) * 0.7 + sobe + rutura)
+        // Os avançados atacam a profundidade quando a bola chega ao último terço. No jogo direto e no
+        // contra-ataque atacam-na logo; em posse a equipa sobe junta e abre o campo.
+        const rutura = c.pos === 'AV' && (bx > 55 || ((est === 'direto' || est === 'contra') && bx > 30)) ? (est === 'contra' ? 12 : est === 'direto' ? 9 : 6) : 0
+        const extra = est === 'direto' && c.pos === 'DEF' ? -4 : est === 'posse' && c.pos !== 'AV' ? 3 : 0
+        xp = Math.min(teto, c.bx + (bx - 30) * 0.7 + sobe + rutura + extra)
         y = c.by + (b.y - 34) * 0.3
+        if (est === 'posse') y = 34 + (y - 34) * 1.18
       }
     } else {
       if (c.pos === 'GR') { xp = 1.5 + Math.max(0, bx - 70) * 0.15; y = 34 + (b.y - 34) * 0.15 }
       else {
         const k = c.pos === 'DEF' ? [8, 0.32] : c.pos === 'MED' ? [16, 0.42] : [30, 0.48]
-        xp = k[0] + bx * k[1] + sobe * 0.6
+        // Sem bola: o contra-ataque recua o bloco todo e fecha o meio; a pressão alta sobe as linhas.
+        const bloco = est === 'contra' ? (c.pos === 'AV' ? -7 : -9) : m.pressao?.[c.lado] ? (c.pos === 'DEF' ? 7 : 10) : 0
+        xp = k[0] + bx * k[1] + sobe * 0.6 + bloco
         y = c.by * 0.7 + b.y * 0.3
+        if (est === 'contra') y = 34 + (y - 34) * 0.8
       }
     }
     return { x: clamp(campoX(c.lado, xp), 1, COMPRIMENTO - 1), y: clamp(y, 1.5, LARGURA - 1.5) }
@@ -1013,8 +1034,25 @@ export function criarAmbiente(m: MinutoAmbiente): CenaRepeticao {
     const adversarios = todos.filter((o) => o.lado !== c.lado)
     const pressao = Math.min(...adversarios.map((o) => dist(P(o), b)))
     const qPas = n01(c.a.pas)
-    // Arrancada com espaço à frente (rápidos e tecnicistas).
-    if (!conduz && pressao > 4 && rel < 85 && rng.chance(0.1 + 0.35 * n01((c.a.vel * 2 + c.a.rem) / 3))) {
+    const est = m.estilos?.[c.lado]
+    const colegas0 = daEquipa(c.lado).filter((o) => o !== c)
+    // Jogo direto: da defesa e do meio, bola longa para o avançado mais adiantado. Contra-ataque: a primeira
+    // bola depois de a ganhar vai logo para as costas da defesa, para o mais rápido.
+    if ((est === 'direto' && rel < 62 && rng.chance(0.55)) || (est === 'contra' && rel < 70 && t < 0.9 && rng.chance(0.7))) {
+      const avs = colegas0.filter((o) => o.pos === 'AV' || (o.pos === 'MED' && d0 * (P(o).x - b.x) > 15))
+      const alvoAv = (est === 'contra' ? avs.sort((a, b) => b.a.vel - a.a.vel) : avs.sort((a, b) => d0 * (P(b).x - P(a).x)))[0]
+      if (alvoAv) {
+        const pa = P(alvoAv)
+        const alvo = { x: clamp(pa.x + d0 * (est === 'contra' ? 9 : 4), 3, COMPRIMENTO - 3), y: clamp(lerp(pa.y, 34, 0.2), 4, LARGURA - 4) }
+        const d = dist(b, alvo)
+        if (d > 18 && t + d / 24 < D - 0.1) {
+          lancar(b, alvo, t, est === 'contra' ? 22 : 24, alvoAv, est === 'contra' ? 1.5 : 5 + d / 12)
+          return
+        }
+      }
+    }
+    // Arrancada com espaço à frente (rápidos e tecnicistas). Em posse, prefere-se o passe.
+    if (!conduz && pressao > 4 && rel < 85 && rng.chance((0.1 + 0.35 * n01((c.a.vel * 2 + c.a.rem) / 3)) * (est === 'posse' ? 0.5 : est === 'contra' ? 1.5 : 1))) {
       const lg = 5 + r() * 5
       conduz = { x: clamp(b.x + d0 * lg, 2, COMPRIMENTO - 2), y: clamp(b.y + (r() - 0.5) * 4, 3, LARGURA - 3) }
       decide = t + lg / (vMax(c) * 0.85)
@@ -1034,8 +1072,10 @@ export function criarAmbiente(m: MinutoAmbiente): CenaRepeticao {
       const d = dist(p, b)
       if (d < 6 || d > 34) return { o, p, d, w: 0 }
       const frente = d0 * (p.x - b.x)
-      let w = Math.max(0.15, 1 + (frente / 12) * (0.5 + qPas))
-      if (d > 22) w *= 0.25 + qPas
+      let w = Math.max(0.15, 1 + (frente / 12) * (0.5 + qPas) * (est === 'posse' ? 0.4 : 1))
+      if (d > 22) w *= (0.25 + qPas) * (est === 'posse' ? 0.3 : 1)
+      // Em posse procura-se o colega perto e livre (passe curto, também para trás).
+      if (est === 'posse' && d < 16) w *= 1.8
       const marcado = Math.min(...adversarios.map((a) => dist(P(a), p)))
       if (marcado < 3.5) w *= 0.7 - 0.4 * qPas
       tot += w
@@ -1046,7 +1086,7 @@ export function criarAmbiente(m: MinutoAmbiente): CenaRepeticao {
     const esc = opcoes.find((x) => (k -= x.w) <= 0) ?? opcoes[opcoes.length - 1]
     // Passe à frente do colega (para onde ele corre).
     const vO = vel[iDe(esc.o)]
-    const vBola = 13 + 9 * qPas + (esc.d > 25 ? 3 : 0)
+    const vBola = 13 + 9 * qPas + (esc.d > 25 ? 3 : 0) - (est === 'posse' ? 2 : 0)
     const tv = esc.d / vBola
     // Sem tempo para o passe chegar neste minuto: segura e protege a bola.
     if (t + tv * 0.5 > D - 0.1) { conduz = { x: b.x + d0 * 1.5, y: b.y }; decide = 99; return }
@@ -1248,7 +1288,9 @@ export function criarAmbiente(m: MinutoAmbiente): CenaRepeticao {
     const defende = outroLado(comBola)
     const linha = Math.min(...todos.filter((c) => c.lado === defende && c.pos !== 'GR').map((c) => proprioX(defende, P(c).x)), 60)
     // Pressão: o mais perto da bola vai a ela, o segundo fecha o caminho para a baliza.
-    const pressores = maisPerto(daEquipa(defende), bRef).slice(0, 2).filter((c) => dist(P(c), bRef) < 18)
+    // Com pressão alta vão três, de mais longe, e o segundo também aperta o portador.
+    const aperta = !!m.pressao?.[defende] && proprioX(defende, bRef.x) > 40
+    const pressores = maisPerto(daEquipa(defende), bRef).slice(0, aperta ? 3 : 2).filter((c) => dist(P(c), bRef) < (aperta ? 26 : 18))
     todos.forEach((c, i) => {
       let a: Pt
       let vmax = vMax(c) * 0.72
@@ -1263,9 +1305,12 @@ export function criarAmbiente(m: MinutoAmbiente): CenaRepeticao {
         const d = dist(bRef, own) || 1
         a = { x: bRef.x + ((own.x - bRef.x) / d) * 1.4, y: bRef.y + ((own.y - bRef.y) / d) * 1.4 }
         vmax = vMax(c) * (0.75 + 0.25 * n01(c.a.def))
-      } else if (pressores[1] === c) {
+      } else if (pressores[1] === c || pressores[2] === c) {
         const own = { x: campoX(c.lado, 0), y: 34 }
-        a = { x: lerp(bRef.x, own.x, 0.25), y: lerp(bRef.y, own.y, 0.25) }
+        a = aperta
+          ? { x: bRef.x + (pressores[1] === c ? 2.2 : 0) * dir(comBola), y: bRef.y + (pressores[1] === c ? 2.5 : -2.5) }
+          : { x: lerp(bRef.x, own.x, 0.25), y: lerp(bRef.y, own.y, 0.25) }
+        if (aperta) vmax = vMax(c) * 0.95
       } else {
         a = alvoBloco(c, bRef, comBola)
         // Atacantes não passam a linha do último defesa (a menos que a bola já lá esteja).

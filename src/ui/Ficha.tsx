@@ -3,6 +3,7 @@ import type { Jogo } from '../core/types'
 import { Nota } from './Nota'
 import { fichasDe, posturaFinal, type EquipaFicha, type EventoFicha, type FichaJogo, type JogadorFicha } from '../core/fichas'
 import { lugares } from '../core/formato'
+import { NOME_ESTILO } from '../core/plano'
 import { Emblema } from './Emblema'
 import './ficha.css'
 
@@ -41,7 +42,7 @@ function Onze({ e, f, lado }: { e: EquipaFicha; f: FichaJogo; lado: 0 | 1 }) {
     <div className="cartao fi-onze">
       <h4 className="fi-onze-tit"><EmblemaFicha e={e} tamanho={24} /> {e.nome}</h4>
       {e.formacao
-        ? <p className="fi-tatica"><b>{e.formacao}</b> · {POSTURA[e.postura ?? 'equilibrada']}{fim && fim !== e.postura ? ` → ${POSTURA[fim]}` : ''}</p>
+        ? <p className="fi-tatica"><b>{e.formacao}</b> · {POSTURA[e.postura ?? 'equilibrada']}{fim && fim !== e.postura ? ` → ${POSTURA[fim]}` : ''}{e.estilo ? ` · ${NOME_ESTILO[e.estilo]}` : ''}</p>
         : <p className="dica">Tática e onze não registados (jogo de uma versão antiga).</p>}
       {e.titulares.length > 0 && (
         <ol className="fi-lista">
@@ -88,6 +89,8 @@ export function Ficha({ f, voltar }: { f: FichaJogo; voltar: () => void }) {
           <h4>Estatísticas</h4>
           <table className="fi-estat"><tbody>
             {linha('Posse', s.posse, '%')}
+            {s.passes && linha('Passes', s.passes)}
+            {s.contras && linha('Contra-ataques', s.contras)}
             {linha('Remates', s.remates)}
             {linha('À baliza', s.rematesBaliza)}
             {linha('Cantos', s.cantos)}

@@ -10,7 +10,7 @@ import { fatorFisico, riscoLesao, sortearLesao } from './lesoes'
 import { fatorFaltaPers, personalidadeDe } from './personalidade'
 import { atributo, fatores, notaNaPosicao, type FatoresMotor } from './atributos'
 import { fatorForaDaPosicao } from './polivalencia'
-import { EFEITO_INSTRUCAO, fatorMarcado, type Instrucao, type Marcacao, type PlanoJogo } from './plano'
+import { EFEITO_INSTRUCAO, fatorMarcado, NOME_ESTILO, TEXTO_ESTILO, type Estilo, type Instrucao, type Marcacao, type PlanoJogo } from './plano'
 import { condicoesDe, efeitosDe, type Condicoes } from './condicoes'
 import { calcularNotas, contarCartao, contarDesarme, contarPerda, contarRemate, novaConta, type ContaJogo, type Contas } from './notas'
 
@@ -61,6 +61,10 @@ interface Extra {
   penaltiMinuto?: Lado
   /** Quem bate o próximo penálti, escolhido no momento (passa à frente do batedor do plano). Gasta-se no penálti. */
   batedorPenalti?: number
+  /** Passes acumulados (casa, fora), com frações: dependem da posse, do estilo e do passe. */
+  passesAcum?: [number, number]
+  /** Bolas longas que acabaram em cabeceamento (jogo direto), por lado. */
+  cabecas?: [number, number]
 }
 
 /** Ordens rápidas a meio do jogo. */
@@ -218,7 +222,10 @@ function emCampo(mundo: Mundo, estado: EstadoJogo, lado: Lado): EmCampo[] {
   const m = estado.minuto
   // Cansaço ligeiro depois dos 60' para quem começou o jogo (o físico cansa menos). Pressão alta cansa mais.
   const efc = efeitosDe(ex(estado).condicoes)
-  const kPressao = (esc.plano?.marcacao === 'pressao' ? 1.7 : 1) * efc.cansaco * (ex(estado).ordem?.[lado] === 'abafar' ? 1.4 : 1)
+  // Correr atrás da bola de quem joga em posse cansa; esperar atrás em bloco baixo poupa as pernas.
+  const estAdv = estado.escalacoes[lado === 'casa' ? 'fora' : 'casa'].plano?.estilo
+  const kEstilo = (estAdv === 'posse' ? 1.15 : 1) * (esc.plano?.estilo === 'contra' ? 0.9 : esc.plano?.estilo === 'posse' ? 0.95 : 1)
+  const kPressao = (esc.plano?.marcacao === 'pressao' ? 1.7 : 1) * efc.cansaco * (ex(estado).ordem?.[lado] === 'abafar' ? 1.4 : 1) * kEstilo
   const cansaco = (f: FatoresMotor) => m > 60 ? 1 - (m - 60) * 0.0025 * kPressao * (2 - f.fis) : 1
   const mi = marcacaoIndividual(estado, lado === 'casa' ? 'fora' : 'casa')
   esc.titulares.forEach((id, i) => {
@@ -313,6 +320,8 @@ function somarSetores(campo: EmCampo[], emCasa: boolean, post: Postura, plano?: 
     const df = defs.length ? defs.reduce((s, c) => s + c.f.def, 0) / defs.length : 1
     fDef = 1.02 * (1 + 0.8 * (df - 1))
   }
+  // Estilo: o contra-ataque defende junto, atrás (a posse de bola de cada estilo conta no minuto a minuto).
+  if (plano?.estilo === 'contra') fDef *= 1.08
   const a0 = a.AV + 0.35 * a.MED + 0.1 * a.DEF
   const d0 = d.DEF + 0.35 * d.MED + 0.1 * d.AV
   const casa = emCasa ? 1.04 : 1
@@ -326,6 +335,12 @@ function somarSetores(campo: EmCampo[], emCasa: boolean, post: Postura, plano?: 
     // As trocas contam em proporção a cada setor (o ataque soma menos do que a defesa).
     defesa: Math.max(1, d0 + defesaExtra * (d0 / Math.max(1, a0))) * casa * fd * fDef,
   }
+}
+
+/** Passe médio (face à força) de quem constrói: defesas e médios. */
+function passeConstrucao(campo: EmCampo[]): number {
+  const l = campo.filter((c) => c.pos === 'DEF' || c.pos === 'MED')
+  return l.length ? l.reduce((s, c) => s + c.f.pas, 0) / l.length : 1
 }
 
 /** Velocidade média (face à força) de um grupo de jogadores em campo. */
@@ -401,7 +416,10 @@ function textoGolo(l: Lance, rem: string, pas?: string): string {
       return `Golo de livre! ${rem} põe a bola no ângulo.`
     case 'penalti': return `Golo! ${rem} não falha o penálti.`
     case 'longe': return `Golaço! ${rem} de fora da área.`
-    default: return pas ? `Golo! ${rem} remata cruzado após passe de ${pas}.` : `Golo! ${rem} remata cruzado.`
+    default:
+      if (l.estilo === 'direto') return pas ? `Golo! Bola longa de ${pas} e ${rem} ganha de cabeça.` : `Golo! Bola despejada para a área e ${rem} cabeceia.`
+      if (l.estilo === 'posse') return pas ? `Golo! Jogada de paciência, ${pas} encontra o espaço e ${rem} finaliza.` : `Golo! Troca de bola paciente e ${rem} finaliza.`
+      return pas ? `Golo! ${rem} remata cruzado após passe de ${pas}.` : `Golo! ${rem} remata cruzado.`
   }
 }
 
@@ -456,10 +474,34 @@ export function avancarMinuto(mundo: Mundo, estado: EstadoJogo): EventoJogo[] {
   let houveRemate = false
 
   // Posse: decide o meio-campo.
-  const mc = Math.pow(set.casa.meio + 1, 1.5)
-  const mf = Math.pow(set.fora.meio + 1, 1.5)
+  // Estilo contra marcação: a bola longa salta por cima da pressão alta; quem joga em posse com
+  // mau passe perde bolas à saída contra quem pressiona (e com bom passe sai dela).
+  const estilo = { casa: estado.escalacoes.casa.plano?.estilo, fora: estado.escalacoes.fora.plano?.estilo }
+  // A posse segura a bola conforme o passe de quem constrói; o direto e o contra-ataque entregam-na.
+  const meioVs = (l: Lado) => {
+    const est = estilo[l]
+    const pas = est === 'posse' ? passeConstrucao(campo[l]) : 1
+    let k = est === 'posse' ? 1.28 * clamp(Math.pow(pas, 2), 0.85, 1.15) : est === 'direto' ? 0.9 : est === 'contra' ? 0.78 : 1
+    if (estado.escalacoes[outro(l)].plano?.marcacao === 'pressao') {
+      if (est === 'direto') k *= 1.05
+      else if (est === 'posse') k *= clamp(1 + 1.5 * (pas - 1), 0.9, 1.04)
+    }
+    return k
+  }
+  const mc = Math.pow(set.casa.meio * meioVs('casa') + 1, 1.5)
+  const mf = Math.pow(set.fora.meio * meioVs('fora') + 1, 1.5)
   const posseCasa = mc / (mc + mf)
   x.posseAcum += posseCasa
+  // Passes: quem tem a bola troca-a mais em posse do que a jogar direto; o passe dos jogadores conta.
+  const pa = (x.passesAcum ??= [0, 0])
+  for (const lado of LADOS) {
+    const quota = lado === 'casa' ? posseCasa : 1 - posseCasa
+    const base = PASSES_MINUTO[estilo[lado] ?? 'misto']
+    const lc = campo[lado].filter((c) => c.pos !== 'GR')
+    const pas = lc.length ? lc.reduce((s, c) => s + c.f.pas, 0) / lc.length : 1
+    pa[idx(lado)] += quota * base * Math.pow(pas, 1.5)
+  }
+  p.estat.passes = [Math.round(pa[0]), Math.round(pa[1])]
 
   // Jogada de ataque deste minuto.
   const atac: Lado = rng.chance(posseCasa) ? 'casa' : 'fora'
@@ -478,17 +520,28 @@ export function avancarMinuto(mundo: Mundo, estado: EstadoJogo): EventoJogo[] {
   const ia = idx(atac)
   // Postura: ao ataque há mais gente na área e mais remates; à defesa, menos. A pressão alta também remata mais.
   const pAtac = estado.escalacoes[atac].postura
-  const fRemate = (pAtac === 'ofensiva' ? 1.06 : pAtac === 'defensiva' ? 0.94 : 1) * (mcA === 'pressao' ? 1.04 : 1)
+  // Estilo: a posse espera pelo espaço (remata menos), o jogo direto remata mais vezes, o contra-ataque escolhe o momento.
+  const estA = estilo[atac], estD = estilo[def]
+  const fRemate = (pAtac === 'ofensiva' ? 1.06 : pAtac === 'defensiva' ? 0.94 : 1) * (mcA === 'pressao' ? 1.04 : 1) * FATOR_REMATE_ESTILO[estA ?? 'misto']
+    // Contra um bloco baixo há menos linhas de remate; quem joga ao contra tem mais espaço quanto mais o outro tem a bola.
+    * (estD === 'contra' ? 0.9 : 1) * (estA === 'contra' ? 1 + 1.2 * ((atac === 'casa' ? 1 - posseCasa : posseCasa) - 0.5) : 1)
     * FATOR_ORDEM_ATACA[x.ordem?.[atac] ?? ''] * FATOR_ORDEM_DEFENDE[x.ordem?.[def] ?? '']
   if (rng.chance(clamp(TAXA_REMATE * fRemate * efc.remate * Math.pow(q, 0.5), 0.05, 0.6))) {
     // Contra-ataques: aparecem mais contra quem sobe as linhas (e pressiona alto) e para quem espera atrás.
     const pa = pAtac, pd = estado.escalacoes[def].postura
     const pContra = 0.13 * fVel * (pd === 'ofensiva' ? 1.7 : pd === 'defensiva' ? 0.5 : 1) * (pa === 'defensiva' ? 1.35 : pa === 'ofensiva' ? 0.8 : 1)
       * (mcD === 'pressao' ? 1.3 : 1) * (x.ordem?.[def] === 'abafar' ? 1.6 : 1)
+      // Quem joga ao contra-ataque vive disto; quem tem a bola em posse deixa espaço nas costas ao perdê-la.
+      * (estA === 'contra' ? 3 : estA === 'direto' ? 1.15 : estA === 'posse' ? 0.6 : 1) * (estD === 'posse' ? 1.2 : 1)
     const r = rng.next()
     // O árbitro decide quantos penáltis marca (e a quem).
     const pPen = 0.03 * efc.penaltis[ia]
-    let origem: Lance['origem'] = r < pPen ? 'penalti' : r < 0.11 ? 'livre' : r < 0.23 ? 'canto' : r < 0.23 + pContra ? 'contra' : r < 0.37 + pContra ? 'longe' : 'jogada'
+    const pC = Math.min(0.55, pContra)
+    let origem: Lance['origem'] = r < pPen ? 'penalti' : r < 0.11 ? 'livre' : r < 0.23 ? 'canto' : r < 0.23 + pC ? 'contra' : r < 0.37 + pC ? 'longe' : 'jogada'
+    // Contra um bloco baixo há pouco espaço na área: mais remates de fora.
+    if (origem === 'jogada' && estD === 'contra' && rng.chance(0.2)) origem = 'longe'
+    // Jogo direto: muitas jogadas acabam numa bola longa ou num cruzamento para a cabeça de alguém.
+    const aerea = origem === 'jogada' && estA === 'direto' && rng.chance(0.4)
     const atacantes = campo[atac].filter((c) => c.pos !== 'GR')
     const defensores = campo[def].filter((c) => c.pos !== 'GR')
     const batedor = plA?.batedor != null ? atacantes.find((c) => c.j.id === plA.batedor) : undefined
@@ -509,6 +562,8 @@ export function avancarMinuto(mundo: Mundo, estado: EstadoJogo): EventoJogo[] {
       remC = escolhido ?? batedor ?? atacantes.slice().sort((a, b) => atributo(b.j, 'rem') - atributo(a.j, 'rem') || b.j.forca - a.j.forca)[0]
     } else if (esquema === 'area' || esquema === 'cruzar') {
       remC = pesado(rng, atacantes.filter((c) => c !== batedor), pesoCabeca)
+    } else if (aerea) {
+      remC = pesado(rng, atacantes.filter((c) => c.pos !== 'DEF'), pesoCabeca)
     } else if (esquema === 'entrada') {
       remC = pesado(rng, atacantes.filter((c) => c.pos !== 'DEF'), (c) => pesoRem(c, true) * c.f.rem ** 1.5)
     } else if (origem === 'livre' && esquema === 'direto' && batedor) {
@@ -521,7 +576,7 @@ export function avancarMinuto(mundo: Mundo, estado: EstadoJogo): EventoJogo[] {
     if (remC) {
       let pasC: EmCampo | undefined
       if (origem === 'penalti' || (origem === 'livre' && esquema !== 'cruzar')) pasC = undefined
-      else if (esquema === 'cruzar' || esquema === 'area' || esquema === 'curto') {
+      else if (esquema === 'cruzar' || esquema === 'area' || esquema === 'curto' || aerea) {
         // Quem cruza (ou combina no canto curto): o batedor, senão o melhor passe.
         pasC = batedor && batedor !== remC ? batedor
           : pesado(rng, atacantes.filter((c) => c !== remC), (c) => PESO_PASSE[c.pos] * c.ef * c.f.pas ** 3)
@@ -545,13 +600,24 @@ export function avancarMinuto(mundo: Mundo, estado: EstadoJogo): EventoJogo[] {
         fOrig = 0.72 * remC.f.rem ** 1.2 * (mcD === 'zona' || !mcD ? 1.1 : 1)
       } else if (esquema === 'direto') {
         fOrig = 0.66 * remC.f.rem ** 1.2
+      } else if (aerea) {
+        // Bola longa/cruzamento: o físico do avançado contra os centrais deles, o passe de quem mete a bola.
+        const fisDef = defensores.filter((c) => c.pos === 'DEF').map((c) => c.f.fis).sort((x, y) => y - x).slice(0, 2)
+        const md = fisDef.length ? fisDef.reduce((s2, v) => s2 + v, 0) / fisDef.length : 1
+        fRem = Math.pow(remC.f.fis / md, 1.5) * (pasC ? pasC.f.pas ** 0.5 : 1)
+        fOrig = 0.95
+      } else if (origem === 'jogada' && estA === 'posse') {
+        // Jogada trabalhada: com bom passe a ocasião aparece mais limpa.
+        fOrig = 1.06 * Math.pow(passeConstrucao(campo[atac]), 1.5)
       } else if (origem === 'longe' && remC.inst === 'rematar') {
         // Quem tem ordem para rematar de longe e sabe rematar escolhe melhor o momento.
         fOrig = 0.5 * remC.f.rem ** 1.5
       }
       // Tempo: bola molhada engana os guarda-redes nos remates de longe; o vento estraga remates e cruzamentos.
       if (origem === 'longe' || esquema === 'direto') fOrig *= efc.longe
-      else if (esquema === 'area' || esquema === 'cruzar') fOrig *= efc.cabeca
+      else if (esquema === 'area' || esquema === 'cruzar' || aerea) fOrig *= efc.cabeca
+      // Bloco baixo: a área está cheia de gente.
+      if (origem === 'jogada' && estD === 'contra') fOrig *= 0.88
       const pGolo = clamp(CONVERSAO * fOrig * Math.pow(q, 0.8) * Math.pow((remC.ef * fRem + 1) / (grEf + 1), 0.6), 0.01, 0.85)
       const rr = rng.next()
       let desfecho: Lance['desfecho']
@@ -570,7 +636,10 @@ export function avancarMinuto(mundo: Mundo, estado: EstadoJogo): EventoJogo[] {
         ...(grC ? { guardaRedesId: grC.j.id } : {}),
         ...(esquema && (origem === 'canto' || origem === 'livre') ? { esquema } : {}),
         ...(remC.marcador ? { marcadorId: remC.marcador.id } : {}),
+        ...(aerea ? { estilo: 'direto' as const } : origem === 'contra' && estA === 'contra' ? { estilo: 'contra' as const } : origem === 'jogada' && estA === 'posse' ? { estilo: 'posse' as const } : {}),
       }
+      if (origem === 'contra') { const ct = (p.estat.contras ??= [0, 0]); ct[ia]++ }
+      if (aerea) { const cb = (x.cabecas ??= [0, 0]); cb[ia]++ }
       p.estat.remates[ia]++
       houveRemate = true
       if (desfecho === 'golo' || desfecho === 'defesa') p.estat.rematesBaliza[ia]++
@@ -684,6 +753,7 @@ export function avancarMinuto(mundo: Mundo, estado: EstadoJogo): EventoJogo[] {
     }
   }
 
+  evs.push(...relatoEstilo(mundo, estado, min))
   if (min === 45) evs.push({ minuto: 45, tipo: 'intervalo', lado: 'casa', texto: `Intervalo: ${sigla('casa')} ${p.golos[0]}-${p.golos[1]} ${sigla('fora')}.` })
   if (min === 90) x.fimMinuto = 90 + rng.int(0, 4) + Math.min(3, Math.floor((x.queimados ?? 0) / 6))
   if (min >= 90 && min >= x.fimMinuto) {
@@ -706,6 +776,61 @@ export function avancarMinuto(mundo: Mundo, estado: EstadoJogo): EventoJogo[] {
 /** Ordem rápida: quem ataca remata mais (abafar) ou menos (queimar); quem defende a queimar tempo também deixa jogar menos. */
 const FATOR_ORDEM_ATACA: Record<string, number> = { '': 1, queimar: 0.7, abafar: 1.18 }
 const FATOR_ORDEM_DEFENDE: Record<string, number> = { '': 1, queimar: 0.85, abafar: 1.05 }
+
+/** Ritmo de remate por estilo (em jogadas de ataque): a posse espera, o direto despacha. */
+const FATOR_REMATE_ESTILO: Record<Estilo | 'misto', number> = { misto: 1, posse: 0.78, direto: 1.12, contra: 0.95 }
+/** Passes por minuto inteiro com bola (antes do passe dos jogadores). */
+const PASSES_MINUTO: Record<Estilo | 'misto', number> = { misto: 10, posse: 14, direto: 6, contra: 8 }
+
+/**
+ * Linhas de relato sobre o estilo de cada equipa: no arranque, e quando os números o mostram
+ * (posse, contra-ataques, bolas longas, pressão). Só lê o que já aconteceu; não decide nada.
+ */
+function relatoEstilo(mundo: Mundo, estado: EstadoJogo, min: number): EventoJogo[] {
+  const MOMENTOS = [3, 27, 52, 71]
+  if (!MOMENTOS.includes(min)) return []
+  const p = estado.partida
+  const x = ex(estado)
+  const nome = (l: Lado) => mundo.clubes[l === 'casa' ? p.casaId : p.foraId]?.nome ?? ''
+  const out: EventoJogo[] = []
+  const pc = Math.round((100 * x.posseAcum) / Math.max(1, min))
+  const posse: Record<Lado, number> = { casa: pc, fora: 100 - pc }
+  for (const l of LADOS) {
+    const esc = estado.escalacoes[l]
+    const est = esc.plano?.estilo
+    const o = outro(l)
+    const i = idx(l), io = idx(o)
+    const pressao = esc.plano?.marcacao === 'pressao'
+    const linha = (texto: string) => out.push({ minuto: min, tipo: 'relato', lado: l, texto })
+    if (min === 3) {
+      if (est) linha(`${nome(l)} ${TEXTO_ESTILO[est]}.`)
+      else if (pressao) linha(`${nome(l)} sobe as linhas e pressiona logo à saída.`)
+      continue
+    }
+    const contras = p.estat.contras?.[i] ?? 0
+    const cab = x.cabecas?.[i] ?? 0
+    const pressAdv = estado.escalacoes[o].plano?.marcacao === 'pressao'
+    if (est === 'posse' && posse[l] >= 57) {
+      const fecha = p.estat.remates[i] <= p.estat.remates[io]
+      linha(fecha ? `${nome(l)} tem ${posse[l]}% de bola, mas ${nome(o)} fecha os caminhos para a baliza.` : `${nome(l)} manda no jogo: ${posse[l]}% de posse e ${p.estat.passes?.[i] ?? 0} passes.`)
+    } else if (est === 'posse' && pressAdv && posse[l] < 50) {
+      linha(`A pressão de ${nome(o)} está a roubar bolas à saída de ${nome(l)}.`)
+    } else if (est === 'contra' && contras >= 2) {
+      linha(`Os contra-ataques de ${nome(l)} fazem estragos: ${contras} já acabaram em remate.`)
+    } else if (est === 'contra' && min >= 52 && contras === 0) {
+      linha(`${nome(l)} espera atrás, mas o contra-ataque ainda não apareceu.`)
+    } else if (est === 'direto' && cab >= 2) {
+      linha(pressAdv ? `As bolas longas de ${nome(l)} saltam por cima da pressão: ${cab} cabeceamentos na área.` : `${nome(l)} procura a cabeça dos avançados: ${cab} bolas longas já deram remate.`)
+    } else if (pressao && min >= 71) {
+      linha(`A pressão alta começa a pesar nas pernas de ${nome(l)}.`)
+    } else if (pressao && posse[l] >= 55) {
+      linha(`A pressão alta de ${nome(l)} não deixa ${nome(o)} respirar: ${posse[l]}% de posse.`)
+    } else if (est && min === 52) {
+      linha(`${nome(l)} continua fiel ao ${NOME_ESTILO[est].toLowerCase()}.`)
+    }
+  }
+  return out
+}
 
 export const TEXTO_ORDEM: Record<Ordem, string> = {
   queimar: 'começa a queimar tempo: demora nas reposições e nas substituições.',
@@ -762,6 +887,11 @@ function explicar(mundo: Mundo, p: Partida): string {
   const d = 1 - v
   const nome = mundo.clubes[v === 0 ? p.casaId : p.foraId]?.nome ?? ''
   if (s.vermelhos[d] > s.vermelhos[v]) return `${nome} aproveitou a expulsão no adversário.`
+  const golosV = p.eventos.filter((e) => e.tipo === 'golo' && e.lado === (v === 0 ? 'casa' : 'fora'))
+  const marca = (est: 'posse' | 'direto' | 'contra') => golosV.filter((e) => e.lance?.estilo === est).length
+  if (marca('contra') >= 2 || (marca('contra') >= 1 && s.posse[v] <= 42)) return `${nome} ganhou em contra-ataque: ${s.posse[v]}% de posse, mas ${marca('contra')} ${marca('contra') === 1 ? 'golo' : 'golos'} em saídas rápidas.`
+  if (marca('direto') >= 2) return `${nome} ganhou no ar: ${marca('direto')} golos de cabeça em bolas longas.`
+  if (marca('posse') >= 1 && s.posse[v] >= 58) return `${nome} cansou o adversário com a bola: ${s.posse[v]}% de posse e ${s.passes?.[v] ?? 0} passes.`
   if (s.posse[v] >= 56) return `${nome} dominou o meio-campo: ${s.posse[v]}% de posse e ${s.remates[v]} remates.`
   if (s.remates[v] < s.remates[d]) return `Eficácia de ${nome}: ${p.golos[v]} golos em ${s.remates[v]} remates.`
   return `${nome} criou mais perigo: ${s.remates[v]} remates contra ${s.remates[d]}.`
@@ -799,6 +929,28 @@ export function mudarPostura(estado: EstadoJogo, lado: Lado, postura: Postura): 
     minuto: estado.minuto, tipo: 'postura', lado,
     texto: `${lado === 'casa' ? 'A equipa da casa' : 'A equipa visitante'} passa a jogar de forma ${NOME_POSTURA[postura]}.`,
   })
+}
+
+/** Estilo e pressão alta de cada lado, para o campo 2D ao vivo. */
+export function estilosDoJogo(estado: EstadoJogo): { estilos: Partial<Record<Lado, Estilo>>; pressao: Partial<Record<Lado, boolean>> } {
+  const e = estado.escalacoes
+  return {
+    estilos: { casa: e.casa.plano?.estilo, fora: e.fora.plano?.estilo },
+    pressao: { casa: e.casa.plano?.marcacao === 'pressao', fora: e.fora.plano?.marcacao === 'pressao' },
+  }
+}
+
+/** Muda o estilo de jogo a meio do jogo (undefined = misto). Fica no relato. */
+export function mudarEstilo(mundo: Mundo, estado: EstadoJogo, lado: Lado, estilo: Estilo | undefined): void {
+  const esc = estado.escalacoes[lado]
+  if (esc.plano?.estilo === estilo || estado.partida.jogada) return
+  const plano = { ...(esc.plano ?? {}) }
+  if (estilo) plano.estilo = estilo
+  else delete plano.estilo
+  esc.plano = plano
+  const p = estado.partida
+  const nome = mundo.clubes[lado === 'casa' ? p.casaId : p.foraId]?.nome ?? ''
+  p.eventos.push({ minuto: estado.minuto, tipo: 'relato', lado, texto: estilo ? `${nome} muda de estilo: agora ${TEXTO_ESTILO[estilo]}.` : `${nome} deixa o estilo fixo e mistura o jogo.` })
 }
 
 const TEXTO_MARCACAO: Record<Marcacao, string> = { zona: 'passa a marcar à zona', homem: 'passa a marcar homem a homem', pressao: 'sobe as linhas e pressiona alto' }

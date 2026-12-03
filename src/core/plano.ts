@@ -11,8 +11,12 @@ export type Marcacao = 'zona' | 'homem' | 'pressao'
 export type EsquemaCanto = 'area' | 'curto' | 'entrada'
 export type EsquemaLivre = 'direto' | 'cruzar'
 export type Instrucao = 'subir' | 'segurar' | 'rematar' | 'marcar'
+/** Estilo de jogo com bola. Sem estilo, a equipa mistura um pouco de tudo. A pressão alta é uma marcação. */
+export type Estilo = 'posse' | 'direto' | 'contra'
 
 export interface PlanoJogo {
+  /** Como a equipa joga com bola (ausente = misto). */
+  estilo?: Estilo
   marcacao?: Marcacao
   canto?: EsquemaCanto
   livre?: EsquemaLivre
@@ -30,6 +34,21 @@ export const DICA_MARCACAO: Record<Marcacao, string> = {
   homem: 'Cada defesa cola a um avançado. Rende com bons defensores; sofre com avançados mais rápidos do que os teus centrais.',
   pressao: 'Recuperar a bola lá à frente: mais bola e mais remates, mas cansa e deixa espaço nas costas. Pede velocidade e físico.',
 }
+export const ESTILOS: Estilo[] = ['posse', 'direto', 'contra']
+export const NOME_ESTILO: Record<Estilo | 'misto', string> = { misto: 'Misto', posse: 'Posse de bola', direto: 'Jogo direto', contra: 'Contra-ataque' }
+export const DICA_ESTILO: Record<Estilo | 'misto', string> = {
+  misto: 'Um pouco de tudo, conforme o lance pede.',
+  posse: 'Bola no chão e paciência: mais posse e melhores ocasiões, menos remates. Pede médios e defesas com bom passe; sofre contra pressão alta se o passe for fraco.',
+  direto: 'Bola longa para a frente: mais remates e cruzamentos, menos posse. Pede avançados fortes de cabeça e rápidos; salta por cima da pressão alta.',
+  contra: 'Bloco baixo e saída rápida: cede a bola, defende junto e mata nas costas. Pede avançados rápidos; rende contra quem sobe e pressiona.',
+}
+/** Uma linha curta para o relato quando o estilo se vê no jogo. */
+export const TEXTO_ESTILO: Record<Estilo, string> = {
+  posse: 'troca a bola com paciência à procura de espaço',
+  direto: 'despeja bolas longas para a frente',
+  contra: 'espera atrás e sai em velocidade',
+}
+
 export const NOME_CANTO: Record<EsquemaCanto, string> = { area: 'Cruzar para a área', curto: 'Canto curto', entrada: 'À entrada da área' }
 export const DICA_CANTO: Record<EsquemaCanto, string> = {
   area: 'Bola ao segundo poste para os mais fortes de cabeça (físico).',
@@ -144,7 +163,10 @@ export function planoIA(mundo: Mundo, esc: Escalacao, escAdv: Escalacao | undefi
   const canto: EsquemaCanto = cab >= pas && cab >= rem ? 'area' : pas >= rem ? 'curto' : 'entrada'
   const bat = melhores([...meds, ...avs, ...defs], 'rem', 1)[0]
   const livre: EsquemaLivre = bat && fatores(bat).rem >= cab ? 'direto' : 'cruzar'
-  const plano: PlanoJogo = { marcacao, canto, livre, ...(bat ? { batedor: bat.id } : {}) }
+  const estilo = estiloIA(defs, meds, avs, esc.postura)
+  // Bloco baixo e pressão alta não combinam: quem espera atrás marca à zona.
+  if (estilo === 'contra' && marcacao === 'pressao') marcacao = 'zona'
+  const plano: PlanoJogo = { ...(estilo ? { estilo } : {}), marcacao, canto, livre, ...(bat ? { batedor: bat.id } : {}) }
   // Quem joga à defesa contra um craque põe o médio mais defensivo a marcá-lo.
   if (escAdv && esc.postura === 'defensiva') {
     const craque = escAdv.titulares.map((id) => mundo.jogadores[id]).find((j) => j?.craque && j.posicao !== 'GR' && j.posicao !== 'DEF')
@@ -155,4 +177,22 @@ export function planoIA(mundo: Mundo, esc: Escalacao, escAdv: Escalacao | undefi
     }
   }
   return plano
+}
+
+/**
+ * Estilo que um treinador da IA escolhe pelo plantel: quem tem avançados rápidos e joga à defesa sai em
+ * contra-ataque; quem constrói com bom passe joga em posse; avançados fortes no ar pedem jogo direto.
+ * Plantéis sem nada de especial jogam misto.
+ */
+export function estiloIA(defs: Jogador[], meds: Jogador[], avs: Jogador[], postura: Escalacao['postura']): Estilo | undefined {
+  const pas = mediaFator([...defs, ...meds], 'pas')
+  const vel = mediaFator(avs, 'vel')
+  const fis = mediaFator(melhores(avs, 'fis', 2), 'fis')
+  const cand: [Estilo, number][] = [
+    ['contra', (vel - 1) - 0.015 + (postura === 'defensiva' ? 0.05 : postura === 'ofensiva' ? -0.05 : 0)],
+    ['posse', (pas - 1) + 0.015 + (postura === 'ofensiva' ? 0.02 : postura === 'defensiva' ? -0.04 : 0)],
+    ['direto', fis - 1],
+  ]
+  cand.sort((a, b) => b[1] - a[1])
+  return cand[0][1] >= 0.03 ? cand[0][0] : undefined
 }
