@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { forcaClube, gerarMundo } from './mundo'
 import { concluirJornada, epocaTerminada, fecharEpoca, novaEpoca } from './epoca'
 import { escalarAuto } from './motor'
-import { aceitarOferta, avancarDirecao, definirObjetivos, estadoCarreira, iniciarEpocaDirecao, ofertasValidas, type JogoComCarreira } from './direcao'
+import { aceitarOferta, avancarDirecao, despedimentosNaEpoca, despedirJa, definirObjetivos, estadoCarreira, iniciarEpocaDirecao, ofertasValidas, type JogoComCarreira } from './direcao'
 import type { Jogo } from './types'
 
 function jogoEm(semente: number, clubeId?: (m: ReturnType<typeof gerarMundo>) => number): JogoComCarreira {
@@ -98,4 +98,34 @@ describe('direção do clube', () => {
     expect(a.confianca).toBeGreaterThanOrEqual(0)
     expect(a.confianca).toBeLessThanOrEqual(100)
   }, 20_000)
+
+  it('despedido 3 vezes na mesma época: reputação afunda, só a última divisão, sem convites de clubes maiores', () => {
+    const jogo = jogoEm(33, (m) => m.divisoes[1].clubes[0])
+    const st = estadoCarreira(jogo)
+    st.reputacao = 60
+    const reps: number[] = []
+    const nOf: number[] = []
+    for (let i = 0; i < 3; i++) {
+      jornada(jogo, i)
+      expect(despedirJa(jogo, 'Declarações contra a direção.')).toBe(true)
+      reps.push(estadoCarreira(jogo).reputacao)
+      const of = ofertasValidas(jogo)
+      nOf.push(of.length)
+      expect(of.length).toBeGreaterThan(0)
+      expect(aceitarOferta(jogo, of[0].clubeId)).toBe(true)
+    }
+    expect(despedimentosNaEpoca(estadoCarreira(jogo), jogo.epoca.ano)).toBe(3)
+    // Cada despedimento custa mais do que o anterior.
+    expect(60 - reps[0]).toBeLessThan(reps[0] - reps[1])
+    expect(reps[0] - reps[1]).toBeLessThan(reps[1] - reps[2])
+    expect(nOf[2]).toBe(1)
+    // O último clube é da última divisão.
+    const div = jogo.mundo.clubes[jogo.clubeId].divisao
+    expect(div).toBeGreaterThanOrEqual(3)
+    // Mesmo com confiança alta, nenhum clube maior o convida esta época.
+    const s2 = estadoCarreira(jogo)
+    s2.confianca = 95
+    for (let i = 3; i < 20 && !epocaTerminada(jogo.epoca); i++) jornada(jogo, i)
+    expect(estadoCarreira(jogo).despedido ? [] : ofertasValidas(jogo)).toHaveLength(0)
+  })
 })

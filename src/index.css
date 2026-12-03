@@ -483,3 +483,8 @@ html { background: var(--fundo); }
 .linguas { display: flex; gap: 6px; justify-content: center; margin-top: 10px; }
 .linguas .botao { padding: 4px 12px; font-size: 13px; min-height: 32px; }
 .linguas .botao.ativo { border-color: var(--verde); color: var(--verde); }
+
+/* Efeito da última decisão do mister ao vivo */
+.efeito-decisao { margin: 6px 0; padding: 6px 10px; border-radius: 8px; font-size: 0.9em; border-left: 4px solid var(--linha, #888); background: rgba(127,127,127,0.08); }
+.efeito-decisao.melhor { border-left-color: #2e9e5b; }
+.efeito-decisao.pior { border-left-color: #d24b3e; }

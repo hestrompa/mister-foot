@@ -4,6 +4,7 @@ import { apito, gravarSom, publicoFundo, somGolo, somLigado, somOportunidade } f
 import type { Jogo } from '../core/types'
 import { FORMACOES, type EventoJogo, type Formacao, type Lado, type LinhaTabela, type Partida, type Postura } from '../core/partida'
 import { escalarIA } from '../core/tatica'
+import { efeitoDecisao, registarDecisao } from '../core/decisoes'
 import { avancarMinuto, cartoesDoJogo, condicoesDoJogo, mudarOrdem, ordemDe, definirAutoSub, lancesDoMinuto, mudarFormacao, notasDoJogo, posseDoMinuto, iniciarJogo, mudarPostura, mudarMarcacao, mudarPosicoes, reporPosicoes, substituir, type EstadoJogo } from '../core/motor'
 import { formacaoPredefinida } from '../core/posicoes'
 import { CampoTatico } from './CampoTatico'
@@ -331,10 +332,11 @@ export function AoVivo({ jogo, guardar, continuar }: { jogo: Jogo; guardar: () =
             ['abafar', 'Tudo ao ataque', 'Mais remates teus, mas mais contra-ataques deles e mais cansaço.']] as const).map(([o, t, d]) => {
             const ativo = ordemDe(meu, meuLado) === o
             return <button key={o} title={d} className={`botao ${ativo ? 'ativo' : ''}`} disabled={fase !== 'jogo' && fase !== 'pausa'}
-              onClick={() => { mudarOrdem(mundo, meu, meuLado, ativo ? null : o); setTick((t) => t + 1) }}>{t}</button>
+              onClick={() => { mudarOrdem(mundo, meu, meuLado, ativo ? null : o); registarDecisao(meu, meuLado, ativo ? `fim de ${t}` : t); setTick((t) => t + 1) }}>{t}</button>
           })}
         </div>
       )}
+      {!terminou(meu) && <EfeitoDecisaoLinha estado={meu} lado={meuLado} />}
       <SaltarJogo saltar={saltar} />
     </>
   )
@@ -436,6 +438,7 @@ export function PainelSubs({ jogo, estado, lado, fase, lesionado, retomar, atual
   const entrar = (id: number) => {
     if (sai == null) return
     const ok = substituir(mundo, estado, lado, sai, id)
+    if (ok) registarDecisao(estado, lado, `entrada de ${mundo.jogadores[id].curto}`)
     setMsg(ok ? `Sai ${mundo.jogadores[sai].curto}, entra ${mundo.jogadores[id].curto}.` : 'Substituição não permitida.')
     setSai(null)
     atualizar()
@@ -447,17 +450,18 @@ export function PainelSubs({ jogo, estado, lado, fase, lesionado, retomar, atual
         <h3>{fase === 'intervalo' ? 'Intervalo' : fase === 'lesao' ? 'Lesão!' : fase === 'jogo' ? 'Equipa (o jogo continua)' : 'Pausa'}</h3>
         <span className="dica">{restam} substituições restantes</span>
       </div>
+      <EfeitoDecisaoLinha estado={estado} lado={lado} />
       {fase === 'lesao' && lesionado != null && <p className="aviso-txt">{mundo.jogadores[lesionado].curto} lesionou-se. Escolhe quem entra.</p>}
       <div className="grupo-botoes">
         {POSTURAS.map((x) => (
           <button key={x.v} className={`botao ${esc.postura === x.v ? 'ativo' : ''}`}
-            onClick={() => { mudarPostura(estado, lado, x.v as Postura); atualizar() }}>{x.t}</button>
+            onClick={() => { mudarPostura(estado, lado, x.v as Postura); registarDecisao(estado, lado, `postura ${x.t.toLowerCase()}`); atualizar() }}>{x.t}</button>
         ))}
       </div>
-      <EscolhaMarcacao valor={esc.plano?.marcacao ?? 'zona'} mudar={(m) => { mudarMarcacao(estado, lado, m); atualizar() }} />
+      <EscolhaMarcacao valor={esc.plano?.marcacao ?? 'zona'} mudar={(m) => { mudarMarcacao(estado, lado, m); registarDecisao(estado, lado, m === 'pressao' ? 'pressão alta' : m === 'homem' ? 'marcação ao homem' : 'marcação à zona'); atualizar() }} />
       <label className="ps-formacao">
         <span className="dica">Formação</span>
-        <select value={esc.formacao} onChange={(e) => { mudarFormacao(mundo, estado, lado, e.target.value as Formacao); setSai(null); atualizar() }}>
+        <select value={esc.formacao} onChange={(e) => { mudarFormacao(mundo, estado, lado, e.target.value as Formacao); registarDecisao(estado, lado, `o ${e.target.value}`); setSai(null); atualizar() }}>
           {!formacaoPredefinida(esc.formacao) && <option value={esc.formacao}>{esc.formacao} (à medida)</option>}
           {(Object.keys(FORMACOES) as Formacao[]).map((f) => <option key={f} value={f}>{f}</option>)}
         </select>
@@ -604,4 +608,11 @@ function ResumoJornada({ jogo, r, continuar }: { jogo: Jogo; r: Resumo; continua
       </div>
     </div>
   )
+}
+
+/** Uma linha com o efeito da última decisão do mister (remates, posse e golos desde então). */
+function EfeitoDecisaoLinha({ estado, lado }: { estado: EstadoJogo; lado: Lado }) {
+  const ef = efeitoDecisao(estado, lado)
+  if (!ef) return null
+  return <p className={`efeito-decisao ${ef.veredito}`} data-testid="efeito-decisao">{ef.frase}</p>
 }
