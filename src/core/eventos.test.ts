@@ -44,7 +44,7 @@ describe('eventos da época', () => {
       const vistos = epoca(jogo, () => 0)
       const tipos = vistos.map((e) => e.tipo)
       expect(new Set(tipos).size).toBe(tipos.length)
-      expect(vistos.length).toBeLessThanOrEqual(5)
+      expect(vistos.length).toBeLessThanOrEqual(6)
       expect(momentos(jogo).length).toBe(vistos.length)
       total += vistos.length
     }
@@ -95,5 +95,26 @@ describe('eventos da época', () => {
     resolverEvento(jogo, 0)
     expect(jogo.epoca.indisponiveis[jid]).toEqual({ jogos: 1, motivo: 'castigo' })
     expect(ofertasValidas(jogo as JogoComCarreira).some((o) => o.clubeId === outro)).toBe(true)
+  })
+
+  it('lesão grave, renovação e jogador no banco aplicam os efeitos ao jogador', () => {
+    const jogo = jogoEm(31)
+    jogo.epoca.jornada = 10
+    const st = estadoEventos(jogo)
+    const meu = jogo.mundo.clubes[jogo.clubeId]
+    const [a, b] = meu.plantel.map((id) => jogo.mundo.jogadores[id]).sort((x, y) => y.forca - x.forca)
+    jogo.epoca.indisponiveis[a.id] = { jogos: 10, motivo: 'lesao', tipo: 'joelho' }
+    st.pendente = { id: 1, ano: jogo.epoca.ano, jornada: 10, tipo: 'lesaoGrave', titulo: 'x', texto: 'x', jogadorId: a.id, padrao: 1,
+      opcoes: [{ texto: 'Acelerar', tratamento: 5, fragil: 4, manchete: 'm' }] }
+    expect(resolverEvento(jogo, 0)).toBe(true)
+    expect(jogo.epoca.indisponiveis[a.id].jogos).toBe(5)
+    expect((a as { fragil?: number }).fragil).toBe(4)
+    const sal = b.salario
+    b.contrato = 1
+    st.pendente = { id: 2, ano: jogo.epoca.ano, jornada: 10, tipo: 'renovacao', titulo: 'x', texto: 'x', jogadorId: b.id, padrao: 1,
+      opcoes: [{ texto: 'Renovar', renova: { anos: 3, aumento: 0.3 }, manchete: 'm' }] }
+    resolverEvento(jogo, 0)
+    expect(b.contrato).toBe(3)
+    expect(b.salario).toBe(Math.round(sal * 1.3))
   })
 })

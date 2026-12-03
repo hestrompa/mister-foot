@@ -11,8 +11,12 @@ import { noticiaExtra } from './imprensa'
 import { nivelDe } from './ligas'
 import { contratarStaff, nivelDe as nivelStaff, salarioStaff } from './staff'
 import { idolosDoClube, registarRegresso, regressos } from './panteao'
+import { estadoBalneario, moralDe } from './balneario'
+import { prometer } from './balneario-acoes'
+import { definirFragil, tipoLesao } from './lesoes'
 
 export type TipoEvento = 'noitada' | 'crise' | 'capitao' | 'sondagem' | 'apostas' | 'claque' | 'arbitragem' | 'jovem' | 'aniversario' | 'lenda'
+  | 'lesaoGrave' | 'renovacao' | 'banco' | 'lideres' | 'boato'
 
 export interface OpcaoEvento {
   texto: string
@@ -30,6 +34,12 @@ export interface OpcaoEvento {
   oferta?: boolean
   /** Contrata a lenda do evento como adjunto deste nível. */
   adjunto?: number
+  /** Jogos em que o jogador fica frágil (regresso apressado de lesão). */
+  fragil?: number
+  /** Renova o contrato do jogador do evento (anos e aumento do salário, 0.25 = +25%). */
+  renova?: { anos: number; aumento: number }
+  /** Promete tempo de jogo ao jogador do evento (como no balneário). */
+  promessa?: boolean
   /** Manchete que sai depois da escolha. */
   manchete: string
 }
@@ -68,7 +78,7 @@ export type JogoComEventos = Jogo & { eventos?: EstadoEventos }
 
 /** Jornadas para responder antes de a escolha "padrão" contar. */
 export const PRAZO = 2
-const MAX_POR_EPOCA = 5
+const MAX_POR_EPOCA = 6
 const INTERVALO_MIN = 3
 const CHANCE = 0.3
 
@@ -278,10 +288,108 @@ const GERADORES: Record<TipoEvento, Gerador> = {
       ],
     }
   },
+  lesaoGrave(jogo) {
+    const ind = jogo.epoca.indisponiveis
+    const cands = plantel(jogo).filter((j) => ind[j.id]?.motivo === 'lesao' && ind[j.id].jogos >= 5).sort((a, b) => b.forca - a.forca)
+    const j = cands[0]
+    if (!j) return
+    const falta = ind[j.id].jogos
+    const nome = tipoLesao(ind[j.id].tipo)?.nome.toLowerCase() ?? 'lesão grave'
+    const clinica = arred(Math.max(j.salario * 3, salariosPorJornada(jogo) * 0.6), 1000)
+    const poupa = Math.max(1, Math.round(falta * 0.35))
+    const acelera = Math.max(2, Math.round(falta * 0.5))
+    return {
+      titulo: `${j.curto}: ${nome}`,
+      texto: `${j.nome} tem ${falta} jogos de paragem pela frente. O médico apresenta três caminhos: uma clínica de referência no estrangeiro, a recuperação normal no clube, ou acelerar o regresso com o risco de recaída.`,
+      jogadorId: j.id,
+      padrao: 1,
+      opcoes: [
+        { texto: `Clínica no estrangeiro (${Math.round(clinica / 1000)} mil €, menos ${poupa} jogos de paragem)`, dinheiro: -clinica, tratamento: poupa, moralJogador: 8, moral: 1, manchete: `${j.curto} vai tratar-se ao estrangeiro, pago pelo clube` },
+        { texto: 'Recuperação normal, sem pressas', moralJogador: 2, manchete: `${j.curto} recupera com calma: "o importante é voltar a 100%"` },
+        { texto: `Acelerar: volta ${acelera} jogos mais cedo, mas frágil`, tratamento: acelera, fragil: 4, moralJogador: 4, confianca: 1, adeptos: 2, manchete: `${j.curto} quer queimar etapas na recuperação` },
+      ],
+    }
+  },
+  renovacao(jogo) {
+    const ordem = plantel(jogo).sort((a, b) => b.forca - a.forca)
+    const j = ordem.slice(0, 6).find((x) => x.contrato <= 1 && x.idade <= 31 && !(x as { cedido?: unknown }).cedido)
+    if (!j) return
+    const novo = arred(j.salario * 1.3, 100)
+    const comissao = arred(j.salario * 2, 100)
+    return {
+      titulo: `${j.curto} quer saber do futuro`,
+      texto: `${j.nome} acaba contrato no fim da época e o empresário dele já falou com outros clubes. Pede uma resposta: renovar agora, com aumento, ou fica a ouvir propostas.`,
+      jogadorId: j.id,
+      padrao: 1,
+      opcoes: [
+        { texto: `Renovar já por 3 anos (${Math.round(novo / 100) / 10} mil €/mês, mais ${Math.round(comissao / 1000)} mil € ao empresário)`, renova: { anos: 3, aumento: 0.3 }, dinheiro: -comissao, moralJogador: 12, moral: 2, adeptos: 3, manchete: `${j.curto} renova com o clube até ${jogo.epoca.ano + 3}` },
+        { texto: 'Pedir calma: falamos no fim da época', moralJogador: -6, manchete: `Renovação de ${j.curto} em banho-maria` },
+        { texto: 'Dizer que o clube não pode pagar mais', moralJogador: -15, moral: -1, adeptos: -3, confianca: 2, manchete: `${j.curto} a caminho da porta de saída?` },
+      ],
+    }
+  },
+  banco(jogo) {
+    if (jogo.epoca.jornada < 8) return
+    const st = estadoBalneario(jogo)
+    if (st.ano !== jogo.epoca.ano) return
+    const ind = jogo.epoca.indisponiveis
+    const ordem = plantel(jogo).sort((a, b) => b.forca - a.forca)
+    const j = ordem.slice(0, 16).find((x) => x.idade >= 21 && !(ind[x.id]?.jogos > 0) && (st.titular[x.id] ?? 0) <= jogo.epoca.jornada * 0.25 && moralDe(x) < 62 && !st.promessas.some((p) => p.jogadorId === x.id))
+    if (!j) return
+    return {
+      titulo: `${j.curto} desabafa nos jornais`,
+      texto: `"Não percebo porque não jogo. Trabalho como os outros." ${j.nome} foi titular só ${st.titular[j.id] ?? 0} vezes esta época e disse-o a um jornal. O balneário olha para ti.`,
+      jogadorId: j.id,
+      padrao: 1,
+      opcoes: [
+        { texto: 'Prometer-lhe a titularidade nos próximos jogos', promessa: true, moralJogador: 0, manchete: `Mister promete minutos a ${j.curto}` },
+        { texto: '"Tem de lutar pelo lugar como todos"', moralJogador: -8, moral: 1, manchete: `Mister responde a ${j.curto}: "o lugar ganha-se no treino"` },
+        { texto: 'Afastá-lo um jogo por falar para fora', castigo: 1, moralJogador: -15, moral: -1, confianca: 2, manchete: `${j.curto} castigado depois do desabafo` },
+      ],
+    }
+  },
+  lideres(jogo) {
+    const u = ultimoJogo(jogo)
+    if (!u || u.gm >= u.gs) return
+    const cap = capitaoDe(jogo.mundo, jogo.clubeId)
+    const veteranos = plantel(jogo).filter((j) => j.idade >= 29 && j.id !== cap).sort((a, b) => b.forca - a.forca)
+    const c = cap !== undefined ? jogo.mundo.jogadores[cap] : veteranos[0]
+    if (!c) return
+    const outro = veteranos.find((v) => v.id !== c.id)
+    const quem = outro ? `${c.curto} e ${outro.curto}` : c.curto
+    return {
+      titulo: 'Reunião de balneário',
+      texto: `Depois da derrota (${u.gm}-${u.gs}), os líderes do balneário (${quem}) pedem para fazer uma reunião só entre jogadores. Dizem que é para "lavar a roupa suja" e voltar mais fortes.`,
+      jogadorId: c.id,
+      padrao: 0,
+      opcoes: [
+        { texto: 'Confiar neles: a reunião é dos jogadores', moral: 3, moralJogador: 6, confianca: -1, manchete: 'Jogadores fecham-se no balneário para uma reunião sem o mister' },
+        { texto: 'Sim, mas com o mister presente', moral: 1, confianca: 1, manchete: 'Mister junta o grupo depois da derrota' },
+        { texto: 'Não: quem manda no balneário é o treinador', moral: -3, moralJogador: -10, confianca: 3, manchete: 'Mister trava reunião dos capitães' },
+      ],
+    }
+  },
+  boato(jogo) {
+    const pl = plantel(jogo)
+    if (pl.length < 11) return
+    const media = pl.reduce((s, j) => s + moralDe(j), 0) / pl.length
+    if (media >= 52) return
+    const custo = arred(salariosPorJornada(jogo) * 0.25, 500)
+    return {
+      titulo: 'Balneário dividido?',
+      texto: 'Um jornal escreve que o balneário está partido em dois grupos e que há jogadores que já não falam com o mister. A notícia corre as rádios.',
+      padrao: 0,
+      opcoes: [
+        { texto: 'Desmentir em conferência: "somos uma família"', adeptos: 2, confianca: -1, manchete: 'Mister desmente guerra no balneário' },
+        { texto: `Jantar de grupo para unir a equipa (${Math.round(custo / 1000)} mil €)`, dinheiro: -custo, moral: 4, manchete: 'Jantar de equipa depois das notícias de divisão' },
+        { texto: 'Caçar a fonte da fuga de informação', moral: -3, confianca: 3, manchete: 'Mister à procura da toupeira no balneário' },
+      ],
+    }
+  },
 }
 
 /** Ordem de prioridade: os eventos ligados a uma situação passam à frente dos de sorte. */
-const PRIORIDADE: TipoEvento[] = ['capitao', 'crise', 'claque', 'arbitragem']
+const PRIORIDADE: TipoEvento[] = ['capitao', 'lesaoGrave', 'crise', 'renovacao', 'banco', 'claque', 'lideres', 'arbitragem', 'boato']
 const SORTE: TipoEvento[] = ['noitada', 'sondagem', 'apostas', 'jovem', 'aniversario', 'arbitragem', 'lenda', 'lenda']
 
 /** Evento pendente (a responder no separador Jogo). */
@@ -355,6 +463,15 @@ export function resolverEvento(jogo: Jogo, i: number, automatico = false): boole
     const r = contratarStaff(jogo.mundo, meu.id, { id: 900_000 + ev.id, nome: ev.lenda.nome, funcao: 'adjunto', nivel: o.adjunto, salario: salarioStaff(o.adjunto, nivelDe(meu), 'adjunto') })
     if (r.ok) registarRegresso(jogo.mundo, { ano: jogo.epoca.ano, clubeId: meu.id, chave: ev.lenda.chave, nome: ev.lenda.nome, funcao: 'adjunto' })
     else noticiaExtra(jogo, 'meu', `${ev.lenda.nome} fica à espera`, r.texto)
+  }
+  const jx = ev.jogadorId !== undefined ? jogo.mundo.jogadores[ev.jogadorId] : undefined
+  if (jx && jx.clubeId === jogo.clubeId) {
+    if (o.fragil) definirFragil(jx, o.fragil)
+    if (o.renova) {
+      jx.contrato = Math.max(jx.contrato, o.renova.anos)
+      jx.salario = Math.round(jx.salario * (1 + o.renova.aumento))
+    }
+    if (o.promessa) prometer(jogo, jx.id)
   }
   ev.resposta = i
   if (automatico) ev.automatico = true
