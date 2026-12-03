@@ -5,6 +5,7 @@ export const NOVIDADES: { data: string; itens: string[] }[] = [
   {
     data: '03/12',
     itens: [
+      'Jogo ao vivo: cada decisão do mister (substituição, postura, pressão alta, marcação, mudar de sistema, queimar tempo ou tudo ao ataque) fica registada, e uma linha mostra o efeito desde então: remates, posse e golos, e se a equipa está a responder melhor ou pior do que antes. Também aparece no painel da equipa ao intervalo.',
       'Cartas de prémio: subir de nível e as séries de 8 ou mais vitórias (ou 15 sem perder) dão cartas de treino (+1 de força a um jogador à escolha, uma vez por época cada), e a meta do mês dá cartas de folga (a moral do plantel sobe). Usam-se no painel de metas do separador Jogo.',
       'Metas e prémios: o mister tem nível e experiência (XP) com barra de progresso e títulos, de Estagiário a Imortal; cada nível dá reputação. Antes de cada jogo há uma meta da jornada (ganhar, não perder, não sofrer, marcar 2...) e uma meta do mês, com prémio em dinheiro. Séries de vitórias, jogos sem perder e jogos sem sofrer pagam prémios nos marcos, e cada conquista nova também. Depois de cada jornada aparece o que ganhaste, e no fim da época o balanço.',
       'Gala da 1.ª volta: a meio do campeonato há prémios na tua divisão (melhor jogador, melhor marcador, revelação até aos 21 anos e campeão de inverno). Os teus premiados ganham moral e valor de mercado e o clube recebe dinheiro; ser campeão de inverno dá reputação ao mister.',
