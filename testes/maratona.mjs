@@ -20,6 +20,8 @@ const JOGOS = Number(process.env.JOGOS || Infinity)
 mkdirSync(OUT, { recursive: true })
 
 const erros = []
+const textoMau = new Set()
+let largos = 0
 const registo = []
 const log = (s) => { registo.push(s); console.log(s) }
 const SEPARADORES = ['Plantel', 'Balneário', 'Staff', 'Mercado', 'Taça', 'Europa', 'Classificação', 'Calendário', 'Clube', 'Carreira', 'Divisões', 'Imprensa', 'História']
@@ -124,7 +126,14 @@ try {
     } catch (e) {
       parado++
     }
-    const agora = (await page.locator('body').innerText().catch(() => '')).slice(0, 4000)
+    const corpo = await page.locator('body').innerText().catch(() => '')
+    // Texto impossível no ecrã (contas partidas): NaN, undefined, Infinity, [object Object].
+    const mau = corpo.match(/.{0,40}\b(NaN|undefined|Infinity|null €|\[object \w+\]).{0,40}/)
+    if (mau && !textoMau.has(mau[1])) { textoMau.add(mau[1]); erros.push(`texto no ecrã: ${mau[0].replace(/\s+/g, ' ')}`); await foto(`texto-${textoMau.size}.png`) }
+    // Página mais larga do que o ecrã (no telemóvel o browser encolhe tudo e os toques falham).
+    const largura = await page.evaluate(() => Math.max(innerWidth, document.documentElement.scrollWidth)).catch(() => 0)
+    if (largura > (MOVEL ? 390 : 1280) + 1 && largos < 3) { largos++; erros.push(`página com ${largura} px de largura: ${corpo.slice(0, 60).replace(/\s+/g, ' ')}`); await foto(`largo-${largos}.png`) }
+    const agora = corpo.slice(0, 4000)
     if (agora !== ultimo) { ultimo = agora; if (parado > 0) parado = Math.min(parado, 1) }
     if (parado >= 40) {
       falhou = 'ecrã preso'
