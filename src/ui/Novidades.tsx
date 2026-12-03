@@ -12,6 +12,7 @@ export const NOVIDADES: { data: string; itens: string[] }[] = [
       'Conferências com risco: quando a confiança da direção está baixa, os jornalistas perguntam se o lugar está em risco. Atacar a direção em público pode dar despedimento no próprio dia. As declarações polémicas contam: à 3.ª da época a direção reage, à 5.ª abre um processo disciplinar.',
       'Na crise podes culpar a direção pelos reforços que não vieram, mas é arriscado. As respostas polémicas (árbitros, provocações, críticas aos jogadores em público) aparecem marcadas.',
       'Treinador do mês passa a dar também moral ao plantel e um prémio em dinheiro ao clube.',
+      'Gala do fim da época: melhor jogador, melhor marcador e revelação da época na tua divisão, e treinador da época (o campeão, com reputação e prémio). Os premiados do teu clube ganham moral, valor de mercado e dinheiro para o clube.',
     ],
   },
   {

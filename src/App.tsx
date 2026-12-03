@@ -54,7 +54,7 @@ import { Balneario, conflitosPendentes } from './ui/Balneario'
 import { registarFichas } from './core/fichas'
 import { avancarImprensa, noticiaExtra, noticiasPorLer } from './core/imprensa'
 import { AvisoRival, ConferenciaCartao, GalaCartao, Noticias, PainelAdeptos } from './ui/Imprensa'
-import { avancarGala, noticiasGala } from './core/gala'
+import { avancarGala, avancarGalaFinal, noticiasGala } from './core/gala'
 import { Historia } from './ui/Historia'
 import { EventoCartao } from './ui/Eventos'
 import { avancarEventos } from './core/eventos'
@@ -360,6 +360,8 @@ function Principal({ jogo, sair, atualizar }: { jogo: Jogo; sair: () => void; at
     {
       const g = avancarGala(jogo)
       if (g) for (const n of noticiasGala(jogo, g)) noticiaExtra(jogo, n.meu ? 'meu' : 'liga', n.titulo, n.texto)
+      const gf = avancarGalaFinal(jogo)
+      if (gf) for (const n of noticiasGala(jogo, gf)) noticiaExtra(jogo, n.meu ? 'meu' : 'epoca', n.titulo, n.texto)
     }
     avancarEventos(jogo)
     avancarPanteao(jogo)

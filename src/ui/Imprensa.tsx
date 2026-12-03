@@ -10,7 +10,7 @@ import { estadoRivais } from '../core/rivalidade-viva'
 import { ExtremosRival, Temperatura, UltimosEncontros } from './Rivais'
 import { minhaPartida } from './comum'
 import { Emblema } from './Emblema'
-import { galaDaEpoca, NOME_PREMIO_GALA } from '../core/gala'
+import { galaDaEpoca, nomePremio } from '../core/gala'
 import './imprensa.css'
 
 const ETIQUETA: Record<TipoNoticia, string> = {
@@ -163,6 +163,7 @@ export function Noticias({ jogo, atualizar }: { jogo: Jogo; atualizar: (j: Jogo)
   return (
     <div className="imprensa">
       <PainelAdeptos jogo={jogo} />
+      <GalaCartao jogo={jogo} sempre momento="final" />
       <GalaCartao jogo={jogo} sempre />
       <ConferenciaCartao jogo={jogo} atualizar={atualizar} momento="depois" />
       <ConferenciaCartao jogo={jogo} atualizar={atualizar} />
@@ -172,29 +173,29 @@ export function Noticias({ jogo, atualizar }: { jogo: Jogo; atualizar: (j: Jogo)
 }
 
 /** Gala da 1.ª volta desta época: prémios da divisão e bónus da direção. No separador Jogo só aparece nas 3 jornadas seguintes. */
-export function GalaCartao({ jogo, sempre = false }: { jogo: Jogo; sempre?: boolean }) {
-  const g = galaDaEpoca(jogo)
+export function GalaCartao({ jogo, sempre = false, momento = 'volta' }: { jogo: Jogo; sempre?: boolean; momento?: 'volta' | 'final' }) {
+  const g = galaDaEpoca(jogo, momento)
   if (!g || (!sempre && jogo.epoca.jornada - 1 > g.jornada + 2)) return null
   const { mundo } = jogo
   const eur = (v: number) => `${Math.round(v / 1000)} mil €`
   const meta = { superada: 'Objetivo superado', cumprida: 'Objetivo cumprido', perto: 'Perto do objetivo', longe: 'Longe do objetivo' }[g.meta]
   return (
-    <section className="cartao im-gala" data-testid="gala" aria-label="Gala da 1.ª volta">
-      <div className="im-conf-topo"><span className="im-etq imprensa">Gala da 1.ª volta</span></div>
+    <section className="cartao im-gala" data-testid="gala" aria-label={momento === 'final' ? 'Gala do fim da época' : 'Gala da 1.ª volta'}>
+      <div className="im-conf-topo"><span className="im-etq imprensa">{momento === 'final' ? 'Gala do fim da época' : 'Gala da 1.ª volta'}</span></div>
       <ul className="im-gala-lista">
         {g.premios.map((p) => {
           const c = mundo.clubes[p.clubeId]
           const j = p.jogadorId !== undefined ? mundo.jogadores[p.jogadorId] : undefined
-          const det = p.tipo === 'marcador' ? `${p.valor} golos` : p.tipo === 'inverno' ? `${p.valor} pts` : `nota ${p.valor.toFixed(1)}`
+          const det = p.tipo === 'marcador' ? `${p.valor} golos` : p.tipo === 'inverno' || p.tipo === 'treinador' ? `${p.valor} pts` : `nota ${p.valor.toFixed(1)}`
           return (
             <li key={p.tipo} className={p.clubeId === jogo.clubeId ? 'meu' : ''}>
-              <span className="im-gala-premio">{NOME_PREMIO_GALA[p.tipo]}</span>
+              <span className="im-gala-premio">{nomePremio(g, p.tipo)}</span>
               <span>{j ? `${j.curto} · ` : ''}{c?.nome ?? '?'} <span className="nota">({det})</span></span>
             </li>
           )
         })}
       </ul>
-      <p className="nota">Direção: {meta} ({g.posicao}.º, objetivo {g.alvo}.º).{g.bonus ? ` Bónus de ${eur(g.bonus)}.` : ''}{g.premiosDinheiro ? ` Prémios para o clube: ${eur(g.premiosDinheiro)}.` : ''}</p>
+      {momento === 'final' ? (g.premiosDinheiro ? <p className="nota">Prémios para o clube: {eur(g.premiosDinheiro)}.</p> : null) : <p className="nota">Direção: {meta} ({g.posicao}.º, objetivo {g.alvo}.º).{g.bonus ? ` Bónus de ${eur(g.bonus)}.` : ''}{g.premiosDinheiro ? ` Prémios para o clube: ${eur(g.premiosDinheiro)}.` : ''}</p>}
     </section>
   )
 }

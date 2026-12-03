@@ -5,7 +5,7 @@ import { escalarAuto } from './motor'
 import { iniciarEpocaDirecao, estadoCarreira, avancarDirecao, type JogoComCarreira } from './direcao'
 import { avancarImprensa, conferenciaPendente, estadoImprensa, gerarConferencia, polemicasEpoca, responderConferencia } from './imprensa'
 import { garantirRivais } from './rivalidades'
-import { avancarGala, estadoGala, galaDaEpoca, jornadaGala, noticiasGala } from './gala'
+import { avancarGala, avancarGalaFinal, estadoGala, galaDaEpoca, jornadaGala, noticiasGala } from './gala'
 import type { Jogo } from './types'
 
 function jogoEm(semente: number, div = 2): Jogo {
@@ -55,6 +55,21 @@ describe('gala da 1.ª volta', () => {
     expect(noticiasGala(jogo, g!).length).toBe(g!.premios.length + 1)
     jogar(jogo, 99, 200)
     expect(estadoGala(jogo).galas.length).toBe(1)
+  })
+
+  it('gala do fim da época: uma vez, só quando a época acaba, com treinador da época', () => {
+    const jogo = jogoEm(23)
+    jogar(jogo, jogo.epoca.totalJornadas - 1)
+    expect(avancarGalaFinal(jogo)).toBeUndefined()
+    jogar(jogo, 99, 300)
+    const dinheiro = jogo.mundo.clubes[jogo.clubeId].dinheiro
+    const g = avancarGalaFinal(jogo)
+    expect(g?.momento).toBe('final')
+    expect(avancarGalaFinal(jogo)).toBeUndefined()
+    expect(g!.premios.map((p) => p.tipo)).toContain('treinador')
+    expect(jogo.mundo.clubes[jogo.clubeId].dinheiro).toBe(dinheiro + g!.premiosDinheiro)
+    expect(galaDaEpoca(jogo)?.momento ?? 'volta').toBe('volta')
+    expect(noticiasGala(jogo, g!).length).toBe(g!.premios.length)
   })
 
   it('carreira antiga carregada já na 2.ª volta não recebe gala atrasada', () => {

@@ -1,18 +1,20 @@
 // Gala da 1.ª volta: a meio do campeonato, os prémios da minha divisão (melhor jogador, melhor marcador,
 // revelação, campeão de inverno) e o balanço da direção às metas intermédias, com bónus em dinheiro.
 // Os prémios ganhos pelo meu clube mexem na moral, no valor dos jogadores, no dinheiro e na reputação.
-import type { Jogo } from './types'
-import { tabela } from './epoca'
+import type { Jogador, Jogo } from './types'
+import { epocaTerminada, tabela } from './epoca'
 import { nomeDivisao } from './ligas'
 import { estadoCarreira, type JogoComCarreira } from './direcao'
 import { mudarMoral, mudarMoralJogador } from './balneario'
 import { jogosComNota, mediaEpoca } from './notas'
 
-export type TipoPremio = 'jogador' | 'marcador' | 'revelacao' | 'inverno'
+export type TipoPremio = 'jogador' | 'marcador' | 'revelacao' | 'inverno' | 'treinador'
 export interface PremioGala { tipo: TipoPremio; clubeId: number; jogadorId?: number; valor: number }
 export type MetaIntermedia = 'superada' | 'cumprida' | 'perto' | 'longe'
 export interface Gala {
   ano: number
+  /** 'final': gala do fim da época (sem balanço da direção, que vem na avaliação da época). */
+  momento?: 'volta' | 'final'
   jornada: number
   divisao: number
   premios: PremioGala[]
@@ -32,6 +34,11 @@ export const NOME_PREMIO_GALA: Record<TipoPremio, string> = {
   marcador: 'Melhor marcador da 1.ª volta',
   revelacao: 'Revelação da 1.ª volta',
   inverno: 'Campeão de inverno',
+  treinador: 'Treinador da época',
+}
+
+export function nomePremio(g: Pick<Gala, 'momento'>, t: TipoPremio): string {
+  return g.momento === 'final' ? NOME_PREMIO_GALA[t].replace('da 1.ª volta', 'da época') : NOME_PREMIO_GALA[t]
 }
 
 /** Valor de mercado ganho por um prémio individual. */
@@ -56,8 +63,72 @@ function folhaMensal(jogo: Jogo): number {
 const arred = (v: number) => Math.round(v / 1000) * 1000
 
 /** Gala desta época, se já houve. */
-export function galaDaEpoca(jogo: Jogo): Gala | undefined {
-  return (jogo as JogoComGala).gala?.galas.find((g) => g.ano === jogo.epoca.ano)
+export function galaDaEpoca(jogo: Jogo, momento: 'volta' | 'final' = 'volta'): Gala | undefined {
+  return (jogo as JogoComGala).gala?.galas.find((g) => g.ano === jogo.epoca.ano && (g.momento ?? 'volta') === momento)
+}
+
+type Candidato = Jogador
+
+/** Melhor jogador, melhor marcador e revelação entre os jogadores das equipas dadas. */
+function premiosJogadores(jogo: Jogo, clubes: number[], minJogos: number, minRev: number): PremioGala[] {
+  const { mundo, epoca } = jogo
+  const premios: PremioGala[] = []
+  const candidatos: Candidato[] = clubes.flatMap((cid) => mundo.clubes[cid]?.plantel ?? []).map((id) => mundo.jogadores[id]).filter(Boolean)
+  const porNota = (lista: Candidato[]) => lista
+    .map((j) => ({ j, m: mediaEpoca(epoca, j.id) ?? 0, n: jogosComNota(epoca, j.id) }))
+    .sort((a, b) => b.m - a.m || b.n - a.n || a.j.id - b.j.id)[0]
+  const mj = porNota(candidatos.filter((j) => jogosComNota(epoca, j.id) >= minJogos))
+  if (mj && mj.m > 0) premios.push({ tipo: 'jogador', clubeId: mj.j.clubeId, jogadorId: mj.j.id, valor: Math.round(mj.m * 10) / 10 })
+  const mm = candidatos.map((j) => ({ j, g: epoca.marcadores[j.id] ?? 0 })).sort((a, b) => b.g - a.g || a.j.id - b.j.id)[0]
+  if (mm && mm.g > 0) premios.push({ tipo: 'marcador', clubeId: mm.j.clubeId, jogadorId: mm.j.id, valor: mm.g })
+  const rv = porNota(candidatos.filter((j) => j.idade <= 21 && jogosComNota(epoca, j.id) >= minRev && j.id !== mj?.j.id))
+  if (rv && rv.m > 0) premios.push({ tipo: 'revelacao', clubeId: rv.j.clubeId, jogadorId: rv.j.id, valor: Math.round(rv.m * 10) / 10 })
+  return premios
+}
+
+/** Prémios individuais do meu clube: moral e valor ao jogador, dinheiro ao clube. Devolve o dinheiro. */
+function pagarPremiosJogadores(jogo: Jogo, g: Pick<Gala, 'momento'>, premios: PremioGala[], folha: number, fator: number): number {
+  let d = 0
+  for (const p of premios) {
+    if (p.clubeId !== jogo.clubeId || p.jogadorId === undefined) continue
+    const j = jogo.mundo.jogadores[p.jogadorId]
+    mudarMoralJogador(jogo, p.jogadorId, 6, nomePremio(g, p.tipo).toLowerCase())
+    j.valor = Math.round(j.valor * (1 + VALOR_PREMIO * fator))
+    d += arred(folha * 0.1 * fator)
+  }
+  return d
+}
+
+/**
+ * Gala do fim da época (uma vez, quando a época acaba; chamar antes de fecharEpoca): melhores da época
+ * na minha divisão e treinador da época (o campeão). Idempotente.
+ */
+export function avancarGalaFinal(jogo: Jogo): Gala | undefined {
+  const st = estadoGala(jogo)
+  const { mundo, epoca } = jogo
+  if (!epocaTerminada(epoca)) return undefined
+  if (galaDaEpoca(jogo, 'final')) return undefined
+  const car = estadoCarreira(jogo as JogoComCarreira)
+  if (car.despedido) return undefined
+  const div = mundo.clubes[jogo.clubeId].divisao
+  const t = tabela(mundo, epoca, div)
+  if (!t.length) return undefined
+  const total = epoca.totalJornadas
+  const g0 = { momento: 'final' as const }
+  const premios = premiosJogadores(jogo, t.map((l) => l.clubeId), Math.max(3, Math.floor(total * 0.6)), Math.max(2, Math.floor(total * 0.4)))
+  premios.push({ tipo: 'treinador', clubeId: t[0].clubeId, valor: t[0].pts })
+  const folha = folhaMensal(jogo)
+  let premiosDinheiro = pagarPremiosJogadores(jogo, g0, premios, folha, 1.5)
+  if (t[0].clubeId === jogo.clubeId) {
+    car.reputacao = Math.min(100, car.reputacao + 3)
+    premiosDinheiro += arred(folha * 0.5)
+  }
+  mundo.clubes[jogo.clubeId].dinheiro += premiosDinheiro
+  const pos = t.findIndex((l) => l.clubeId === jogo.clubeId) + 1
+  const g: Gala = { ano: epoca.ano, momento: 'final', jornada: total, divisao: div, premios, meta: pos <= car.objetivos.alvo ? 'cumprida' : 'longe', posicao: pos, alvo: car.objetivos.alvo, bonus: 0, premiosDinheiro }
+  st.galas.push(g)
+  st.galas = st.galas.slice(-20)
+  return g
 }
 
 /**
@@ -71,7 +142,7 @@ export function avancarGala(jogo: Jogo): Gala | undefined {
   if (epoca.jornada - 1 < jg) return undefined
   // Só na jornada da gala ou logo a seguir (uma carreira antiga carregada a meio não recebe gala atrasada).
   if (epoca.jornada - 1 > jg + 1) return undefined
-  if (st.galas.some((g) => g.ano === epoca.ano)) return undefined
+  if (galaDaEpoca(jogo)) return undefined
   const car = estadoCarreira(jogo as JogoComCarreira)
   if (car.despedido) return undefined
   const meu = mundo.clubes[jogo.clubeId]
@@ -82,34 +153,15 @@ export function avancarGala(jogo: Jogo): Gala | undefined {
   const folha = folhaMensal(jogo)
   const premios: PremioGala[] = []
 
-  const candidatos = doDiv.flatMap((cid) => mundo.clubes[cid]?.plantel ?? []).map((id) => mundo.jogadores[id]).filter(Boolean)
-  const minJogos = Math.max(3, Math.floor(jg * 0.6))
-  const porNota = (lista: typeof candidatos) => lista
-    .map((j) => ({ j, m: mediaEpoca(epoca, j.id) ?? 0, n: jogosComNota(epoca, j.id) }))
-    .sort((a, b) => b.m - a.m || b.n - a.n || a.j.id - b.j.id)[0]
-  const mj = porNota(candidatos.filter((j) => jogosComNota(epoca, j.id) >= minJogos))
-  if (mj && mj.m > 0) premios.push({ tipo: 'jogador', clubeId: mj.j.clubeId, jogadorId: mj.j.id, valor: Math.round(mj.m * 10) / 10 })
-  const mm = candidatos.map((j) => ({ j, g: epoca.marcadores[j.id] ?? 0 })).sort((a, b) => b.g - a.g || a.j.id - b.j.id)[0]
-  if (mm && mm.g > 0) premios.push({ tipo: 'marcador', clubeId: mm.j.clubeId, jogadorId: mm.j.id, valor: mm.g })
-  const rv = porNota(candidatos.filter((j) => j.idade <= 21 && jogosComNota(epoca, j.id) >= Math.max(2, Math.floor(jg * 0.4)) && j.id !== mj?.j.id))
-  if (rv && rv.m > 0) premios.push({ tipo: 'revelacao', clubeId: rv.j.clubeId, jogadorId: rv.j.id, valor: Math.round(rv.m * 10) / 10 })
+  premios.push(...premiosJogadores(jogo, doDiv, Math.max(3, Math.floor(jg * 0.6)), Math.max(2, Math.floor(jg * 0.4))))
   premios.push({ tipo: 'inverno', clubeId: t[0].clubeId, valor: t[0].pts })
 
   // Efeitos dos prémios do meu clube.
-  let premiosDinheiro = 0
-  for (const p of premios) {
-    if (p.clubeId !== jogo.clubeId) continue
-    if (p.jogadorId !== undefined) {
-      const j = mundo.jogadores[p.jogadorId]
-      mudarMoralJogador(jogo, p.jogadorId, 6, NOME_PREMIO_GALA[p.tipo].toLowerCase())
-      j.valor = Math.round(j.valor * (1 + VALOR_PREMIO))
-      const d = arred(folha * 0.1)
-      premiosDinheiro += d
-    } else {
-      mudarMoral(jogo, jogo.clubeId, 3, 'campeões de inverno')
-      car.reputacao = Math.min(100, car.reputacao + 2)
-      premiosDinheiro += arred(folha * 0.3)
-    }
+  let premiosDinheiro = pagarPremiosJogadores(jogo, {}, premios, folha, 1)
+  if (t[0].clubeId === jogo.clubeId) {
+    mudarMoral(jogo, jogo.clubeId, 3, 'campeões de inverno')
+    car.reputacao = Math.min(100, car.reputacao + 2)
+    premiosDinheiro += arred(folha * 0.3)
   }
 
   // Metas intermédias da direção.
@@ -146,9 +198,10 @@ export function noticiasGala(jogo: Jogo, g: Gala): { meu: boolean; titulo: strin
     const j = p.jogadorId !== undefined ? mundo.jogadores[p.jogadorId] : undefined
     const meu = p.clubeId === jogo.clubeId
     const quem = j ? `${j.nome} (${c?.nome ?? '?'})` : c?.nome ?? '?'
-    const det = p.tipo === 'marcador' ? `${p.valor} golos` : p.tipo === 'inverno' ? `${p.valor} pontos` : `nota média ${p.valor.toFixed(1)}`
-    out.push({ meu, titulo: `${NOME_PREMIO_GALA[p.tipo]}: ${quem}`, texto: `Gala da ${nomeDiv}: ${det}.${meu ? (j ? ' Mais moral e mais valor de mercado, e um prémio em dinheiro para o clube.' : ' Prémio em dinheiro, moral no balneário e reputação para o mister.') : ''}` })
+    const det = p.tipo === 'marcador' ? `${p.valor} golos` : p.tipo === 'inverno' || p.tipo === 'treinador' ? `${p.valor} pontos` : `nota média ${p.valor.toFixed(1)}`
+    out.push({ meu, titulo: `${nomePremio(g, p.tipo)}: ${quem}`, texto: `${g.momento === 'final' ? 'Gala do fim da época' : 'Gala da 1.ª volta'}, ${nomeDiv}: ${det}.${meu ? (j ? ' Mais moral e mais valor de mercado, e um prémio em dinheiro para o clube.' : p.tipo === 'treinador' ? ' Reputação para o mister e prémio em dinheiro para o clube.' : ' Prémio em dinheiro, moral no balneário e reputação para o mister.') : ''}` })
   }
+  if (g.momento === 'final') return out
   const eur = (v: number) => `${Math.round(v / 1000)} mil €`
   const titulo = { superada: 'Direção paga bónus: 1.ª volta acima do objetivo', cumprida: 'Direção paga bónus: objetivo cumprido a meio da época', perto: 'Direção quer mais na 2.ª volta', longe: 'Direção exige reação na 2.ª volta' }[g.meta]
   out.push({ meu: true, titulo, texto: `${g.posicao}.º lugar à passagem da 1.ª volta (objetivo: ${g.alvo}.º).${g.bonus ? ` Bónus de ${eur(g.bonus)}.` : ''}` })
