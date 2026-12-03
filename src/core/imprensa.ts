@@ -37,6 +37,8 @@ export interface OpcaoConferencia {
   promessa?: 'vencer' | 'naoPerder'
   /** Ataque aberto à direção: se a confiança cair abaixo do limiar, o mister é despedido logo. */
   rutura?: boolean
+  /** Declaração polémica (árbitros, provocações, críticas em público): a direção vai contando. */
+  polemica?: boolean
   /** Título da notícia que sai no dia seguinte. */
   manchete: string
 }
@@ -334,7 +336,7 @@ const PERGUNTAS: Record<Conferencia['tema'], Gerador> = {
     opcoes: [
       { texto: 'Prometo. Vamos ganhar este clássico.', moral: 3, confianca: 1, promessa: 'vencer', adeptos: 5, manchete: `Mister promete vencer o ${adv}` },
       { texto: 'É um jogo especial, mas são só três pontos.', moral: 0, confianca: 0, adeptos: -3, manchete: 'Mister tira pressão ao clássico' },
-      { texto: 'A pressão está toda do lado deles.', moral: 2, confianca: -1, adeptos: 4, manchete: `Mister provoca o ${adv}` },
+      { texto: 'A pressão está toda do lado deles.', moral: 2, confianca: -1, polemica: true, adeptos: 4, manchete: `Mister provoca o ${adv}` },
     ],
   }),
   derbi: (_j, adv) => ({
@@ -351,8 +353,9 @@ const PERGUNTAS: Record<Conferencia['tema'], Gerador> = {
     pergunta: 'Os resultados não aparecem. De quem é a culpa?',
     opcoes: [
       { texto: 'A responsabilidade é minha. Os jogadores estão comigo.', moral: 4, confianca: -2, adeptos: 1, manchete: 'Mister assume a culpa e protege o grupo' },
-      { texto: 'Os jogadores têm de dar muito mais.', moral: -4, confianca: 2, adeptos: 2, manchete: 'Mister critica os jogadores em público' },
+      { texto: 'Os jogadores têm de dar muito mais.', moral: -4, confianca: 2, polemica: true, adeptos: 2, manchete: 'Mister critica os jogadores em público' },
       { texto: 'Foi azar. A equipa está a jogar bem.', moral: 1, confianca: -1, adeptos: -3, manchete: 'Mister fala em azar' },
+      { texto: 'Pedi reforços e a direção não mos deu.', moral: 2, confianca: -12, adeptos: 2, rutura: true, manchete: 'Mister culpa a direção pela crise' },
     ],
   }),
   embalo: () => ({
@@ -394,7 +397,7 @@ const PERGUNTAS: Record<Conferencia['tema'], Gerador> = {
     opcoes: [
       { texto: 'Peço-lhes que estejam connosco. Precisamos deles.', moral: 1, confianca: 0, adeptos: 3, manchete: 'Mister pede apoio aos adeptos' },
       { texto: 'Têm razão. Esta equipa tem de dar muito mais.', moral: -2, confianca: 1, adeptos: 6, manchete: 'Mister dá razão aos adeptos' },
-      { texto: 'Quem assobia não ajuda o clube.', moral: 3, confianca: -2, adeptos: -6, manchete: 'Mister responde aos assobios' },
+      { texto: 'Quem assobia não ajuda o clube.', moral: 3, confianca: -2, polemica: true, adeptos: -6, manchete: 'Mister responde aos assobios' },
     ],
   }),
   bilhetes: () => ({
@@ -421,7 +424,7 @@ const PERGUNTAS: Record<Conferencia['tema'], Gerador> = {
     opcoes: [
       { texto: 'Onde os adeptos sonharem.', moral: 2, confianca: 0, adeptos: 5, manchete: 'Mister põe os adeptos a sonhar' },
       { texto: 'Foi um dia bom. Amanhã já não conta.', moral: 1, confianca: 2, manchete: 'Mister trava a euforia' },
-      { texto: 'Quem nos criticava devia pedir desculpa.', moral: 2, confianca: -1, adeptos: 2, manchete: 'Mister responde aos críticos depois da goleada' },
+      { texto: 'Quem nos criticava devia pedir desculpa.', moral: 2, confianca: -1, polemica: true, adeptos: 2, manchete: 'Mister responde aos críticos depois da goleada' },
     ],
   }),
   empate: (_j, adv) => ({
@@ -430,7 +433,7 @@ const PERGUNTAS: Record<Conferencia['tema'], Gerador> = {
     opcoes: [
       { texto: 'Sabe a pouco. Queríamos ganhar.', moral: 0, confianca: 1, adeptos: 2, manchete: 'Mister insatisfeito com o empate' },
       { texto: 'É um ponto que pode valer muito no fim.', moral: 1, confianca: 0, adeptos: -1, manchete: 'Mister valoriza o ponto' },
-      { texto: 'O árbitro tirou-nos a vitória.', moral: 1, confianca: -2, adeptos: 3, manchete: 'Mister ataca a arbitragem' },
+      { texto: 'O árbitro tirou-nos a vitória.', moral: 1, confianca: -2, polemica: true, adeptos: 3, manchete: 'Mister ataca a arbitragem' },
     ],
   }),
   derrota: (_j, adv) => ({
@@ -438,8 +441,8 @@ const PERGUNTAS: Record<Conferencia['tema'], Gerador> = {
     pergunta: `Derrota com o ${adv}. O que falhou?`,
     opcoes: [
       { texto: 'Falhei eu. Assumo a derrota.', moral: 2, confianca: -1, adeptos: 1, manchete: 'Mister assume a derrota' },
-      { texto: 'Houve quem não estivesse à altura.', moral: -3, confianca: 1, adeptos: 2, manchete: 'Mister aponta o dedo a jogadores' },
-      { texto: 'A arbitragem decidiu o jogo.', moral: 1, confianca: -2, adeptos: 2, manchete: 'Mister culpa o árbitro pela derrota' },
+      { texto: 'Houve quem não estivesse à altura.', moral: -3, confianca: 1, polemica: true, adeptos: 2, manchete: 'Mister aponta o dedo a jogadores' },
+      { texto: 'A arbitragem decidiu o jogo.', moral: 1, confianca: -2, polemica: true, adeptos: 2, manchete: 'Mister culpa o árbitro pela derrota' },
     ],
   }),
   humilhacao: (_j, adv) => ({
@@ -457,7 +460,7 @@ const PERGUNTAS: Record<Conferencia['tema'], Gerador> = {
     opcoes: [
       { texto: 'Esta é para vocês. A cidade é nossa!', moral: 1, confianca: 0, adeptos: 6, manchete: 'Mister em festa com os adeptos' },
       { texto: 'Respeito pelo adversário. São só três pontos.', moral: 0, confianca: 1, adeptos: -1, manchete: 'Mister humilde depois do dérbi' },
-      { texto: 'Eles falaram muito antes do jogo. Nós respondemos em campo.', moral: 2, confianca: -1, adeptos: 4, manchete: `Mister provoca o ${adv} depois da vitória` },
+      { texto: 'Eles falaram muito antes do jogo. Nós respondemos em campo.', moral: 2, confianca: -1, polemica: true, adeptos: 4, manchete: `Mister provoca o ${adv} depois da vitória` },
     ],
   }),
   derbiPerdido: (_j, adv) => ({
@@ -465,7 +468,7 @@ const PERGUNTAS: Record<Conferencia['tema'], Gerador> = {
     pergunta: `Perdeu o jogo grande com o ${adv}. Os adeptos não perdoam. O que lhes diz?`,
     opcoes: [
       { texto: 'Peço desculpa. Sei o que este jogo significa.', moral: 0, confianca: 0, adeptos: 4, manchete: 'Mister pede desculpa pelo dérbi perdido' },
-      { texto: 'Os jogadores sabem que falharam.', moral: -3, confianca: 1, adeptos: 2, manchete: 'Mister deixa os jogadores sozinhos depois do dérbi' },
+      { texto: 'Os jogadores sabem que falharam.', moral: -3, confianca: 1, polemica: true, adeptos: 2, manchete: 'Mister deixa os jogadores sozinhos depois do dérbi' },
       { texto: 'É só um jogo. A época continua.', moral: 1, confianca: -1, adeptos: -5, manchete: 'Mister desvaloriza o dérbi perdido' },
     ],
   }),
@@ -475,7 +478,7 @@ const PERGUNTAS: Record<Conferencia['tema'], Gerador> = {
     opcoes: [
       { texto: 'Tenho o grupo comigo. Vamos dar a volta já neste jogo.', moral: 3, confianca: 2, promessa: 'vencer', adeptos: 2, manchete: 'Mister sob pressão promete vitória' },
       { texto: 'O meu lugar está sempre à disposição do clube.', moral: -1, confianca: 4, adeptos: 1, manchete: 'Mister põe o lugar à disposição da direção' },
-      { texto: 'O problema tem sido a arbitragem, não a equipa.', moral: 1, confianca: -3, adeptos: 2, manchete: 'Mister em risco culpa os árbitros' },
+      { texto: 'O problema tem sido a arbitragem, não a equipa.', moral: 1, confianca: -3, polemica: true, adeptos: 2, manchete: 'Mister em risco culpa os árbitros' },
       { texto: 'Quem manda no balneário sou eu. A direção não percebe de futebol.', moral: 2, confianca: -20, adeptos: 3, rutura: true, manchete: 'Mister ataca a direção em plena conferência' },
     ],
   }),
@@ -583,7 +586,7 @@ function reagirDirecao(jogo: Jogo, st: EstadoImprensa, o: OpcaoConferencia) {
     despedirJa(jogo as JogoComCarreira, 'Atacaste a direção em plena conferência de imprensa. O presidente despediu-te no mesmo dia.')
     return
   }
-  if (o.confianca > -2) return
+  if (!o.polemica && !o.rutura) return
   if (!st.polemicas || st.polemicas.ano !== ano) st.polemicas = { ano, n: 0 }
   st.polemicas.n += 1
   const n = st.polemicas.n

@@ -8,6 +8,8 @@ export const NOVIDADES: { data: string; itens: string[] }[] = [
       'Gala da 1.ª volta: a meio do campeonato há prémios na tua divisão (melhor jogador, melhor marcador, revelação até aos 21 anos e campeão de inverno). Os teus premiados ganham moral e valor de mercado e o clube recebe dinheiro; ser campeão de inverno dá reputação ao mister.',
       'Metas intermédias: à passagem da 1.ª volta a direção faz o balanço. Objetivo cumprido ou superado paga um bónus ao clube e sobe a confiança; longe do objetivo, a direção exige reação.',
       'Conferências com risco: quando a confiança da direção está baixa, os jornalistas perguntam se o lugar está em risco. Atacar a direção em público pode dar despedimento no próprio dia. As declarações polémicas contam: à 3.ª da época a direção reage, à 5.ª abre um processo disciplinar.',
+      'Na crise podes culpar a direção pelos reforços que não vieram, mas é arriscado. As respostas polémicas (árbitros, provocações, críticas aos jogadores em público) aparecem marcadas.',
+      'Treinador do mês passa a dar também moral ao plantel e um prémio em dinheiro ao clube.',
     ],
   },
   {

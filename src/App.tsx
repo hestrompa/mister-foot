@@ -365,7 +365,7 @@ function Principal({ jogo, sair, atualizar }: { jogo: Jogo; sair: () => void; at
     for (const pr of avancarTreinadorMes(jogo)) {
       const meu = pr.clubeId === jogo.clubeId
       if (!meu && pr.divisao !== mundo.clubes[jogo.clubeId].divisao) continue
-      noticiaExtra(jogo, meu ? 'meu' : 'liga', meu ? `Mister ${jogo.treinador} é o treinador do mês!` : `Treinador do mês: ${mundo.clubes[pr.clubeId].nome}`, `${pr.pontos} pontos em ${JORNADAS_MES} jornadas na ${nomeDivisao(mundo, pr.divisao)}.${meu ? ' A direção gostou.' : ''}`)
+      noticiaExtra(jogo, meu ? 'meu' : 'liga', meu ? `Mister ${jogo.treinador} é o treinador do mês!` : `Treinador do mês: ${mundo.clubes[pr.clubeId].nome}`, `${pr.pontos} pontos em ${JORNADAS_MES} jornadas na ${nomeDivisao(mundo, pr.divisao)}.${meu ? ' A direção gostou, o plantel ganha moral e o clube recebe um prémio em dinheiro.' : ''}`)
     }
     verificarConquistas(jogo)
     avancarDesafios(jogo)

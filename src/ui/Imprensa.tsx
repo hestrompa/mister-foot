@@ -48,6 +48,7 @@ export function ConferenciaCartao({ jogo, atualizar, momento = 'antes' }: { jogo
                   {efeito(o.adeptos ?? 0, 'Adeptos')}
                   {o.promessa && <span className="im-ef promessa">{o.promessa === 'vencer' ? 'Promete vitória' : 'Promete não perder'}</span>}
                   {o.rutura && <span className="im-ef menos">Risco de despedimento</span>}
+                  {o.polemica && <span className="im-ef promessa">Polémica</span>}
                 </span>
               </button>
             ))}
