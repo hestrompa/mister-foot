@@ -21,6 +21,10 @@ import { Emblema } from './Emblema'
 import { EscolhaPenalti, PainelSubs } from './AoVivo'
 import { LayoutVivo } from './LayoutVivo'
 import { SaltarJogo, sementeJornada, sorteJogo } from './comum'
+import { MelhoresMomentos } from './MelhoresMomentos'
+import { PartilharJogo } from './Partilhar'
+import { dadosPartilha } from '../core/partilhar'
+import type { CenaRepeticao } from '../core/repeticao'
 import './taca.css'
 import './europa.css'
 
@@ -267,7 +271,7 @@ export function AoVivoEuropa({ jogo, guardar, continuar }: { jogo: JogoComEuropa
   const [, setTick] = useState(0)
   const concluido = useRef(false)
   const [lesionado, setLesionado] = useState<number | null>(null)
-  const [resumo, setResumo] = useState<{ minha: Partida; premio: number } | null>(null)
+  const [resumo, setResumo] = useState<{ minha: Partida; premio: number; cenas: CenaRepeticao[] } | null>(null)
   const terminou = (x: EstadoEu) => terminouVivo(rv, x.e)
   const jogoVista = useMemo(() => ({ ...jogo, mundo: m }), [jogo, m])
   const mon = useMonitor2D({
@@ -294,7 +298,7 @@ export function AoVivoEuropa({ jogo, guardar, continuar }: { jogo: JogoComEuropa
     jogarDiaEuropa(jogo, ini.map((x) => ({ partida: { ...x.e.partida, jogada: true, notas: notasDoJogo(x.e) }, emCampo: emCampo(x.e) })))
     guardar()
     const minha = meu.comp.rondas[dia].jogos.find((p) => p.id === meu.e.partida.id) ?? meu.e.partida
-    setResumo({ minha, premio: jogo.mundo.clubes[clubeId].dinheiro - antes })
+    setResumo({ minha, premio: jogo.mundo.clubes[clubeId].dinheiro - antes, cenas: mon.cenas() })
     setFase('resumo')
   }
 
@@ -313,14 +317,14 @@ export function AoVivoEuropa({ jogo, guardar, continuar }: { jogo: JogoComEuropa
 
   const saltar = () => {
     mon.saltar()
-    saltarRonda(m, rv)
+    saltarRonda(m, rv, mon.aoEvento)
     setLesionado(null)
     concluir()
   }
 
   const info = COMPETICOES[meu.comp.id]
   const ronda = meu.comp.rondas[dia]
-  if (fase === 'resumo' && resumo) return <ResumoEuropa jogo={jogo} m={m} comp={meu.comp} dia={dia} p={resumo.minha} premio={resumo.premio} continuar={continuar} />
+  if (fase === 'resumo' && resumo) return <ResumoEuropa jogo={jogo} m={m} comp={meu.comp} dia={dia} p={resumo.minha} premio={resumo.premio} cenas={resumo.cenas} continuar={continuar} />
 
   const mp = meu.e.partida
   const casa = m.clubes[mp.casaId], fora = m.clubes[mp.foraId]
@@ -377,7 +381,7 @@ export function AoVivoEuropa({ jogo, guardar, continuar }: { jogo: JogoComEuropa
   )
 }
 
-function ResumoEuropa({ jogo, m, comp, dia, p, premio, continuar }: { jogo: JogoComEuropa; m: Mundo; comp: CompEuropa; dia: number; p: Partida; premio: number; continuar: () => void }) {
+function ResumoEuropa({ jogo, m, comp, dia, p, premio, cenas, continuar }: { jogo: JogoComEuropa; m: Mundo; comp: CompEuropa; dia: number; p: Partida; premio: number; cenas: CenaRepeticao[]; continuar: () => void }) {
   const { clubeId } = jogo
   const info = COMPETICOES[comp.id]
   const r = comp.rondas[dia]
@@ -418,6 +422,8 @@ function ResumoEuropa({ jogo, m, comp, dia, p, premio, continuar }: { jogo: Jogo
           {p.publico ? <>Público {p.publico.toLocaleString('pt-PT')} · bilheteira {euros(p.receita ?? 0)} · </> : null}
           {premio > 0 ? <b className="positivo">entrou {euros(premio)} em caixa</b> : 'sem prémio'}
         </p>
+        <MelhoresMomentos mundo={m} p={p} cenas={cenas} />
+        <PartilharJogo dados={dadosPartilha(m, p, `${info.nome} · ${r.nome}`)} ficheiro={`mister-foot-europa-${comp.id}-${dia + 1}`} />
         <MelhorEmCampo mundo={m} partida={p} />
         {r.fase === 'grupo' && g >= 0 && <div className="eu-grupos um"><Grupo jogo={jogo} m={m} comp={comp} g={g} /></div>}
       </div>

@@ -417,6 +417,18 @@ try {
     await page.getByTestId('partilhar').scrollIntoViewIfNeeded()
     await foto('7a2-partilhar.png')
     await page.getByTestId('partilhar').getByRole('button', { name: 'Fechar' }).click()
+    // Melhores momentos: o resumo seguido passa os lances um atrás do outro.
+    await page.getByTestId('ver-resumo').click()
+    await page.getByText(/^Resumo 1\/\d+$/).waitFor({ timeout: 5000 })
+    const lenta = page.getByTestId('rep-lenta')
+    await lenta.click()
+    esperar((await lenta.getAttribute('aria-pressed')) === 'true', 'o botão da câmara lenta não ligou')
+    await page.waitForTimeout(1500)
+    await page.getByTestId('repeticao').scrollIntoViewIfNeeded()
+    await foto('7a3-resumo-momentos.png')
+    await lenta.click()
+    await page.getByTestId('ver-resumo').click()
+    await page.getByTestId('repeticao').waitFor({ state: 'detached', timeout: 3000 })
     await page.locator('.resumo-meu').scrollIntoViewIfNeeded()
     await page.locator('.rep-lista .botao').first().click()
     await page.getByTestId('repeticao').waitFor({ timeout: 5000 })
@@ -552,6 +564,14 @@ try {
       await saltarJogo()
       await page.locator('.taca-titulo').waitFor({ timeout: 10000 })
       await foto('12c-taca-resumo.png')
+      esperar(await page.getByRole('button', { name: 'Partilhar o jogo' }).count() === 1, 'a taça devia ter o botão Partilhar o jogo')
+      if (await page.getByTestId('ver-resumo').count()) {
+        await page.getByTestId('ver-resumo').click()
+        await page.getByTestId('repeticao').waitFor({ timeout: 5000 })
+        await page.waitForTimeout(1200)
+        await foto('12c2-taca-momentos.png')
+        await page.getByTestId('ver-resumo').click()
+      }
       await page.getByRole('button', { name: 'Continuar', exact: true }).click()
       await page.getByText(/Jornada 4 de/).waitFor({ timeout: 5000 })
     }

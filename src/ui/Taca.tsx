@@ -16,6 +16,10 @@ import { Emblema } from './Emblema'
 import { EscolhaPenalti, PainelSubs } from './AoVivo'
 import { LayoutVivo } from './LayoutVivo'
 import { SaltarJogo, sementeJornada, sorteJogo } from './comum'
+import { MelhoresMomentos } from './MelhoresMomentos'
+import { PartilharJogo } from './Partilhar'
+import { dadosPartilha } from '../core/partilhar'
+import type { CenaRepeticao } from '../core/repeticao'
 import './taca.css'
 
 const MS_MINUTO = 450
@@ -134,7 +138,7 @@ export function avisoTaca(jogo: JogoComTaca, ronda: RondaTaca, p: Partida): { ti
   return { titulo: sup ? `${NOME_SUPERTACA} · campeão contra vencedor da taça · ${onde}` : `${NOME_TACA} · ${ronda.nome} · ${onde}`, indisp: indisponiveisTaca(jogo, jogo.clubeId), partida: p }
 }
 
-interface ResumoTaca { ronda: RondaTaca; minha: Partida; premio: number }
+interface ResumoTaca { ronda: RondaTaca; minha: Partida; premio: number; cenas: CenaRepeticao[] }
 
 /** Ronda da taça ao vivo: o meu jogo com relato e substituições, os outros no quadro. */
 export function AoVivoTaca({ jogo, guardar, continuar }: { jogo: JogoComTaca; guardar: () => void; continuar: () => void }) {
@@ -197,7 +201,7 @@ export function AoVivoTaca({ jogo, guardar, continuar }: { jogo: JogoComTaca; gu
     const feita = jogarRondaTaca(jogo, estados.map((e) => ({ partida: { ...e.partida, jogada: true, notas: notasDoJogo(e) }, emCampo: emCampo(e) })))
     guardar()
     const minha = (feita ? meuJogoNaRonda(jogo, feita) : undefined) ?? meu.partida
-    setResumo({ ronda: feita ?? ronda, minha, premio: mundo.clubes[clubeId].dinheiro - antes })
+    setResumo({ ronda: feita ?? ronda, minha, premio: mundo.clubes[clubeId].dinheiro - antes, cenas: mon.cenas() })
     setFase('resumo')
   }
 
@@ -216,7 +220,7 @@ export function AoVivoTaca({ jogo, guardar, continuar }: { jogo: JogoComTaca; gu
 
   const saltar = () => {
     mon.saltar()
-    saltarRonda(mundo, rv)
+    saltarRonda(mundo, rv, mon.aoEvento)
     setLesionado(null)
     concluir()
   }
@@ -318,6 +322,8 @@ function ResumoRonda({ jogo, r, continuar }: { jogo: JogoComTaca; r: ResumoTaca;
           {p.publico ? <>Público {p.publico.toLocaleString('pt-PT')} · bilheteira {euros(p.receita ?? 0)} para {mundo.clubes[p.casaId].sigla} · </> : null}
           {premioEsperado > 0 ? <b className="positivo">prémio {euros(premioEsperado)}</b> : 'sem prémio'}
         </p>
+        <MelhoresMomentos mundo={mundo} p={p} cenas={r.cenas} />
+        <PartilharJogo dados={dadosPartilha(mundo, p, sup ? NOME_SUPERTACA : `${NOME_TACA} · ${r.ronda.nome}`)} ficheiro={`mister-foot-taca-${t.ano}-${r.ronda.nome.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`} />
         <MelhorEmCampo mundo={mundo} partida={p} />
         {meuProx && prox && (
           <p className="pos-mudanca">Sorteio da {prox.nome}: {mundo.clubes[meuProx.casaId === clubeId ? meuProx.foraId : meuProx.casaId].nome}, {prox.nome === 'Final' ? 'em campo neutro' : meuProx.casaId === clubeId ? 'em casa' : 'fora'}, depois da {prox.aposJornada}.ª jornada.</p>

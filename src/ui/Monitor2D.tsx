@@ -20,6 +20,8 @@ export interface Monitor2D {
   saltar: () => void
   /** Evento que ainda não deve aparecer no relato. */
   escondido: () => EventoJogo | null
+  /** Repetições de todos os lances do meu jogo (para o resumo com os melhores momentos). */
+  cenas: () => CenaRepeticao[]
   campo: (aVer: { repeticao: boolean; acabou: boolean; vel: number }) => ReactNode
   botaoModo: ReactNode
 }
@@ -42,6 +44,7 @@ export function useMonitor2D({ mundo, meu, casa, fora, semente, voltar }: {
   const saltando = useRef(false)
   const esc = useRef<{ ev: EventoJogo; golo: boolean } | null>(null)
   const [, setTick] = useState(0)
+  const todas = useRef<CenaRepeticao[]>([])
 
   const emCampo = () => emCampoDe(mundo, meu)
 
@@ -55,17 +58,21 @@ export function useMonitor2D({ mundo, meu, casa, fora, semente, voltar }: {
 
   const aoEvento = (e: EstadoJogo, ev: EventoJogo) => {
     if (e !== meu) return
-    if ((ev.tipo === 'golo' || ev.tipo === 'oportunidade') && ev.lance && !saltando.current) {
+    // Todos os golos, ocasiões e expulsões ficam guardados para os melhores momentos (também depois de Saltar).
+    if ((ev.tipo === 'golo' || ev.tipo === 'oportunidade') && ev.lance) {
       const cena = criarRepeticao(ev, emCampo(), (semente(500 + ev.minuto) ^ (ev.jogadorId ?? 0)) >>> 0)
+      if (cena) todas.current.push(cena)
       const m = modoRepRef.current
-      if (cena && !esc.current && (m === 'tudo' || (m === 'golos' && ev.tipo === 'golo'))) {
+      if (cena && !saltando.current && !esc.current && (m === 'tudo' || (m === 'golos' && ev.tipo === 'golo'))) {
         repPend.current = cena
         esc.current = { ev, golo: ev.tipo === 'golo' }
       }
     }
-    if ((ev.tipo === 'amarelo' || ev.tipo === 'vermelho' || ev.tipo === 'lesao') && !saltando.current && !repPend.current && modoRepRef.current === 'tudo') {
-      const cena = criarIncidente(ev, emCampo(), (semente(600 + ev.minuto) ^ (ev.jogadorId ?? 0)) >>> 0)
-      if (cena) repPend.current = cena
+    if (ev.tipo === 'amarelo' || ev.tipo === 'vermelho' || ev.tipo === 'lesao') {
+      const mostrar = !saltando.current && !repPend.current && modoRepRef.current === 'tudo'
+      const cena = mostrar || ev.tipo === 'vermelho' ? criarIncidente(ev, emCampo(), (semente(600 + ev.minuto) ^ (ev.jogadorId ?? 0)) >>> 0) : null
+      if (cena && ev.tipo === 'vermelho') todas.current.push(cena)
+      if (cena && mostrar) repPend.current = cena
     }
     if (ev.tipo === 'golo' || ev.tipo === 'intervalo') pontape.current = true
   }
@@ -129,5 +136,6 @@ export function useMonitor2D({ mundo, meu, casa, fora, semente, voltar }: {
     aoEvento, fimDoMinuto, revelar, campo, botaoModo,
     saltar: () => { saltando.current = true; repPend.current = null; setRep(null); revelar() },
     escondido: () => esc.current?.ev ?? null,
+    cenas: () => todas.current.slice(),
   }
 }
