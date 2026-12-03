@@ -279,6 +279,15 @@ try {
     esperar(await page.locator('.im-conf').count() === 0, 'a conferência não fechou depois de responder')
   })
 
+  await passo('metas: nível do mister, meta da jornada e séries', async () => {
+    const pm = page.getByTestId('painel-metas')
+    await pm.waitFor({ timeout: 5000 })
+    const t = await pm.innerText()
+    esperar(/Nível 1/.test(t), `nível do mister no painel (vi ${t.slice(0, 80)})`)
+    esperar(/Meta da jornada 1/i.test(t), 'meta da jornada 1 no painel')
+    await pm.screenshot({ path: `${OUT}/5d-metas.png` })
+  })
+
   await passo('plano de jogo e relatório do olheiro no pré-jogo', async () => {
     await page.getByRole('button', { name: 'Jogo', exact: true }).click()
     const plano = page.getByTestId('plano-jogo')
@@ -426,6 +435,13 @@ try {
   await passo('continuar e ver a jornada 2', async () => {
     await page.getByRole('button', { name: 'Continuar', exact: true }).click()
     await page.getByText(/Jornada 2 de/).waitFor({ timeout: 5000 })
+    const ganhos = page.getByTestId('resumo-ganhos')
+    await ganhos.waitFor({ timeout: 5000 })
+    esperar(/jornada 1|Subiste/.test(await ganhos.innerText()), 'resumo do que ganhei na jornada 1')
+    await ganhos.screenshot({ path: `${OUT}/8b-ganhos.png` })
+    await ganhos.getByRole('button', { name: 'Recolher prémios' }).click()
+    esperar(await page.getByTestId('resumo-ganhos').count() === 0, 'o resumo de ganhos não fechou')
+    esperar(/Meta da jornada 2/i.test(await page.getByTestId('painel-metas').innerText()), 'meta da jornada 2 no painel')
     const formas = await page.locator('.pj-eq .forma').count()
     esperar(formas === 2, `forma recente nas duas equipas do próximo jogo (vi ${formas})`)
     const flash = page.locator('.im-flash')

@@ -1,0 +1,27 @@
+.metas { margin-bottom: 12px; display: flex; flex-direction: column; gap: 12px; }
+.mt-nivel { display: flex; align-items: center; gap: 12px; }
+.mt-nivel-n { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 18px; background: var(--verde-escuro); color: #fff; border: 2px solid var(--aviso); }
+.mt-nivel-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.mt-barra { display: block; height: 7px; background: var(--linha); border-radius: 4px; overflow: hidden; }
+.mt-barra span { display: block; height: 100%; background: linear-gradient(90deg, var(--verde), var(--aviso)); transition: width 0.6s ease; }
+.mt-sub { color: var(--texto-2); font-size: 13px; }
+.mt-grelha { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; }
+.mt-meta { display: flex; flex-direction: column; gap: 3px; padding: 10px; border: 1px solid var(--linha); border-radius: 10px; min-width: 0; }
+.mt-t { color: var(--texto-2); font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; }
+.mt-premio { color: var(--aviso); font-size: 13px; font-weight: 600; }
+.mt-series { display: flex; flex-wrap: wrap; gap: 4px 10px; font-weight: 600; }
+.ganhos { margin-bottom: 12px; border-color: var(--aviso); animation: gn-entra 0.45s ease-out; }
+.ganhos.subiu { box-shadow: 0 0 0 2px var(--aviso), 0 0 24px rgba(245, 196, 81, 0.35); }
+.gn-cab { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
+.gn-total { color: var(--aviso); font-weight: 700; }
+.gn-linhas { list-style: none; margin: 0 0 10px; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.gn-linhas li { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; animation: gn-entra 0.4s ease-out backwards; }
+.gn-linhas li:nth-child(2) { animation-delay: 0.1s; }
+.gn-linhas li:nth-child(3) { animation-delay: 0.2s; }
+.gn-linhas li:nth-child(4) { animation-delay: 0.3s; }
+.gn-linhas li:nth-child(n+5) { animation-delay: 0.4s; }
+.gn-linhas li.falhou { color: var(--texto-2); text-decoration: line-through; }
+.gn-linhas .gn-v { color: var(--verde); white-space: nowrap; }
+.gn-conquista span:first-child, .gn-serie span:first-child, .gn-nivel span:first-child { font-weight: 700; }
+@keyframes gn-entra { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .ganhos, .gn-linhas li { animation: none; } .mt-barra span { transition: none; } }

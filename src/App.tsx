@@ -5,6 +5,8 @@ import { salariosPorJornada } from './core/financas'
 import { ObrasBanco } from './ui/ObrasBanco'
 import { AbrirCopia, descarregarCopia } from './ui/CopiaSeguranca'
 import { AvisoConquistas } from './ui/Conquistas'
+import { PainelMetas, ResumoGanhos } from './ui/Metas'
+import { avancarMetas } from './core/metas'
 import { Novidades } from './ui/Novidades'
 import { PreEpoca } from './ui/PreEpoca'
 import { verificarConquistas } from './core/conquistas'
@@ -309,11 +311,13 @@ function Principal({ jogo, sair, atualizar }: { jogo: Jogo; sair: () => void; at
     <>
       <Dicas sep={sep} />
       <AvisoDirecao jogo={jogo} abrir={() => setSep('carreira')} />
+      <ResumoGanhos jogo={jogo} atualizar={atualizar} />
       <AvisoConquistas jogo={jogo} atualizar={atualizar} />
       <EventoCartao jogo={jogo} atualizar={aposEvento} />
       <AvisoInvestidor jogo={jogo} />
       <AvisoTesouraria jogo={jogo} abrir={() => setSep('clube')} />
       <PreEpoca jogo={jogo} atualizar={atualizar} />
+      {!pendTaca && !pendEu && !epocaTerminada(jogo.epoca) && <PainelMetas jogo={jogo} />}
       {!pendTaca && !pendEu && <><GalaCartao jogo={jogo} /><ConferenciaCartao jogo={jogo} atualizar={atualizar} momento="depois" /><AvisoRival jogo={jogo} /><ConferenciaCartao jogo={jogo} atualizar={atualizar} /></>}
     </>
   )
@@ -369,6 +373,7 @@ function Principal({ jogo, sair, atualizar }: { jogo: Jogo; sair: () => void; at
     }
     verificarConquistas(jogo)
     avancarDesafios(jogo)
+    avancarMetas(jogo)
     for (const n of avancarRivais(jogo)) noticiaExtra(jogo, 'derbi', n.titulo, n.texto)
     if (!epocaTerminada(jogo.epoca) && despedido(jogo)) { atualizar(jogo); return }
     if (!epocaTerminada(jogo.epoca)) {
