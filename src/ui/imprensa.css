@@ -38,3 +38,9 @@ td.hi-meu { color: var(--verde); font-weight: 700; }
 .im-adeptos.furiosos .im-ad-barra span, .im-adeptos.desiludidos .im-ad-barra span { background: var(--f-fraca); }
 .im-adeptos.satisfeitos .im-ad-barra span, .im-adeptos.euforia .im-ad-barra span { background: var(--verde); }
 .im-adeptos .nota { margin: 0; font-size: 12px; }
+
+.im-gala-lista { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 6px; }
+.im-gala-lista li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 10px; padding: 6px 8px; border-radius: 8px; background: #ffffff08; }
+.im-gala-lista li.meu { background: #f5c45122; }
+.im-gala-premio { font-weight: 700; }
+.im-polemicas { margin: 4px 0 8px; }

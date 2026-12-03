@@ -6,7 +6,8 @@ import type { Jogo } from './types'
 import type { Partida } from './partida'
 import { epocaTerminada, tabela } from './epoca'
 import { nivelDe, nomeDivisao } from './ligas'
-import { estadoCarreira, type JogoComCarreira } from './direcao'
+import { despedirJa, estadoCarreira, LIMIAR_AVISO, type JogoComCarreira } from './direcao'
+import { parametros } from './dificuldade'
 import { mudarMoral, mudarMoralJogador } from './balneario'
 import { rivalidade } from './rivalidades'
 import { humorDe, mudarHumor, nivelHumor, NOME_HUMOR, type NivelHumor } from './adeptos'
@@ -34,6 +35,8 @@ export interface OpcaoConferencia {
   /** Moral de um jogador (o craque, numa pergunta sobre ele). */
   moralJogador?: number
   promessa?: 'vencer' | 'naoPerder'
+  /** Ataque aberto à direção: se a confiança cair abaixo do limiar, o mister é despedido logo. */
+  rutura?: boolean
   /** Título da notícia que sai no dia seguinte. */
   manchete: string
 }
@@ -41,7 +44,7 @@ export interface OpcaoConferencia {
 export interface Conferencia {
   ano: number
   jornada: number
-  tema: 'inicio' | 'classico' | 'derbi' | 'crise' | 'embalo' | 'grande' | 'craque' | 'balneario' | 'adeptos' | 'bilhetes'
+  tema: 'inicio' | 'classico' | 'derbi' | 'crise' | 'embalo' | 'grande' | 'craque' | 'balneario' | 'adeptos' | 'bilhetes' | 'ultimato'
     | 'vitoria' | 'derrota' | 'empate' | 'goleada' | 'humilhacao' | 'derbiGanho' | 'derbiPerdido'
   /** 'depois': conferência no fim do jogo (vale até ao jogo seguinte). */
   momento?: 'antes' | 'depois'
@@ -70,6 +73,8 @@ export interface EstadoImprensa {
   promessa?: Promessa
   /** Líder da minha divisão na última jornada noticiada. */
   liderAnterior?: number
+  /** Declarações polémicas nesta época (a direção reage à 3.ª e à 5.ª). */
+  polemicas?: { ano: number; n: number }
   /** Épocas cujo fim já foi noticiado. */
   fimNoticiado?: number[]
 }
@@ -464,6 +469,16 @@ const PERGUNTAS: Record<Conferencia['tema'], Gerador> = {
       { texto: 'É só um jogo. A época continua.', moral: 1, confianca: -1, adeptos: -5, manchete: 'Mister desvaloriza o dérbi perdido' },
     ],
   }),
+  ultimato: () => ({
+    tema: 'ultimato',
+    pergunta: 'Fala-se que a direção já procura outro treinador e que este jogo é decisivo. Sente o lugar em risco?',
+    opcoes: [
+      { texto: 'Tenho o grupo comigo. Vamos dar a volta já neste jogo.', moral: 3, confianca: 2, promessa: 'vencer', adeptos: 2, manchete: 'Mister sob pressão promete vitória' },
+      { texto: 'O meu lugar está sempre à disposição do clube.', moral: -1, confianca: 4, adeptos: 1, manchete: 'Mister põe o lugar à disposição da direção' },
+      { texto: 'O problema tem sido a arbitragem, não a equipa.', moral: 1, confianca: -3, adeptos: 2, manchete: 'Mister em risco culpa os árbitros' },
+      { texto: 'Quem manda no balneário sou eu. A direção não percebe de futebol.', moral: 2, confianca: -20, adeptos: 3, rutura: true, manchete: 'Mister ataca a direção em plena conferência' },
+    ],
+  }),
   balneario: () => ({
     tema: 'balneario',
     pergunta: 'Como está o ambiente no balneário?',
@@ -494,7 +509,9 @@ export function gerarConferencia(jogo: Jogo): Conferencia | undefined {
   // Últimos 3 jogos da liga.
   const ult = t[posMeu]?.forma.slice(-3) ?? []
   let tema: Conferencia['tema'] | null = null
+  const car = estadoCarreira(jogo as JogoComCarreira)
   if (jn === 1) tema = 'inicio'
+  else if (jn >= 5 && !car.despedido && car.confianca < LIMIAR_AVISO && rng.chance(0.55)) tema = 'ultimato'
   else if (riv) tema = riv.tipo === 'recente' ? 'derbi' : riv.tipo
   else if (ult.length === 3 && !ult.includes('V') && ult.filter((r) => r === 'D').length >= 2) tema = 'crise'
   else if (se.v >= 3) tema = 'embalo'
@@ -541,14 +558,50 @@ export function responderConferencia(jogo: Jogo, i: number, momento: 'antes' | '
   if (o.moralJogador && c.jogadorId !== undefined) mudarMoralJogador(jogo, c.jogadorId, o.moralJogador, 'conferência de imprensa')
   mexerConfianca(jogo, o.confianca)
   if (o.adeptos) mudarHumor(jogo.mundo.clubes[jogo.clubeId], o.adeptos)
+  publicar(st, { ano: c.ano, jornada: momento === 'depois' ? c.jornada : c.jornada - 1, tipo: 'imprensa', titulo: o.manchete, texto: `«${o.texto}»` })
+  reagirDirecao(jogo, st, o)
   if (o.promessa) {
     const p = minhaDaJornada(jogo, c.jornada)
     const advId = p ? (p.casaId === jogo.clubeId ? p.foraId : p.casaId) : -1
     st.promessa = { ano: c.ano, jornada: c.jornada, tipo: o.promessa, adversario: jogo.mundo.clubes[advId]?.nome ?? '?' }
   }
-  publicar(st, { ano: c.ano, jornada: momento === 'depois' ? c.jornada : c.jornada - 1, tipo: 'imprensa', titulo: o.manchete, texto: `«${o.texto}»` })
   st.lidaAte = st.seq
   return true
+}
+
+/**
+ * A direção lê os jornais: declarações que lhe tiram confiança contam como polémicas (à 3.ª há um aviso
+ * público, à 5.ª um processo disciplinar) e um ataque aberto com a confiança no limite dá despedimento.
+ */
+function reagirDirecao(jogo: Jogo, st: EstadoImprensa, o: OpcaoConferencia) {
+  const car = estadoCarreira(jogo as JogoComCarreira)
+  if (car.despedido) return
+  const ano = jogo.epoca.ano
+  const jn = Math.max(1, jogo.epoca.jornada - 1)
+  if (o.rutura && car.confianca < parametros(jogo).limiarDespedir) {
+    publicar(st, { ano, jornada: jn, tipo: 'direcao', titulo: `Direção despede o mister ${jogo.treinador} depois das declarações`, texto: 'O presidente não aceitou ser atacado em público e terminou o contrato no mesmo dia.' })
+    despedirJa(jogo as JogoComCarreira, 'Atacaste a direção em plena conferência de imprensa. O presidente despediu-te no mesmo dia.')
+    return
+  }
+  if (o.confianca > -2) return
+  if (!st.polemicas || st.polemicas.ano !== ano) st.polemicas = { ano, n: 0 }
+  st.polemicas.n += 1
+  const n = st.polemicas.n
+  if (n === 3) {
+    mexerConfianca(jogo, -5, 'A direção não gosta do que tens dito aos jornais. Mede as palavras.')
+    publicar(st, { ano, jornada: jn, tipo: 'direcao', titulo: 'Direção incomodada com as declarações do mister', texto: 'Terceira polémica da época. O presidente pede contenção em público.' })
+  } else if (n === 5) {
+    mexerConfianca(jogo, -10, 'Processo disciplinar: a direção avisa que mais uma polémica pode custar-te o lugar.')
+    publicar(st, { ano, jornada: jn, tipo: 'direcao', titulo: 'Processo disciplinar ao mister por declarações públicas', texto: 'Quinta polémica da época. A direção está a perder a paciência.' })
+  } else if (n > 5) {
+    mexerConfianca(jogo, -4)
+  }
+}
+
+/** Declarações polémicas da época atual. */
+export function polemicasEpoca(jogo: Jogo): number {
+  const p = (jogo as JogoComImprensa).imprensa?.polemicas
+  return p && p.ano === jogo.epoca.ano ? p.n : 0
 }
 
 /** Conferência por responder antes do jogo desta jornada. */

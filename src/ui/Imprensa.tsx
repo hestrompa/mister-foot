@@ -1,7 +1,7 @@
 // Notícias, conferências de imprensa e aviso de dérbi antes do jogo.
 import { useEffect, useState } from 'react'
 import type { Jogo } from '../core/types'
-import { conferenciaPendente, estadoImprensa, flashPendente, marcarLidas, responderConferencia, type Noticia, type TipoNoticia } from '../core/imprensa'
+import { conferenciaPendente, estadoImprensa, flashPendente, marcarLidas, polemicasEpoca, responderConferencia, type Noticia, type TipoNoticia } from '../core/imprensa'
 import { fatorAdeptos, humorDe, NOME_HUMOR, nivelHumor } from '../core/adeptos'
 import { lotacaoAtual } from '../core/estadio'
 import { rivalidade } from '../core/rivalidades'
@@ -10,6 +10,7 @@ import { estadoRivais } from '../core/rivalidade-viva'
 import { ExtremosRival, Temperatura, UltimosEncontros } from './Rivais'
 import { minhaPartida } from './comum'
 import { Emblema } from './Emblema'
+import { galaDaEpoca, NOME_PREMIO_GALA } from '../core/gala'
 import './imprensa.css'
 
 const ETIQUETA: Record<TipoNoticia, string> = {
@@ -35,6 +36,7 @@ export function ConferenciaCartao({ jogo, atualizar, momento = 'antes' }: { jogo
       {aberta && (
         <>
           <p className="im-pergunta">«{c.pergunta}»</p>
+          {polemicasEpoca(jogo) > 0 && <p className="nota im-polemicas">Polémicas esta época: {polemicasEpoca(jogo)}. À 3.ª a direção reage, à 5.ª abre um processo disciplinar.</p>}
           <div className="im-opcoes">
             {c.opcoes.map((o, i) => (
               <button key={i} className="botao im-opcao" onClick={() => { responderConferencia(jogo, i, momento); atualizar(jogo) }}>
@@ -45,6 +47,7 @@ export function ConferenciaCartao({ jogo, atualizar, momento = 'antes' }: { jogo
                   {efeito(o.confianca, 'Direção')}
                   {efeito(o.adeptos ?? 0, 'Adeptos')}
                   {o.promessa && <span className="im-ef promessa">{o.promessa === 'vencer' ? 'Promete vitória' : 'Promete não perder'}</span>}
+                  {o.rutura && <span className="im-ef menos">Risco de despedimento</span>}
                 </span>
               </button>
             ))}
@@ -159,9 +162,38 @@ export function Noticias({ jogo, atualizar }: { jogo: Jogo; atualizar: (j: Jogo)
   return (
     <div className="imprensa">
       <PainelAdeptos jogo={jogo} />
+      <GalaCartao jogo={jogo} sempre />
       <ConferenciaCartao jogo={jogo} atualizar={atualizar} momento="depois" />
       <ConferenciaCartao jogo={jogo} atualizar={atualizar} />
       {st.noticias.length ? <ListaNoticias noticias={st.noticias} novas={lidaAte} /> : <p className="nota">Ainda não há notícias. Joga a primeira jornada.</p>}
     </div>
+  )
+}
+
+/** Gala da 1.ª volta desta época: prémios da divisão e bónus da direção. No separador Jogo só aparece nas 3 jornadas seguintes. */
+export function GalaCartao({ jogo, sempre = false }: { jogo: Jogo; sempre?: boolean }) {
+  const g = galaDaEpoca(jogo)
+  if (!g || (!sempre && jogo.epoca.jornada - 1 > g.jornada + 2)) return null
+  const { mundo } = jogo
+  const eur = (v: number) => `${Math.round(v / 1000)} mil €`
+  const meta = { superada: 'Objetivo superado', cumprida: 'Objetivo cumprido', perto: 'Perto do objetivo', longe: 'Longe do objetivo' }[g.meta]
+  return (
+    <section className="cartao im-gala" data-testid="gala" aria-label="Gala da 1.ª volta">
+      <div className="im-conf-topo"><span className="im-etq imprensa">Gala da 1.ª volta</span></div>
+      <ul className="im-gala-lista">
+        {g.premios.map((p) => {
+          const c = mundo.clubes[p.clubeId]
+          const j = p.jogadorId !== undefined ? mundo.jogadores[p.jogadorId] : undefined
+          const det = p.tipo === 'marcador' ? `${p.valor} golos` : p.tipo === 'inverno' ? `${p.valor} pts` : `nota ${p.valor.toFixed(1)}`
+          return (
+            <li key={p.tipo} className={p.clubeId === jogo.clubeId ? 'meu' : ''}>
+              <span className="im-gala-premio">{NOME_PREMIO_GALA[p.tipo]}</span>
+              <span>{j ? `${j.curto} · ` : ''}{c?.nome ?? '?'} <span className="nota">({det})</span></span>
+            </li>
+          )
+        })}
+      </ul>
+      <p className="nota">Direção: {meta} ({g.posicao}.º, objetivo {g.alvo}.º).{g.bonus ? ` Bónus de ${eur(g.bonus)}.` : ''}{g.premiosDinheiro ? ` Prémios para o clube: ${eur(g.premiosDinheiro)}.` : ''}</p>
+    </section>
   )
 }

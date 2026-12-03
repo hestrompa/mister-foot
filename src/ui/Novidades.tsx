@@ -3,6 +3,14 @@ import { useState } from 'react'
 
 export const NOVIDADES: { data: string; itens: string[] }[] = [
   {
+    data: '03/12',
+    itens: [
+      'Gala da 1.ª volta: a meio do campeonato há prémios na tua divisão (melhor jogador, melhor marcador, revelação até aos 21 anos e campeão de inverno). Os teus premiados ganham moral e valor de mercado e o clube recebe dinheiro; ser campeão de inverno dá reputação ao mister.',
+      'Metas intermédias: à passagem da 1.ª volta a direção faz o balanço. Objetivo cumprido ou superado paga um bónus ao clube e sobe a confiança; longe do objetivo, a direção exige reação.',
+      'Conferências com risco: quando a confiança da direção está baixa, os jornalistas perguntam se o lugar está em risco. Atacar a direção em público pode dar despedimento no próprio dia. As declarações polémicas contam: à 3.ª da época a direção reage, à 5.ª abre um processo disciplinar.',
+    ],
+  },
+  {
     data: '02/12',
     itens: [
       'Mais propostas de outros clubes: durante a época há três janelas (jornadas 10, 17 e 24) em que clubes maiores podem chamar-te se a direção estiver contente contigo (confiança 60 ou mais), e cada proposta vale 3 jornadas. No verão, um título, uma subida ou um objetivo superado garantem pelo menos uma proposta. Cada proposta nova sai também nas notícias.',

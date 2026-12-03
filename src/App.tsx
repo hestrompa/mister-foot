@@ -51,7 +51,8 @@ import { avancarTorneio, jogarTorneio } from './core/torneios'
 import { Balneario, conflitosPendentes } from './ui/Balneario'
 import { registarFichas } from './core/fichas'
 import { avancarImprensa, noticiaExtra, noticiasPorLer } from './core/imprensa'
-import { AvisoRival, ConferenciaCartao, Noticias, PainelAdeptos } from './ui/Imprensa'
+import { AvisoRival, ConferenciaCartao, GalaCartao, Noticias, PainelAdeptos } from './ui/Imprensa'
+import { avancarGala, noticiasGala } from './core/gala'
 import { Historia } from './ui/Historia'
 import { EventoCartao } from './ui/Eventos'
 import { avancarEventos } from './core/eventos'
@@ -313,7 +314,7 @@ function Principal({ jogo, sair, atualizar }: { jogo: Jogo; sair: () => void; at
       <AvisoInvestidor jogo={jogo} />
       <AvisoTesouraria jogo={jogo} abrir={() => setSep('clube')} />
       <PreEpoca jogo={jogo} atualizar={atualizar} />
-      {!pendTaca && !pendEu && <><ConferenciaCartao jogo={jogo} atualizar={atualizar} momento="depois" /><AvisoRival jogo={jogo} /><ConferenciaCartao jogo={jogo} atualizar={atualizar} /></>}
+      {!pendTaca && !pendEu && <><GalaCartao jogo={jogo} /><ConferenciaCartao jogo={jogo} atualizar={atualizar} momento="depois" /><AvisoRival jogo={jogo} /><ConferenciaCartao jogo={jogo} atualizar={atualizar} /></>}
     </>
   )
 
@@ -352,6 +353,10 @@ function Principal({ jogo, sair, atualizar }: { jogo: Jogo; sair: () => void; at
       noticiaExtra(jogo, i.clubeId === jogo.clubeId ? 'meu' : 'liga', `${c.nome}: ${i.nome} investe ${euros(i.valor)}`, `Os bons resultados na ${nomeDivisao(mundo, c.divisao)} convenceram os investidores. O dinheiro já está na conta do clube.`)
     }
     avancarImprensa(jogo)
+    {
+      const g = avancarGala(jogo)
+      if (g) for (const n of noticiasGala(jogo, g)) noticiaExtra(jogo, n.meu ? 'meu' : 'liga', n.titulo, n.texto)
+    }
     avancarEventos(jogo)
     avancarPanteao(jogo)
     for (const d of descobertas(mundo, jogo.clubeId)) {

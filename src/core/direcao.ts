@@ -335,6 +335,14 @@ function reputacaoDosClubes(mundo: Mundo, epoca: Jogo['epoca']): void {
   }
 }
 
+/** Despedimento imediato (ex.: declarações contra a direção). Devolve true se despediu. */
+export function despedirJa(jogo: JogoComCarreira, motivo: string): boolean {
+  const st = estadoCarreira(jogo)
+  if (st.despedido) return false
+  despedir(jogo, st, motivo)
+  return true
+}
+
 function despedir(jogo: JogoComCarreira, st: EstadoCarreira, motivo: string) {
   const { mundo, epoca } = jogo
   const e = entradaAtual(st)
