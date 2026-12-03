@@ -49,9 +49,16 @@ export function repararEscalacao(jogo: Jogo, esc: Escalacao, indisp: ReadonlySet
   const { mundo, clubeId } = jogo
   const plantel = mundo.clubes[clubeId].plantel
   const mau = (id: number) => indisp.has(id) || !plantel.includes(id) || !mundo.jogadores[id]
-  if (!esc.titulares.some(mau)) return null
+  const ehGR = (id: number) => mundo.jogadores[id]?.posicao === 'GR'
+  // Um de campo ficou na baliza (o GR estava lesionado ou castigado) e já há um GR disponível: volta a baliza para ele.
+  const grLivre = esc.titulares[0] != null && !ehGR(esc.titulares[0])
+    ? plantel.filter((id) => ehGR(id) && !mau(id) && !esc.titulares.slice(1).includes(id)).sort((a, b) => mundo.jogadores[b].forca - mundo.jogadores[a].forca)[0]
+    : undefined
+  if (!esc.titulares.some(mau) && grLivre == null) return null
   const lugaresF = lugaresFormacao(esc.formacao)
   const titulares = [...esc.titulares]
+  const saiDaBaliza = grLivre != null ? titulares[0] : undefined
+  if (grLivre != null) titulares[0] = grLivre
   for (let i = 0; i < titulares.length; i++) {
     if (!mau(titulares[i])) continue
     const livres = plantel.filter((id) => !indisp.has(id) && !titulares.includes(id))
@@ -66,6 +73,7 @@ export function repararEscalacao(jogo: Jogo, esc: Escalacao, indisp: ReadonlySet
     titulares[i] = escolha
   }
   const suplentes = esc.suplentes.filter((id) => !titulares.includes(id) && !mau(id))
+  if (saiDaBaliza != null && !mau(saiDaBaliza) && !suplentes.includes(saiDaBaliza)) suplentes.unshift(saiDaBaliza)
   return { ...esc, titulares, suplentes }
 }
 
