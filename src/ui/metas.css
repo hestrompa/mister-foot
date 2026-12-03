@@ -25,3 +25,7 @@
 .gn-conquista span:first-child, .gn-serie span:first-child, .gn-nivel span:first-child { font-weight: 700; }
 @keyframes gn-entra { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .ganhos, .gn-linhas li { animation: none; } .mt-barra span { transition: none; } }
+.mt-cartas { display: flex; flex-direction: column; gap: 6px; border-top: 1px solid var(--linha); padding-top: 10px; }
+.mt-carta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; font-size: 14px; }
+.mt-carta-acao { display: flex; gap: 6px; min-width: 0; flex-wrap: wrap; }
+.mt-carta select { max-width: 100%; min-width: 0; background: var(--fundo); color: var(--texto); border: 1px solid var(--linha); border-radius: 8px; padding: 6px 8px; }

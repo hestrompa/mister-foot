@@ -1,7 +1,8 @@
 // Metas e recompensas no separador Jogo: nível do mister, meta da jornada e do mês, séries,
 // e o resumo "o que ganhaste" depois de cada jornada. Balanço da época no fim.
 import type { Jogo } from '../core/types'
-import { estadoMetas, metaAtual, nivelMister, proximosMarcos, TEXTO_META } from '../core/metas'
+import { useState } from 'react'
+import { estadoMetas, metaAtual, nivelMister, podeTreinar, proximosMarcos, TEXTO_META, usarCartaFolga, usarCartaTreino } from '../core/metas'
 import { euros } from '../core/formato'
 import './metas.css'
 
@@ -19,7 +20,7 @@ export function BarraNivel({ jogo }: { jogo: Jogo }) {
   )
 }
 
-export function PainelMetas({ jogo }: { jogo: Jogo }) {
+export function PainelMetas({ jogo, atualizar }: { jogo: Jogo; atualizar: (j: Jogo) => void }) {
   const meta = metaAtual(jogo)
   const st = estadoMetas(jogo)
   const mes = st.mes && st.mes.ano === jogo.epoca.ano && jogo.epoca.jornada >= st.mes.de && jogo.epoca.jornada <= st.mes.ate ? st.mes : undefined
@@ -57,6 +58,46 @@ export function PainelMetas({ jogo }: { jogo: Jogo }) {
             : <span className="mt-sub">Ganha 3 seguidos para o primeiro prémio de série.</span>}
         </div>
       </div>
+      <Cartas jogo={jogo} atualizar={atualizar} />
+    </div>
+  )
+}
+
+function Cartas({ jogo, atualizar }: { jogo: Jogo; atualizar: (j: Jogo) => void }) {
+  const st = estadoMetas(jogo)
+  const [escolha, setEscolha] = useState<number | ''>('')
+  const [erro, setErro] = useState('')
+  const c = st.cartas ?? { treino: 0, folga: 0 }
+  if (c.treino <= 0 && c.folga <= 0 && !st.avisoCarta) return null
+  const ids = c.treino > 0 ? podeTreinar(jogo) : []
+  const j = (id: number) => jogo.mundo.jogadores[id]
+  return (
+    <div className="mt-cartas" data-testid="cartas-treino">
+      <span className="mt-t">Cartas ganhas</span>
+      {c.treino > 0 && (
+        <div className="mt-carta">
+          <span>🃏 <b>{c.treino}</b> de treino: +1 de força a um jogador (uma vez por época cada)</span>
+          <span className="mt-carta-acao">
+            <select value={escolha} onChange={(e) => setEscolha(e.target.value === '' ? '' : Number(e.target.value))} aria-label="Jogador para a carta de treino">
+              <option value="">Escolher jogador</option>
+              {ids.map((id) => <option key={id} value={id}>{j(id).curto} ({j(id).posicao}, {j(id).forca})</option>)}
+            </select>
+            <button className="botao" disabled={escolha === ''} onClick={() => {
+              if (escolha === '') return
+              setErro(usarCartaTreino(jogo, escolha) ?? '')
+              setEscolha('')
+              atualizar(jogo)
+            }}>Usar</button>
+          </span>
+        </div>
+      )}
+      {c.folga > 0 && (
+        <div className="mt-carta">
+          <span>🃏 <b>{c.folga}</b> de folga: a moral do plantel sobe</span>
+          <button className="botao" onClick={() => { setErro(usarCartaFolga(jogo) ?? ''); atualizar(jogo) }}>Dar folga</button>
+        </div>
+      )}
+      {(erro || st.avisoCarta) && <span className="mt-sub" role="status">{erro || st.avisoCarta}</span>}
     </div>
   )
 }

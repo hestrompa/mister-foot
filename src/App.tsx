@@ -317,7 +317,7 @@ function Principal({ jogo, sair, atualizar }: { jogo: Jogo; sair: () => void; at
       <AvisoInvestidor jogo={jogo} />
       <AvisoTesouraria jogo={jogo} abrir={() => setSep('clube')} />
       <PreEpoca jogo={jogo} atualizar={atualizar} />
-      {!pendTaca && !pendEu && !epocaTerminada(jogo.epoca) && <PainelMetas jogo={jogo} />}
+      {!pendTaca && !pendEu && !epocaTerminada(jogo.epoca) && <PainelMetas jogo={jogo} atualizar={atualizar} />}
       {!pendTaca && !pendEu && <><GalaCartao jogo={jogo} /><ConferenciaCartao jogo={jogo} atualizar={atualizar} momento="depois" /><AvisoRival jogo={jogo} /><ConferenciaCartao jogo={jogo} atualizar={atualizar} /></>}
     </>
   )
