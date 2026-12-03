@@ -74,6 +74,8 @@ export interface EventoJogo {
   lance?: Lance
   /** Linha de relato curta em pt-PT (ex.: "Golo! R. Tavares de cabeça."). */
   texto: string
+  /** Minuto do prolongamento (91 a 120 da taça), não dos descontos da 2.ª parte. */
+  prol?: true
 }
 
 export interface EstatJogo {

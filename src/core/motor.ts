@@ -767,6 +767,8 @@ export function avancarMinuto(mundo: Mundo, estado: EstadoJogo): EventoJogo[] {
     const pc = Math.round((100 * x.posseAcum) / min)
     p.estat.posse = [pc, 100 - pc]
   }
+  // Minutos do prolongamento (taça): as cenas 2D precisam de saber para que lado se ataca.
+  if (p.prolongamento) for (const ev of evs) ev.prol = true
   estado.rng = rng.state()
   x.rngNota = rn.state()
   p.eventos.push(...evs)
@@ -1132,17 +1134,28 @@ export function batedorPenaltiAuto(mundo: Mundo, estado: EstadoJogo, lado: Lado)
  * desfaz o minuto e devolve `penalti: true`: o ecrã pára, o mister escolhe, e o mesmo minuto volta a ser jogado
  * igual (o gerador é o mesmo) até ao penálti, agora com o batedor escolhido.
  */
-export function avancarComPenalti(mundo: Mundo, estado: EstadoJogo, lado: Lado): { evs: EventoJogo[]; penalti: boolean } {
+export function avancarComPenalti(mundo: Mundo, estado: EstadoJogo, lado: Lado): { evs: EventoJogo[]; penalti: boolean; aviso?: EventoJogo } {
   const x = ex(estado)
   const escolhido = x.batedorPenalti != null
   const antes = JSON.stringify(estado)
   const evs = avancarMinuto(mundo, estado)
   if (escolhido || x.penaltiMinuto !== lado) return { evs, penalti: false }
+  // O aviso: só a falta que dá o penálti (quem é derrubado e por quem), sem o desfecho.
+  const pen = evs.find((ev) => ev.lado === lado && ev.lance?.origem === 'penalti')
+  let aviso: EventoJogo | undefined
+  if (pen?.lance) {
+    const p = estado.partida
+    const clube = mundo.clubes[lado === 'casa' ? p.casaId : p.foraId]
+    const vit = mundo.jogadores[pen.lance.rematadorId]
+    const def = pen.lance.defensorId != null ? mundo.jogadores[pen.lance.defensorId] : undefined
+    const txt = `Penálti para o ${clube?.nome ?? ''}! ${def ? `${def.curto} derruba ${vit?.curto ?? ''}` : `${vit?.curto ?? ''} é derrubado`} na área.`
+    aviso = { minuto: pen.minuto, tipo: 'oportunidade', lado, lance: pen.lance, texto: txt, ...(pen.prol ? { prol: true } : {}) }
+  }
   const snap = JSON.parse(antes) as EstadoJogo
   const partida = estado.partida
   for (const k of Object.keys(partida)) delete (partida as unknown as Record<string, unknown>)[k]
   Object.assign(partida, snap.partida)
   for (const k of Object.keys(estado)) if (k !== 'partida') delete (estado as Record<string, unknown>)[k]
   Object.assign(estado, { ...snap, partida })
-  return { evs: [], penalti: true }
+  return { evs: [], penalti: true, ...(aviso ? { aviso } : {}) }
 }

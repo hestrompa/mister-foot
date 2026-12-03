@@ -63,6 +63,10 @@ export interface CenaRepeticao {
   festa?: { tipo: TipoFesta; t: number }
   /** Cartão ou lesão encenado: quem, e o instante do cartão (ou de ficar no chão). */
   incidente?: { tipo: 'amarelo' | 'vermelho' | 'lesao'; jogadorId: number; t: number }
+  /** Minuto do prolongamento (para o lado de ataque). */
+  prol?: boolean
+  /** Instante (s) onde o desenho começa (penálti já assinalado: começa na marcação). */
+  inicio?: number
 }
 
 /** Festejos: corrida à bandeirola, deslizar de joelhos, para os adeptos, para o banco, ou monte de jogadores. */
@@ -72,9 +76,13 @@ export const TEXTO_FESTA: Record<TipoFesta, string> = {
   banco: 'Corre para o banco!', monte: 'Monte de jogadores em cima dele!',
 }
 
-/** Em que parte do jogo está um minuto (0 = 1.ª parte, 1 = 2.ª, 2 e 3 = prolongamento). */
-export function parteDoJogo(minuto: number): number {
-  return minuto <= 45 ? 0 : minuto <= 90 ? 1 : minuto <= 105 ? 2 : 3
+/**
+ * Em que parte do jogo está um minuto (0 = 1.ª parte, 1 = 2.ª, 2 e 3 = prolongamento).
+ * Os minutos depois do 90 são descontos da 2.ª parte, a não ser que `prol` diga que são do prolongamento.
+ */
+export function parteDoJogo(minuto: number, prol = false): number {
+  if (!prol) return minuto <= 45 ? 0 : 1
+  return minuto <= 105 ? 2 : 3
 }
 
 /** Uma finta do condutor e o carrinho falhado do adversário que a sofre. */
@@ -261,7 +269,7 @@ export function criarRepeticao(ev: EventoJogo, emCampo: Record<Lado, EmCampoRep>
     tRemate: g.tRemate, tFim: g.tFim, duracao, dt: DT,
     caricas: todos.map(({ id, lado, num, pos, am }) => ({ id, lado, num, pos, ...(am ? { am } : {}) })),
     quadros, bola: g.bola, acoes: g.acoes, cortes: g.corte != null ? [g.corte] : [], ...(g.festa ? { festa: g.festa } : {}),
-    espelhar: (atac === 'casa') !== (parteDoJogo(ev.minuto) % 2 === 0),
+    espelhar: (atac === 'casa') !== (parteDoJogo(ev.minuto, ev.prol) % 2 === 0), ...(ev.prol ? { prol: true } : {}),
   }
 }
 
@@ -917,6 +925,8 @@ export interface MinutoAmbiente {
   remate?: { lado: Lado; lance: Lance }
   /** Canto deste minuto (sem remate, ou a seguir a um remate desviado). */
   canto?: Lado
+  /** Minuto do prolongamento (senão, depois do 90 são descontos da 2.ª parte). */
+  prol?: boolean
   semente: number
 }
 
@@ -1351,7 +1361,7 @@ export function criarAmbiente(m: MinutoAmbiente): CenaRepeticao {
     rematadorId: (modo === 'remate' || modo === 'canto' ? protagonista?.id : comFim?.id) ?? comFim?.id ?? -1,
     tRemate: D + 1, tFim: D + 1,
     duracao: D, dt: DT, caricas: todos.map(({ id, lado, num, pos, am }) => ({ id, lado, num, pos, ...(am ? { am } : {}) })),
-    quadros, bola, acoes, cortes, espelhar: parteDoJogo(m.minuto) % 2 === 1, ambiente: true,
+    quadros, bola, acoes, cortes, espelhar: parteDoJogo(m.minuto, m.prol) % 2 === 1, ambiente: true, ...(m.prol ? { prol: true } : {}),
   }
 }
 
@@ -1361,7 +1371,7 @@ export function fimEmCampo(c: CenaRepeticao): { pos: Record<number, [number, num
   const q0 = c.quadros[Math.max(0, c.quadros.length - 2)]
   const b = bolaEm(c, c.duracao)
   // Cenas de lance: o atacante vai para a direita e `espelhar` roda; aqui a casa vai para a direita na 1.ª parte.
-  const rodaLance = c.ambiente ? false : c.espelhar !== (parteDoJogo(c.minuto) % 2 === 1)
+  const rodaLance = c.ambiente ? false : c.espelhar !== (parteDoJogo(c.minuto, c.prol) % 2 === 1)
   const conv = (x: number, y: number): [number, number] => (rodaLance ? [COMPRIMENTO - x, LARGURA - y] : [x, y])
   const pos: Record<number, [number, number]> = {}
   const vel: Record<number, [number, number]> = {}
@@ -1488,7 +1498,29 @@ export function criarIncidente(ev: EventoJogo, emCampo: Record<Lado, EmCampoRep>
     rematadorId: prot.id, ...(lesao ? {} : { passadorId: vit.id }),
     tRemate: duracao + 1, tFim: tCartao, duracao, dt: DT,
     caricas: todos.map(({ id, lado, num, pos, am }) => ({ id, lado, num, pos, ...(am ? { am } : {}) })),
-    quadros, bola, acoes, cortes: [], espelhar: (atac === 'casa') !== (parteDoJogo(ev.minuto) % 2 === 0),
+    quadros, bola, acoes, cortes: [], espelhar: (atac === 'casa') !== (parteDoJogo(ev.minuto, ev.prol) % 2 === 0), ...(ev.prol ? { prol: true } : {}),
     incidente: { tipo: ev.tipo, jogadorId: prot.id, t: tCartao },
   }
+}
+
+/**
+ * Penálti assinalado, antes de o mister escolher quem bate: só a jogada até à falta, sem o desfecho.
+ * `cena` é a repetição do penálti (criarRepeticao); o texto é o do aviso.
+ */
+export function cenaPenaltiAssinalado(cena: CenaRepeticao, texto: string): CenaRepeticao {
+  const corte = cena.cortes[0] ?? cena.tRemate
+  const dur = Math.max(DT, corte - 0.02)
+  const n = Math.min(cena.quadros.length, Math.floor(dur / cena.dt) + 1)
+  const bola = cena.bola.filter((b) => b.t <= dur)
+  return {
+    ...cena, texto, desfecho: 'fora', duracao: Math.round(dur * 100) / 100,
+    tRemate: dur + 10, tFim: dur + 10, quadros: cena.quadros.slice(0, n), bola: bola.length ? bola : cena.bola.slice(0, 1),
+    acoes: cena.acoes.filter((a) => a.t <= dur), cortes: [], festa: undefined, inicio: undefined,
+  }
+}
+
+/** Repetição do penálti depois do aviso: começa já na marcação (a falta já se viu). */
+export function cenaDepoisDoAviso(cena: CenaRepeticao): CenaRepeticao {
+  if (cena.origem !== 'penalti' || !cena.cortes.length) return cena
+  return { ...cena, inicio: cena.cortes[0] + 0.35 }
 }

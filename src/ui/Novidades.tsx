@@ -5,6 +5,8 @@ export const NOVIDADES: { data: string; itens: string[] }[] = [
   {
     data: '03/12',
     itens: [
+      'Corrigido: no penálti a favor, a escolha de quem bate aparecia antes de se ver o penálti. Agora primeiro vê-se a jogada e a falta na área (e a linha «Penálti para...» no relato), e só depois escolhes o batedor; o remate começa já na marca.',
+      'Corrigido: nos descontos depois dos 90 minutos as equipas trocavam de lado no campo 2D e atacavam para a baliza errada. Os descontos são da 2.ª parte; só no prolongamento da Taça se volta a trocar.',
       'Estilos de jogo: no plano de jogo (e a meio do jogo, no painel Equipa) escolhes posse de bola, jogo direto, contra-ataque ou misto. Vê-se no campo 2D (bloco baixo, pressão alta a subir, bolas longas, passe curto), nas estatísticas (passes e contra-ataques) e no relato. Os clubes da IA também têm estilo, e a antevisão diz-te qual e como o contrariar.',
       'Melhores momentos: no fim de cada jogo (liga, Taça e Europa) há o resumo com os golos, as expulsões e as melhores ocasiões em caricas. "Ver o resumo" passa-os seguidos, ou escolhes um. Mesmo saltando o jogo, os lances ficam para ver.',
       'Câmara lenta: nas repetições há um botão para ver o lance todo em câmara lenta (fica guardado para as seguintes).',
