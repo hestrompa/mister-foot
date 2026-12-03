@@ -3,7 +3,7 @@
 // sempre com semente, para a mesma jogada dar sempre a mesma repetição.
 // Coordenadas em metros: campo 105 x 68, a equipa que ataca vai sempre para a direita (x = 105).
 import { createRng, type Rng } from './rng'
-import { cartoesDoJogo, posicaoDoLugar, type CartaoJogo } from './motor'
+import { cartoesDoJogo, posicaoDoLugar, type CartaoJogo, type Perigo } from './motor'
 import { posicoesDe } from './posicoes'
 import type { Escalacao, EventoJogo, Lado, Lance } from './partida'
 import type { Mundo, Posicao } from './types'
@@ -85,6 +85,7 @@ export interface AcaoRep {
    * 'defesa': grande defesa do autor (guarda-redes); 'joelhos': o autor desliza de joelhos a festejar.
    */
   tipo: 'finta' | 'falta' | 'tabela' | 'chapeu' | 'defesa' | 'joelhos' | 'curto' | 'entrada' | 'poste2' | 'marcacao' | 'arrancada' | 'desarme' | 'corte' | 'bloqueio' | 'lancamento' | 'cabeca' | 'cartao' | 'lesao' | 'recarga' | 'desvio' | 'trave' | 'ressalto' | 'dividida'
+    | 'foradejogo' | 'agarra' | 'pressao' | 'livre'
   /** Instante da finta. */
   t: number
   /** Quem finta e quem vai ao chão. */
@@ -903,6 +904,10 @@ export interface MinutoAmbiente {
   remate?: { lado: Lado; lance: Lance }
   /** Canto deste minuto (sem remate, ou a seguir a um remate desviado). */
   canto?: Lado
+  /** Esquema ensaiado do canto (curto, entrada da área, segundo poste). */
+  cantoEsquema?: Lance['esquema']
+  /** Jogada de perigo sem remate deste minuto (corte, fora de jogo, pressão, livre...). */
+  perigo?: Perigo
   semente: number
 }
 
@@ -934,8 +939,8 @@ export function criarAmbiente(m: MinutoAmbiente): CenaRepeticao {
   const acoes: AcaoRep[] = []
   const cortes: number[] = []
   let b0: Pt = m.antes ? { ...m.antes.bola } : { x: COMPRIMENTO / 2, y: LARGURA / 2 }
-  const modo: 'saida' | 'remate' | 'canto' | 'passes' | 'perda' = reinicio ? 'saida'
-    : m.remate && m.remate.lado === posse ? 'remate' : m.canto === posse ? 'canto' : mantem ? 'passes' : 'perda'
+  const modo: 'saida' | 'remate' | 'canto' | 'perigo' | 'passes' | 'perda' = reinicio ? 'saida'
+    : m.remate && m.remate.lado === posse ? 'remate' : m.canto === posse ? 'canto' : m.perigo && m.perigo.lado === posse ? 'perigo' : mantem ? 'passes' : 'perda'
 
   /** Posição de cada um em função da bola e de quem a tem. */
   const alvoBloco = (c: Lugar, b: Pt, comBola: Lado): Pt => {
@@ -1108,17 +1113,62 @@ export function criarAmbiente(m: MinutoAmbiente): CenaRepeticao {
     parada = { ...C }
     b0 = { ...C }
     protagonista = marcador
-    // Cruzamento e alívio de cabeça do melhor defesa no ar.
-    const H = { x: campoX(posse, 94 + r() * 4), y: 29 + r() * 10 }
-    const cortador = maisPerto(dfd.filter((c) => c.pos !== 'AV'), H).slice(0, 3).sort((a, b) => (b.a.def + b.a.fis) - (a.a.def + a.a.fis))[0]
-    const vCruz = dist(C, H) / 0.7
-    agenda.push({ t: 0.35, f: () => { lancar(C, H, 0.35, vCruz, undefined, 4, { zFim: 1.8 }); if (cortador) vai.set(cortador, { p: H, ate: 1.05, corre: true }) } })
-    agenda.push({ t: 1.05, f: () => {
-      const fim = { x: campoX(posse, 66 + r() * 10), y: clamp(H.y + (r() - 0.5) * 30, 4, 64) }
-      if (cortador) acoes.push({ tipo: 'cabeca', t: voo!.t1, autorId: cortador.id, vitimaId: cortador.id, de: H, ate: fim })
-      const quem = maisPerto(todos.filter((c) => c.pos !== 'GR'), fim)[0]
-      lancar(H, fim, voo!.t1, 16, quem, 3, { depois: 'parada' })
-    } })
+    // Esquema ensaiado do plano: canto curto, atrasado para a entrada da área, ou ao segundo poste.
+    const esq = m.cantoEsquema
+    const perto = lado < 34 ? 1 : -1 // sentido do y para dentro do campo
+    let de = C, tCruz = 0.35
+    if (esq === 'curto' && marcador) {
+      // Um colega vem receber perto e cruza de um ângulo melhor.
+      const apoio = ata.filter((c) => c !== marcador && !naArea.includes(c)).sort((a, b) => b.a.pas - a.a.pas)[0] ?? naArea[naArea.length - 1]
+      if (apoio) {
+        const K = { x: C.x - dir(posse) * 5, y: lado + perto * 6 }
+        sitio.set(apoio, K)
+        pos[iDe(apoio)] = { ...K }
+        de = { x: K.x - dir(posse) * 0.8, y: K.y + perto * 0.5 }
+        de = K
+        agenda.push({ t: 0.3, f: () => { lancar(C, K, 0.3, 16, undefined, 0, { depois: 'parada' }); acoes.push({ tipo: 'curto', t: 0.3, autorId: marcador.id, vitimaId: apoio.id, de: C, ate: K }) } })
+        tCruz = 0.9
+      }
+    }
+    if (esq === 'entrada') {
+      // Atrasado e rasteiro para a entrada da área; um defesa sai a fechar e bloqueia.
+      const E = { x: campoX(posse, 86 + r() * 2), y: 34 + perto * (2 + r() * 6) }
+      const quem = ata.filter((c) => !naArea.includes(c) && c !== marcador && c.pos !== 'DEF')[0] ?? naArea[0]
+      const fecha = maisPerto(dfd, E)[0]
+      if (quem) {
+        vai.set(quem, { p: E, ate: 0.95, corre: true })
+        const tE = 0.35 + Math.max(0.2, dist(C, E) / 26)
+        vai.set(quem, { p: E, ate: tE, corre: true })
+        agenda.push({ t: 0.35, f: () => { lancar(C, E, 0.35, 26, quem); acoes.push({ tipo: 'entrada', t: 0.35, autorId: quem.id, vitimaId: quem.id, de: C, ate: E }) } })
+        if (fecha) {
+          const tB = Math.min(1.7, tE + 0.3)
+          vai.set(fecha, { p: { x: E.x + dir(posse) * 1.5, y: E.y }, ate: tB, corre: true })
+          agenda.push({ t: tB, f: () => {
+            acoes.push({ tipo: 'bloqueio', t: tB, autorId: fecha.id, vitimaId: quem.id, de: { ...P(fecha) }, ate: { ...P(fecha) } })
+            const fim = { x: campoX(posse, 62 + r() * 10), y: clamp(E.y + (r() - 0.5) * 30, 4, 64) }
+            dono = undefined
+            lancar({ x: bAtual.x, y: bAtual.y }, fim, tB, 16, maisPerto(todos.filter((c) => c.pos !== 'GR'), fim)[0], 2)
+          } })
+        }
+      }
+    } else {
+      // Cruzamento (ao segundo poste, no esquema 'area') e alívio de cabeça do melhor defesa no ar.
+      const H = esq === 'area' ? { x: campoX(posse, 96 + r() * 2), y: 34 - perto * (3 + r() * 4) } : { x: campoX(posse, 94 + r() * 4), y: 29 + r() * 10 }
+      const cortador = maisPerto(dfd.filter((c) => c.pos !== 'AV'), H).slice(0, 3).sort((a, b) => (b.a.def + b.a.fis) - (a.a.def + a.a.fis))[0]
+      agenda.push({ t: tCruz, f: () => {
+        const ini = { x: bAtual.x, y: bAtual.y }
+        lancar(ini, H, tCruz, Math.min(34, dist(ini, H) / 0.9), undefined, 4, { zFim: 1.8 })
+        const tH = voo!.t1
+        if (cortador) vai.set(cortador, { p: H, ate: tH, corre: true })
+        if (esq === 'area') acoes.push({ tipo: 'poste2', t: tCruz, autorId: (marcador ?? cortador)!.id, vitimaId: (marcador ?? cortador)!.id, de, ate: H })
+        agenda.push({ t: tH, f: () => {
+          const fim = { x: campoX(posse, 66 + r() * 10), y: clamp(H.y + (r() - 0.5) * 30, 4, 64) }
+          if (cortador) acoes.push({ tipo: 'cabeca', t: tH, autorId: cortador.id, vitimaId: cortador.id, de: H, ate: fim })
+          const quem = maisPerto(todos.filter((c) => c.pos !== 'GR'), fim)[0]
+          lancar(H, fim, tH, 16, quem, 3, { depois: 'parada' })
+        } })
+      } })
+    }
   } else if (modo === 'remate') {
     const l = m.remate!.lance
     const rem = todos.find((c) => c.id === l.rematadorId && c.lado === posse) ?? daEquipa(posse).find((c) => c.pos === 'AV') ?? daEquipa(posse)[0]
@@ -1175,6 +1225,159 @@ export function criarAmbiente(m: MinutoAmbiente): CenaRepeticao {
         if (grD) vai.set(grD, { p: { x: campoX(posse, 103.8), y: lerp(34, A.y, 0.25) }, ate: tRem + 1 })
       }
     } })
+  } else if (modo === 'perigo') {
+    const pg = m.perigo!
+    const ata = daEquipa(posse)
+    const dfd = daEquipa(outroLado(posse))
+    const grD = todos.find((c) => c.lado !== posse && c.pos === 'GR')
+    const A = ata.find((c) => c.id === pg.atacanteId) ?? ata.find((c) => c.pos === 'AV') ?? ata[0]
+    const Dd = dfd.find((c) => c.id === pg.defensorId) ?? maisPerto(dfd, P(A))[0]
+    const yc = pg.corredor === -1 ? 14 + r() * 8 : pg.corredor === 1 ? 46 + r() * 8 : 28 + r() * 12
+    const golo = { x: campoX(posse, 105), y: 34 }
+    protagonista = A
+    /** Alívio da defesa para longe (a bola fica parada ou com quem chegar). */
+    const aliviar = (de: Pt, t0: number, quem?: Lugar) => {
+      const fim = { x: campoX(posse, 55 + r() * 15), y: clamp(de.y + (r() - 0.5) * 34, 4, 64) }
+      const recebe = maisPerto(todos.filter((c) => c.pos !== 'GR' && c !== quem), fim)[0]
+      lancar(de, fim, t0, 20, undefined, 5, { depois: 'parada' })
+      if (recebe) vai.set(recebe, { p: fim, ate: voo!.t1 + 0.5, corre: true })
+    }
+    if (pg.tipo === 'livre' && A) {
+      // Livre à entrada da área: barreira a 9,15 m, batedor na bola, os outros na área.
+      const F = { x: campoX(posse, 76 + r() * 6), y: clamp(yc, 12, 56) }
+      const bat = ata.find((c) => c.id === pg.batedorId) ?? A
+      protagonista = bat
+      const ux = golo.x - F.x, uy = golo.y - F.y, L = Math.hypot(ux, uy) || 1
+      const barreira = maisPerto(dfd, F).slice(0, 4)
+      const sitio = new Map<Lugar, Pt>()
+      barreira.forEach((c, i) => sitio.set(c, { x: F.x + (ux / L) * 9.15 - (uy / L) * (i - 1.5) * 0.9, y: F.y + (uy / L) * 9.15 + (ux / L) * (i - 1.5) * 0.9 }))
+      const naArea = ata.filter((c) => c !== bat).sort((a, b) => (b.a.fis + b.a.rem) - (a.a.fis + a.a.rem)).slice(0, 4)
+      naArea.forEach((c, i) => sitio.set(c, { x: campoX(posse, 91 + r() * 3), y: 26 + i * 5 + r() }))
+      dfd.filter((c) => !barreira.includes(c)).forEach((c, i) => sitio.set(c, { x: campoX(posse, 93 + (i % 2) * 2), y: 25 + i * 4 }))
+      sitio.set(bat, { x: F.x - (ux / L) * 1.2, y: F.y - (uy / L) * 1.2 })
+      if (grD) sitio.set(grD, { x: campoX(posse, 103.6), y: 34 + (F.y < 34 ? -1.5 : 1.5) })
+      colocar((c) => sitio.get(c) ?? alvoBloco(c, F, posse))
+      parada = { ...F }
+      b0 = { ...F }
+      acoes.push({ tipo: 'livre', t: 0.15, autorId: bat.id, vitimaId: bat.id, de: F, ate: F })
+      if (pg.esquema === 'direto') {
+        // À barreira: a bola bate num deles e sobra para fora da área.
+        const alvoB = barreira[Math.floor(r() * barreira.length)]
+        const B = alvoB ? { ...sitio.get(alvoB)! } : { x: F.x + (ux / L) * 9, y: F.y + (uy / L) * 9 }
+        agenda.push({ t: 0.55, f: () => {
+          lancar(F, B, 0.55, 24, undefined, 0.8)
+          if (alvoB) agenda.push({ t: voo!.t1, f: () => { acoes.push({ tipo: 'bloqueio', t: voo!.t1, autorId: alvoB.id, vitimaId: bat.id, de: B, ate: B }); aliviar(B, voo!.t1, alvoB) } })
+        } })
+      } else {
+        // Cruzado para a área: o melhor no ar deles corta de cabeça.
+        const H = { x: campoX(posse, 94 + r() * 4), y: 28 + r() * 12 }
+        const cortador = maisPerto(dfd.filter((c) => !barreira.includes(c)), H)[0] ?? Dd
+        agenda.push({ t: 0.55, f: () => {
+          lancar(F, H, 0.55, 20, undefined, 4, { zFim: 1.8 })
+          if (cortador) vai.set(cortador, { p: H, ate: voo!.t1, corre: true })
+          agenda.push({ t: voo!.t1, f: () => { if (cortador) acoes.push({ tipo: 'cabeca', t: voo!.t1, autorId: cortador.id, vitimaId: cortador.id, de: H, ate: H }); aliviar(H, voo!.t1, cortador) } })
+        } })
+      }
+    } else if (pg.tipo === 'pressao' && A && Dd) {
+      // Pressão alta: quem sai a jogar lá atrás perde a bola para quem pressiona.
+      const Q = { x: campoX(posse, 22 + r() * 12), y: clamp(yc, 8, 60) }
+      let tP = 0.35 + r() * 0.3
+      let alvoP0 = { ...b0 }
+      if (dist(b0, Q) > 20) {
+        colocar((c) => (c === A ? { ...Q } : c === Dd ? { x: Q.x + dir(posse) * 5, y: Q.y + 2 } : alvoBloco(c, Q, posse)))
+        b0 = { ...Q }
+        alvoP0 = { ...Q }
+        dono = A; decide = 99; conduz = { x: b0.x + dir(posse) * 2, y: b0.y + (r() - 0.5) * 3 }
+      } else {
+        // A bola chega-lhe num passe curto e a pressão cai-lhe em cima antes de a dominar.
+        const R = { x: P(A).x, y: P(A).y }
+        const B0 = { ...b0 }
+        const vP = clamp(dist(B0, R) / 0.4, 10, 26)
+        parada = { ...B0 }
+        vai.set(A, { p: R, ate: 1 })
+        agenda.push({ t: 0.05, f: () => lancar(B0, R, 0.05, vP, undefined, 0, { depois: 'parada' }) })
+        tP = Math.max(tP, 0.05 + Math.max(0.2, dist(B0, R) / vP) + 0.1)
+        alvoP0 = R
+      }
+      const alvoP = alvoP0
+      tP = Math.min(1.3, Math.max(tP, dist(P(Dd), alvoP) / vMax(Dd) + 0.15))
+      vai.set(Dd, { p: { x: alvoP.x + dir(posse) * 1, y: alvoP.y }, ate: tP, corre: true })
+      agenda.push({ t: tP, f: () => {
+        acoes.push({ tipo: 'pressao', t: tP, autorId: Dd.id, vitimaId: A.id, de: { ...P(Dd) }, ate: { ...P(A) } })
+        // Ainda longe da bola: estica-se e desvia-a para si (a bola vai ter com ele, sem saltar).
+        if (dist(P(Dd), bAtual) > 2) { lancar({ x: bAtual.x, y: bAtual.y }, { ...P(Dd) }, tP, 18, Dd); return }
+        voo = undefined; parada = undefined
+        dono = Dd; conduz = { x: P(Dd).x - dir(posse) * 8, y: clamp(P(Dd).y + (34 - P(Dd).y) * 0.4, 4, 64) }; decide = tP + 0.6
+      } })
+    } else if (A) {
+      // Ataque instalado no último terço.
+      const S = { x: campoX(posse, 64 + r() * 6), y: lerp(yc, 34, 0.5) }
+      if (proprioX(posse, b0.x) < 55) { colocar((c) => alvoBloco(c, S, posse)); b0 = { ...S } }
+      const portador = maisPerto(ata.filter((c) => c !== A), b0)[0] ?? A
+      parada = { ...b0 }
+      if (pg.tipo === 'foradejogo') {
+        // Passe de rutura, mas o avançado partiu cedo: a bandeirola sobe.
+        const linha = Math.max(...dfd.map((c) => proprioX(posse, P(c).x)))
+        const R0 = { x: campoX(posse, Math.min(97, linha + 2.5)), y: clamp(P(A).y, 14, 54) }
+        vai.set(A, { p: R0, ate: 0.6, corre: true })
+        const T = { x: campoX(posse, Math.min(99, linha + 9)), y: clamp(R0.y + (34 - R0.y) * 0.3, 10, 58) }
+        vai.set(portador, { p: { x: b0.x - dir(posse) * 0.8, y: b0.y }, ate: 0.55, corre: true })
+        agenda.push({ t: 0.55, f: () => {
+          lancar({ x: bAtual.x, y: bAtual.y }, T, 0.55, Math.max(22, dist(bAtual, T) / 1.1), undefined, 0.6, { depois: 'parada' })
+          vai.set(A, { p: T, ate: voo!.t1 + 0.4, corre: true })
+          acoes.push({ tipo: 'foradejogo', t: 0.75, autorId: A.id, vitimaId: A.id, de: R0, ate: T })
+        } })
+      } else {
+        // Cruzamento da ala para a área (corte do defesa ou saída do guarda-redes) ou desarme na entrada da área.
+        if (pg.tipo === 'desarme' && Dd) {
+          const R0 = { x: campoX(posse, 80 + r() * 4), y: lerp(yc, 34, 0.6) }
+          if (dist(b0, R0) > 12 || dist(P(A), R0) > 3) {
+            colocar((c) => (c === A ? { x: R0.x - dir(posse) * 0.8, y: R0.y } : alvoBloco(c, R0, posse)))
+            b0 = { ...R0 }
+            parada = undefined
+            dono = A; decide = 99
+          } else {
+            vai.set(A, { p: R0, ate: 0.5, corre: true })
+            agenda.push({ t: 0.1, f: () => lancar(b0, R0, 0.1, Math.max(12, dist(b0, R0) / 0.45), A) })
+          }
+          const tD = 0.95 + r() * 0.2
+          agenda.push({ t: 0.6, f: () => { conduz = { x: campoX(posse, 92), y: lerp(R0.y, 34, 0.5) }; decide = 99; vai.set(Dd, { p: { x: campoX(posse, 89), y: lerp(R0.y, 34, 0.5) }, ate: tD, corre: true }) } })
+          agenda.push({ t: tD, f: () => {
+            acoes.push({ tipo: 'desarme', t: tD, autorId: Dd.id, vitimaId: A.id, de: { ...P(Dd) }, ate: { ...P(A) } })
+            dono = undefined; aliviar({ x: bAtual.x, y: bAtual.y }, tD, Dd)
+          } })
+        } else {
+          const W = { x: campoX(posse, 88 + r() * 6), y: pg.corredor === 1 ? 60 + r() * 4 : pg.corredor === -1 ? 4 + r() * 4 : (r() < 0.5 ? 8 : 60) }
+          const ala = maisPerto(ata.filter((c) => c !== A), W)[0] ?? portador
+          let tX = 0.3
+          if (dist(b0, W) > 14) {
+            // Corte de plano: a bola já está na ala, nos pés de quem vai cruzar.
+            colocar((c) => (c === ala ? { x: W.x - dir(posse) * 0.8, y: W.y } : alvoBloco(c, W, posse)))
+            b0 = { ...W }
+            parada = { ...W }
+          } else {
+            vai.set(ala, { p: W, ate: 0.62, corre: true })
+            agenda.push({ t: 0.1, f: () => lancar(b0, W, 0.1, 22, undefined, 0.6, { depois: 'parada' }) })
+            tX = 0.15 + Math.max(0.2, dist(b0, W) / 22)
+          }
+          const H = { x: campoX(posse, pg.tipo === 'gr' ? 99 + r() * 2 : 95 + r() * 3), y: 30 + r() * 8 }
+          vai.set(A, { p: { x: H.x - dir(posse) * 3, y: H.y + 2 }, ate: 1.0, corre: true })
+          agenda.push({ t: tX, f: () => {
+            lancar({ x: bAtual.x, y: bAtual.y }, H, tX, clamp(dist(bAtual, H) / 0.9, 20, 34), undefined, 3.2, { zFim: 1.6 })
+            const tC = voo!.t1
+            vai.set(A, { p: H, ate: tC, corre: true })
+            if (pg.tipo === 'gr' && grD) {
+              vai.set(grD, { p: H, ate: tC + 0.6, corre: true })
+              agenda.push({ t: tC, f: () => { acoes.push({ tipo: 'agarra', t: tC, autorId: grD.id, vitimaId: A.id, de: H, ate: H }); dono = grD; decide = 99; conduz = { ...H } } })
+            } else {
+              const cort = Dd ?? maisPerto(dfd, H)[0]
+              if (cort) vai.set(cort, { p: { x: H.x + dir(posse) * 0.6, y: H.y }, ate: tC, corre: true })
+              agenda.push({ t: tC, f: () => { if (cort) acoes.push({ tipo: r() < 0.5 ? 'cabeca' : 'corte', t: tC, autorId: cort.id, vitimaId: A.id, de: H, ate: H }); aliviar(H, tC, cort) } })
+            }
+          } })
+        }
+      }
+    }
   } else if (modo === 'perda') {
     // Quem tinha a bola perde-a: desarme de quem está perto ou corte de um passe.
     const antigo = outroLado(posse)
@@ -1302,8 +1505,8 @@ export function criarAmbiente(m: MinutoAmbiente): CenaRepeticao {
   const bFim = bola[bola.length - 1]
   const comFim = dono ?? (voo?.para) ?? maisPerto(daEquipa(posse), bFim)[0]
   return {
-    minuto: m.minuto, atacante: posse, origem: modo === 'canto' ? 'canto' : modo === 'remate' ? (m.remate!.lance.origem === 'longe' ? 'longe' : 'jogada') : 'jogada', desfecho: 'fora', texto: '',
-    rematadorId: (modo === 'remate' || modo === 'canto' ? protagonista?.id : comFim?.id) ?? comFim?.id ?? -1,
+    minuto: m.minuto, atacante: posse, origem: modo === 'canto' ? 'canto' : modo === 'perigo' && m.perigo!.tipo === 'livre' ? 'livre' : modo === 'remate' ? (m.remate!.lance.origem === 'longe' ? 'longe' : 'jogada') : 'jogada', desfecho: 'fora', texto: '',
+    rematadorId: (modo === 'remate' || modo === 'canto' || modo === 'perigo' ? protagonista?.id : comFim?.id) ?? comFim?.id ?? -1,
     tRemate: D + 1, tFim: D + 1,
     duracao: D, dt: DT, caricas: todos.map(({ id, lado, num, pos, am }) => ({ id, lado, num, pos, ...(am ? { am } : {}) })),
     quadros, bola, acoes, cortes, espelhar: parteDoJogo(m.minuto) % 2 === 1, ambiente: true,

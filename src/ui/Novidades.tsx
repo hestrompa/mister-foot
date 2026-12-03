@@ -5,6 +5,8 @@ export const NOVIDADES: { data: string; itens: string[] }[] = [
   {
     data: '03/12',
     itens: [
+      'Minutos sem lance com mais vida: no campo 2D e no relato aparecem cortes providenciais, carrinhos na área, foras de jogo, saídas do guarda-redes, roubos de bola na pressão alta e livres ensaiados afastados pela defesa. Os cantos seguem o esquema do plano (curto, atrasado para a entrada da área ou ao segundo poste). Em 3000 jogos simulados, os minutos sem nada passaram de 70% para 46%, com os mesmos golos e resultados.',
+      'Jogos mais imprevisíveis: quem sofre (e fica a perder por um ou empatado) carrega uns minutos à procura da resposta e deixa espaço atrás; o jogo começa mais estudado e parte-se no fim com o cansaço; quem ganha por muito relaxa; a perder por um nos últimos dez minutos joga-se com o desespero (o público empurra mais a equipa da casa). Os treinadores da IA reagem a uma expulsão (tiram um avançado para fechar) e ao intervalo quando perdem por dois. Mais golos depois dos 80\' (12% para 15%), mesma média de golos.',
       'Penálti a favor no jogo ao vivo (liga, Taça e Europa): o jogo pára e escolhes quem bate, vendo o remate, a nota do jogo e quem é frio sob pressão. Se saltares o jogo, bate o habitual.',
       'Instruções individuais a meio do jogo: no painel Equipa podes mandar um jogador subir, segurar, rematar de longe ou marcar de perto um adversário, e o efeito aparece na linha das decisões.',
       'Corrigido: uma mudança logo nos primeiros minutos do jogo era dada como "a correr pior" mesmo a ganhar (um só remate antes contava como um ritmo enorme).',

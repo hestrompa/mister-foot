@@ -25,6 +25,7 @@ const ROTULO_ACAO: Partial<Record<AcaoRep['tipo'], [string, string]>> = {
   lancamento: ['Lançamento', '#e6edf3'], cabeca: ['Corte de cabeça!', '#9cf5b0'], lesao: ['Ficou no chão!', '#ff8a80'],
   recarga: ['Recarga!', '#ffb347'], desvio: ['Desvio!', '#ffb347'], trave: ['Ao poste!', '#ffe066'], ressalto: ['Ressalto!', '#ffb347'], dividida: ['Bola dividida!', '#ffe066'],
   curto: ['Canto curto!', '#8fe3ff'], entrada: ['À entrada da área!', '#8fe3ff'], poste2: ['Segundo poste!', '#8fe3ff'],
+  foradejogo: ['Fora de jogo!', '#ffe066'], agarra: ['Agarra!', '#9cf5b0'], pressao: ['Pressão!', '#ffb347'], livre: ['Livre ensaiado', '#8fe3ff'],
 }
 
 const TIPO_INCIDENTE = { amarelo: 'Cartão amarelo', vermelho: 'Cartão vermelho', lesao: 'Lesão' } as const

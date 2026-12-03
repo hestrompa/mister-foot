@@ -195,6 +195,7 @@ h1, h2, h3 { margin: 0; }
 .relato li { padding: 5px 0; border-top: 1px solid var(--linha); }
 .ev-min { display: inline-block; min-width: 30px; color: var(--texto-2); font-variant-numeric: tabular-nums; }
 .ev-golo { font-weight: 700; color: var(--verde); }
+.ev-perigo { color: var(--texto-2); font-style: italic; font-size: 13px; }
 .ev-golo:not(.nosso) { color: #ff8a80; }
 .ev-amarelo .ev-min::after { content: ''; display: inline-block; width: 7px; height: 10px; background: var(--aviso); margin-left: 4px; border-radius: 1px; }
 .ev-vermelho .ev-min::after { content: ''; display: inline-block; width: 7px; height: 10px; background: var(--f-fraca); margin-left: 4px; border-radius: 1px; }

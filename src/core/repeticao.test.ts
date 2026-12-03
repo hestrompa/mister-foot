@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { gerarMundo } from './mundo'
-import { escalarAuto } from './motor'
-import { bolaEm, caricasEm, COMPRIMENTO, criarAmbiente, criarIncidente, criarRepeticao, fimEmCampo, POSTES, type EmCampoRep } from './repeticao'
+import { escalarAuto, type Perigo } from './motor'
+import { bolaEm, caricasEm, COMPRIMENTO, criarAmbiente, criarIncidente, criarRepeticao, fimEmCampo, POSTES, type AcaoRep, type EmCampoRep } from './repeticao'
 import type { EventoJogo, Lado, Lance } from './partida'
 
 const m = gerarMundo(11)
@@ -13,6 +13,7 @@ const emCampo: Record<Lado, EmCampoRep> = { casa: { escalacao: escA, fora: [] },
 
 const ORIGENS: Lance['origem'][] = ['jogada', 'contra', 'canto', 'livre', 'penalti', 'longe']
 const DESFECHOS: Lance['desfecho'][] = ['golo', 'defesa', 'poste', 'fora']
+const N_PERIGO = Number((globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.N_PERIGO ?? 240)
 
 function evento(origem: Lance['origem'], desfecho: Lance['desfecho'], corredor: -1 | 0 | 1, lado: Lado = 'casa'): EventoJogo {
   const at = lado === 'casa' ? escA : escB
@@ -292,5 +293,64 @@ describe('variedade dos lances 2D', () => {
     expect(conta.dividida ?? 0).toBeGreaterThan(n * 0.03)
     expect(conta.ressalto ?? 0).toBeGreaterThan(n * 0.01)
     expect(assinaturas.size).toBeGreaterThan(150)
+  })
+})
+
+describe('minutos de perigo sem remate e cantos ensaiados no 2D', () => {
+  const base = { minuto: 30, posturas: { casa: 'equilibrada', fora: 'equilibrada' } as const }
+  const TIPOS: Perigo['tipo'][] = ['corte', 'desarme', 'foradejogo', 'gr', 'pressao', 'livre']
+  const ACAO: Record<Perigo['tipo'], AcaoRep['tipo'][]> = {
+    corte: ['corte', 'cabeca'], desarme: ['desarme'], foradejogo: ['foradejogo'], gr: ['agarra'], pressao: ['pressao'], livre: ['livre'],
+  }
+  it('cada tipo encena a sua ação, continua do minuto anterior e não tem saltos', () => {
+    let c = criarAmbiente({ ...base, emCampo, posse: 'casa', semente: 3 })
+    let n = 0
+    for (let s = 0; s < N_PERIGO; s++) {
+      const tipo = TIPOS[s % TIPOS.length]
+      const posse: Lado = s % 5 < 3 ? 'casa' : 'fora'
+      const at = posse === 'casa' ? escA : escB, df = posse === 'casa' ? escB : escA
+      const perigo: Perigo = {
+        lado: posse, tipo, atacanteId: at.titulares[9 + (s % 2)], defensorId: tipo === 'gr' ? df.titulares[0] : df.titulares[2 + (s % 3)],
+        corredor: ((s % 3) - 1) as -1 | 0 | 1, texto: 't', ...(tipo === 'livre' ? { batedorId: at.titulares[6], esquema: s % 2 ? 'direto' : 'cruzar' } : {}),
+      }
+      const antes = { ...fimEmCampo(c), posse: c.atacante }
+      const nc = criarAmbiente({ ...base, emCampo, minuto: 30 + (s % 40), posse, antes, perigo, semente: 900 + s })
+      expect(nc.acoes.some((a) => ACAO[tipo].includes(a.tipo)), `${tipo} s=${s}`).toBe(true)
+      for (let f = 1; f < nc.quadros.length; f++) {
+        if (nc.cortes.some((tc) => (f - 1) * nc.dt < tc - 1e-6 && f * nc.dt >= tc - 1e-6)) continue
+        for (let i = 0; i < 22; i++) {
+          const d = Math.hypot(nc.quadros[f][i][0] - nc.quadros[f - 1][i][0], nc.quadros[f][i][1] - nc.quadros[f - 1][i][1])
+          if (d >= 1.2) throw new Error(`${tipo} s=${s} salto ${d.toFixed(2)} ${nc.caricas[i].pos}`)
+        }
+      }
+      for (let k = 1; k < nc.bola.length; k++) {
+        if (nc.cortes.some((tc) => nc.bola[k - 1].t < tc - 1e-6 && nc.bola[k].t >= tc - 1e-6)) continue
+        const d = Math.hypot(nc.bola[k].x - nc.bola[k - 1].x, nc.bola[k].y - nc.bola[k - 1].y)
+        if (d >= 4) throw new Error(`${tipo} s=${s} bola salta ${d.toFixed(2)} t=${nc.bola[k].t}`)
+      }
+      for (const b of nc.bola) { expect(b.x).toBeGreaterThan(-2); expect(b.x).toBeLessThan(COMPRIMENTO + 2) }
+      n++
+      c = nc
+    }
+    expect(n).toBe(N_PERIGO)
+  })
+
+  it('o canto segue o esquema ensaiado do plano', () => {
+    const conta: Record<string, number> = {}
+    let c = criarAmbiente({ ...base, emCampo, posse: 'casa', semente: 5 })
+    for (let s = 0; s < 90; s++) {
+      const esq = (['curto', 'entrada', 'area'] as const)[s % 3]
+      const nc = criarAmbiente({ ...base, emCampo, minuto: 40, posse: 'casa', antes: { ...fimEmCampo(c), posse: 'casa' }, canto: 'casa', cantoEsquema: esq, semente: 50 + s })
+      for (const a of new Set(nc.acoes.map((a) => a.tipo))) conta[`${esq}:${a}`] = (conta[`${esq}:${a}`] ?? 0) + 1
+      for (let k = 1; k < nc.bola.length; k++) {
+        if (nc.cortes.some((tc) => nc.bola[k - 1].t < tc - 1e-6 && nc.bola[k].t >= tc - 1e-6)) continue
+        const d = Math.hypot(nc.bola[k].x - nc.bola[k - 1].x, nc.bola[k].y - nc.bola[k - 1].y)
+        if (d >= 4) throw new Error(`canto ${esq} s=${s} bola salta ${d.toFixed(2)} t=${nc.bola[k].t}`)
+      }
+      c = nc
+    }
+    expect(conta['curto:curto']).toBe(30)
+    expect(conta['entrada:entrada']).toBe(30)
+    expect(conta['area:poste2']).toBe(30)
   })
 })

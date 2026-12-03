@@ -128,6 +128,8 @@ export function AoVivo({ jogo, guardar, continuar }: { jogo: Jogo; guardar: () =
   const [painel, setPainel] = useState(false)
   const ultimaCena = useRef<CenaRepeticao | null>(null)
   const pontape = useRef(true)
+  /** Jogadas de perigo sem remate do meu jogo (só no relato ao vivo; `depois` = quantos eventos havia). */
+  const perigos = useRef<{ depois: number; minuto: number; lado: Lado; texto: string }[]>([])
   /** Lance do meu jogo a passar em direto: o golo só conta no marcador e no relato quando a bola entra. */
   const escondido = useRef<{ ev: EventoJogo; golo: boolean } | null>(null)
   const revelar = () => {
@@ -156,6 +158,8 @@ export function AoVivo({ jogo, guardar, continuar }: { jogo: Jogo; guardar: () =
         const r = avancarComPenalti(mundo, e, meuLado)
         if (r.penalti) return 'penalti'
         evs = r.evs
+        const pg = lancesDoMinuto(e).perigo
+        if (pg) perigos.current.push({ depois: e.partida.eventos.length, minuto: e.minuto, lado: pg.lado, texto: pg.texto })
       } else evs = avancarMinuto(mundo, e)
       for (const ev of evs) {
         if (ev.tipo === 'fim') feitos.current.add(e.partida.id)
@@ -288,7 +292,19 @@ export function AoVivo({ jogo, guardar, continuar }: { jogo: Jogo; guardar: () =
 
   const ao = tabelaAoVivo(ini.base, estados)
   const mp = meu.partida
-  const feed = [...mp.eventos].filter((ev) => ev !== escondido.current?.ev).reverse()
+  // Relato: os eventos do jogo e, entre eles, as jogadas de perigo que não deram remate.
+  type Linha = { minuto: number; lado: Lado; texto: string; tipo: string }
+  const feed: Linha[] = []
+  {
+    let k = 0
+    const per = perigos.current
+    mp.eventos.forEach((ev, i) => {
+      while (k < per.length && per[k].depois <= i) { const x = per[k++]; feed.push({ ...x, tipo: 'perigo' }) }
+      if (ev !== escondido.current?.ev) feed.push(ev)
+    })
+    while (k < per.length) { const x = per[k++]; feed.push({ ...x, tipo: 'perigo' }) }
+    feed.reverse()
+  }
   const casa = mundo.clubes[mp.casaId], fora = mundo.clubes[mp.foraId]
   const recente = (p: Partida) => flash.current[p.id] != null && tickRef.current - flash.current[p.id] < 5 * vel
   const cond = condicoesDoJogo(mundo, meu)
