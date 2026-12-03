@@ -27,6 +27,7 @@ function PotencialJunior({ jogo, id }: { jogo: JogoComMercado; id: number }) {
   return <>{j.idade} anos · potencial <b className={`pot pot-${e.texto}`}>{e.texto}</b> ({e.min === e.max ? e.min : `${e.min}–${e.max}`}, segundo o olheiro)</>
 }
 import { salarioDe } from '../core/mundo'
+import { dispensarJogador, efeitoBalneario, indemnizacao, mesesEmFalta, querSair, recusaDispensa } from '../core/rescisao'
 import './mercado.css'
 
 type Sub = 'lista' | 'procurar' | 'livres' | 'juniores' | 'propostas' | 'vender' | 'emprestimos' | 'contratos' | 'rumores' | 'noticias'
@@ -365,7 +366,39 @@ function Anunciar({ jogo, id, fechar, feito }: { jogo: JogoComMercado; id: numbe
             <button className="botao" disabled={!janelaAberta(jogo.epoca)} data-testid="emprestar" onClick={() => feito(emprestar(jogo, id, false))}>Emprestar</button>
             <button className="botao" disabled={!janelaAberta(jogo.epoca)} onClick={() => feito(emprestar(jogo, id, true))}>Emprestar com opção de compra</button>
           </div>
+          <Dispensar jogo={jogo} id={id} feito={feito} />
         </>
+      )}
+    </div>
+  )
+}
+
+/** Rescindir contrato: para quem não se vende nem se empresta. Pede confirmação antes de pagar. */
+function Dispensar({ jogo, id, feito }: { jogo: JogoComMercado; id: number; feito: (r: Resultado) => void }) {
+  const [confirmar, setConfirmar] = useState(false)
+  const j = jogo.mundo.jogadores[id]
+  if (!j || j.clubeId !== jogo.clubeId) return null
+  const custo = indemnizacao(jogo, j)
+  const efeito = efeitoBalneario(jogo, j)
+  const recusa = recusaDispensa(jogo, j)
+  const meses = Math.round(mesesEmFalta(jogo, j))
+  return (
+    <div className="dispensar" data-testid="dispensar">
+      <p className="nota">
+        Dispensar (rescindir o contrato): {j.curto} sai já e fica livre. Pagas <b>{euros(custo)}</b> de indemnização
+        ({querSair(jogo, j) ? 'ele quer sair, por isso aceita menos' : 'metade dos salários em falta'}: faltam cerca de {meses} {meses === 1 ? 'mês' : 'meses'} de contrato).
+        {' '}{efeito.equipa < 0 ? <span className="erro-txt">{efeito.motivo} Moral do plantel {efeito.equipa}.</span> : efeito.motivo}
+      </p>
+      {recusa && <p className="erro">{recusa}</p>}
+      {!confirmar ? (
+        <div className="grupo-botoes">
+          <button className="botao" disabled={!!recusa} data-testid="dispensar-btn" onClick={() => setConfirmar(true)}>Dispensar</button>
+        </div>
+      ) : (
+        <div className="grupo-botoes">
+          <button className="botao principal" data-testid="dispensar-confirmar" onClick={() => { setConfirmar(false); feito(dispensarJogador(jogo, id)) }}>Confirmar rescisão ({euros(custo)})</button>
+          <button className="botao" onClick={() => setConfirmar(false)}>Cancelar</button>
+        </div>
       )}
     </div>
   )
@@ -383,6 +416,9 @@ function Noticias({ jogo }: { jogo: JogoComMercado }) {
         const minha = n.deId === jogo.clubeId || n.paraId === jogo.clubeId
         if (n.tipo === 'saiu') {
           return <li key={i} className={minha ? 'minha' : ''}><span className="dica">J{n.jornada}</span> <span className={`pos pos-${j?.posicao}`}>{j?.posicao}</span> <b>{j?.curto}</b> ({j?.forca}) acabou contrato com <ClubeCurto jogo={jogo} id={n.deId} /> e ficou livre</li>
+        }
+        if (n.tipo === 'dispensado') {
+          return <li key={i} className={minha ? 'minha' : ''}><span className="dica">J{n.jornada}</span> <span className={`pos pos-${j?.posicao}`}>{j?.posicao}</span> <b>{j?.curto}</b> ({j?.forca}) rescindiu com <ClubeCurto jogo={jogo} id={n.deId} /> e ficou livre · indemnização {euros(n.valor)}</li>
         }
         if (n.tipo === 'livre') {
           return <li key={i} className={minha ? 'minha' : ''}><span className="dica">J{n.jornada}</span> <span className={`pos pos-${j?.posicao}`}>{j?.posicao}</span> <b>{j?.curto}</b> ({j?.forca}) assinou pelo <ClubeCurto jogo={jogo} id={n.paraId} /> a custo zero</li>
@@ -454,6 +490,7 @@ function Contratos({ jogo, feito }: { jogo: JogoComMercado; feito: (r: Resultado
               <button className="botao principal" onClick={() => { feito(renovar(jogo, j.id, Math.min(anos, anosMaximos(j)), nivel)); setSel(null) }}>Renovar</button>
             </>
           )}
+          {!j.cedido && <Dispensar jogo={jogo} id={j.id} feito={(r) => { if (r.ok) setSel(null); feito(r) }} />}
         </div>
       )}
       <div className="tabela-wrap">

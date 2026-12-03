@@ -46,9 +46,10 @@ export interface Noticia {
   leilao?: boolean
   /**
    * saiu = fim de contrato (paraId 0); livre = assinou sem clube (deId 0); renovou = ficou mais tempo; clausula = pagou a cláusula;
+   * dispensado = contrato rescindido pelo clube (paraId 0, valor = indemnização paga);
    * emprestimo = foi emprestado (valor 0); regressou = voltou do empréstimo (deId = onde esteve); opcao = opção de compra exercida.
    */
-  tipo?: 'saiu' | 'livre' | 'renovou' | 'reformou' | 'clausula' | 'emprestimo' | 'regressou' | 'opcao'
+  tipo?: 'saiu' | 'livre' | 'renovou' | 'reformou' | 'clausula' | 'emprestimo' | 'regressou' | 'opcao' | 'dispensado'
 }
 
 export interface EstadoMercado {
@@ -69,6 +70,8 @@ export interface EstadoMercado {
   mudaram?: number[]
   /** Juniores da minha formação à espera de decisão (clubeId 0 até serem promovidos). */
   juniores?: number[]
+  /** Jogadores que dispensei nesta época: não voltam a assinar pelo meu clube antes da próxima. */
+  dispensados?: number[]
 }
 
 export type JogoComMercado = Jogo & { mercado?: EstadoMercado }
@@ -797,6 +800,7 @@ export function contratarLivre(jogo: JogoComMercado, jogadorId: number, salario:
   if (!j || j.clubeId !== 0) return { ok: false, texto: 'Esse jogador já não está livre.' }
   if (!janelaAberta(jogo.epoca)) return { ok: false, texto: 'O mercado está fechado.' }
   if (meu.plantel.length >= PLANTEL_MAX) return { ok: false, texto: `O plantel já tem ${PLANTEL_MAX} jogadores. Vende alguém primeiro.` }
+  if ((estadoMercado(jogo).dispensados ?? []).includes(j.id)) return { ok: false, texto: `${j.curto} foi dispensado por ti nesta época e não quer voltar.` }
   const recusa = recusaDoLivre(mundo, j, jogo.clubeId, jogo.epoca.jornada)
   if (recusa) return { ok: false, texto: recusa }
   const pede = salarioComClausula(pedidoLivre(mundo, j, jogo.clubeId), nivel)

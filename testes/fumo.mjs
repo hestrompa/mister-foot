@@ -212,6 +212,13 @@ try {
     await page.locator('table.mercado-tab tbody tr').nth(22).click()
     await page.getByTestId('emprestar').click()
     await page.locator('[role=status]').first().waitFor({ timeout: 5000 })
+    // Dispensar (rescisão): o último do plantel na lista de vendas, com confirmação.
+    await page.locator('table.mercado-tab tbody tr').last().click()
+    await page.getByTestId('dispensar').waitFor({ timeout: 5000 })
+    await page.getByTestId('dispensar-btn').click()
+    await page.getByTestId('dispensar-confirmar').click()
+    await page.getByText(/foi dispensado\. Indemnização/).waitFor({ timeout: 5000 })
+    await foto('4b-dispensar.png')
     await page.getByRole('button', { name: 'Empréstimos', exact: true }).click()
     await page.locator('.emprestimos').waitFor({ timeout: 5000 })
     await foto('4b-emprestimos.png')
