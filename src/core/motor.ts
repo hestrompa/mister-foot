@@ -57,6 +57,10 @@ interface Extra {
   ordem?: Partial<Record<Lado, Ordem>>
   /** Minutos de tempo queimado (o árbitro dá mais descontos). */
   queimados?: number
+  /** Lado a quem o árbitro deu penálti neste minuto (para o mister escolher quem bate). */
+  penaltiMinuto?: Lado
+  /** Quem bate o próximo penálti, escolhido no momento (passa à frente do batedor do plano). Gasta-se no penálti. */
+  batedorPenalti?: number
 }
 
 /** Ordens rápidas a meio do jogo. */
@@ -462,6 +466,7 @@ export function avancarMinuto(mundo: Mundo, estado: EstadoJogo): EventoJogo[] {
   x.posseMinuto = atac
   x.remateMinuto = undefined
   x.cantoMinuto = undefined
+  x.penaltiMinuto = undefined
   const def = outro(atac)
   const sa = set[atac], sd = set[def]
   const plA = estado.escalacoes[atac].plano, plD = estado.escalacoes[def].plano
@@ -498,7 +503,10 @@ export function avancarMinuto(mundo: Mundo, estado: EstadoJogo): EventoJogo[] {
     const pesoCabeca = (c: EmCampo) => PESO_CABECA[c.pos] * Math.pow(c.ef, 0.6) * c.f.fis ** 2.5 * (c.marcador ? 0.6 : 1)
     let remC: EmCampo | undefined
     if (origem === 'penalti') {
-      remC = batedor ?? atacantes.slice().sort((a, b) => atributo(b.j, 'rem') - atributo(a.j, 'rem') || b.j.forca - a.j.forca)[0]
+      x.penaltiMinuto = atac
+      const escolhido = x.batedorPenalti != null ? atacantes.find((c) => c.j.id === x.batedorPenalti) : undefined
+      x.batedorPenalti = undefined
+      remC = escolhido ?? batedor ?? atacantes.slice().sort((a, b) => atributo(b.j, 'rem') - atributo(a.j, 'rem') || b.j.forca - a.j.forca)[0]
     } else if (esquema === 'area' || esquema === 'cruzar') {
       remC = pesado(rng, atacantes.filter((c) => c !== batedor), pesoCabeca)
     } else if (esquema === 'entrada') {
@@ -947,4 +955,42 @@ export function contaDoJogador(estado: EstadoJogo, id: number): ContaJogo | unde
 /** Árbitro e tempo de um jogo a decorrer (jogos gravados antes desta versão: calculados do id). */
 export function condicoesDoJogo(mundo: Mundo, estado: EstadoJogo): Condicoes {
   return ex(estado).condicoes ?? condicoesDe(estado.partida, mundo)
+}
+
+/** Lado a quem foi marcado penálti no último minuto jogado (ou undefined). */
+export function penaltiDoMinuto(estado: EstadoJogo): Lado | undefined {
+  return ex(estado).penaltiMinuto
+}
+
+/** Quem bate o próximo penálti (escolha do mister no momento). */
+export function escolherBatedorPenalti(estado: EstadoJogo, id: number): void {
+  ex(estado).batedorPenalti = id
+}
+
+/** Quem bateria um penálti agora, se o mister não escolher: o batedor do plano em campo, senão o melhor remate. */
+export function batedorPenaltiAuto(mundo: Mundo, estado: EstadoJogo, lado: Lado): number | undefined {
+  const at = emCampo(mundo, estado, lado).filter((c) => c.pos !== 'GR')
+  const pl = estado.escalacoes[lado].plano
+  const b = pl?.batedor != null ? at.find((c) => c.j.id === pl.batedor) : undefined
+  return (b ?? at.slice().sort((a, c) => atributo(c.j, 'rem') - atributo(a.j, 'rem') || c.j.forca - a.j.forca)[0])?.j.id
+}
+
+/**
+ * Avança um minuto, mas se o árbitro der penálti a `lado` (e o mister ainda não escolheu quem bate),
+ * desfaz o minuto e devolve `penalti: true`: o ecrã pára, o mister escolhe, e o mesmo minuto volta a ser jogado
+ * igual (o gerador é o mesmo) até ao penálti, agora com o batedor escolhido.
+ */
+export function avancarComPenalti(mundo: Mundo, estado: EstadoJogo, lado: Lado): { evs: EventoJogo[]; penalti: boolean } {
+  const x = ex(estado)
+  const escolhido = x.batedorPenalti != null
+  const antes = JSON.stringify(estado)
+  const evs = avancarMinuto(mundo, estado)
+  if (escolhido || x.penaltiMinuto !== lado) return { evs, penalti: false }
+  const snap = JSON.parse(antes) as EstadoJogo
+  const partida = estado.partida
+  for (const k of Object.keys(partida)) delete (partida as unknown as Record<string, unknown>)[k]
+  Object.assign(partida, snap.partida)
+  for (const k of Object.keys(estado)) if (k !== 'partida') delete (estado as Record<string, unknown>)[k]
+  Object.assign(estado, { ...snap, partida })
+  return { evs: [], penalti: true }
 }

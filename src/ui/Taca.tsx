@@ -4,6 +4,7 @@ import type { Jogo, Mundo } from '../core/types'
 import type { Lado, Partida } from '../core/partida'
 import { definirAutoSub, iniciarJogo, notasDoJogo, type EstadoJogo } from '../core/motor'
 import { MelhorEmCampo, NotasEquipa } from './Nota'
+import { escolherBatedorPenalti } from '../core/motor'
 import { depoisDoMinuto, novaRondaViva, passoRonda, rondaAcabou, saltarRonda, terminouVivo, type PausaVivo } from '../core/ao-vivo'
 import { useMonitor2D } from './Monitor2D'
 import { euros } from '../core/formato'
@@ -12,7 +13,7 @@ import {
   minhaSituacao, premioRonda, vencedorDe, type JogoComTaca, type RondaTaca,
 } from '../core/taca'
 import { Emblema } from './Emblema'
-import { PainelSubs } from './AoVivo'
+import { EscolhaPenalti, PainelSubs } from './AoVivo'
 import { LayoutVivo } from './LayoutVivo'
 import { SaltarJogo, sementeJornada, sorteJogo } from './comum'
 import './taca.css'
@@ -248,7 +249,7 @@ export function AoVivoTaca({ jogo, guardar, continuar }: { jogo: JogoComTaca; gu
         <SaltarJogo saltar={saltar} />
       </>}
       palco={mon.campo({ repeticao: fase === 'repeticao', acabou: terminou(meu), vel })}
-      painel={(fase === 'intervalo' || fase === 'lesao' || fase === 'pausa') ? (
+      painel={fase === 'penalti' ? <EscolhaPenalti jogo={jogo} estado={meu} lado={meuLado} escolher={(id) => { escolherBatedorPenalti(meu, id); setFase('jogo') }} /> : (fase === 'intervalo' || fase === 'lesao' || fase === 'pausa') ? (
           <PainelSubs jogo={jogo} estado={meu} lado={meuLado} fase={fase} lesionado={lesionado}
             retomar={() => { setLesionado(null); setFase('jogo') }} atualizar={() => setTick((x) => x + 1)} />
         ) : undefined}

@@ -1,11 +1,11 @@
 // Ronda ao vivo (taça e Europa): avança um minuto em todos os jogos e decide o que o ecrã faz a seguir.
 // Sem UI: os ecrãs só desenham. A ordem importa: uma pausa do meu jogo vem sempre antes de fechar a ronda,
 // senão o ecrã muda para o resumo e logo a seguir volta à pausa, e fica preso no "Final".
-import { avancarMinuto, type EstadoJogo } from './motor'
+import { avancarComPenalti, avancarMinuto, type EstadoJogo } from './motor'
 import type { EventoJogo, Lado } from './partida'
 import type { Mundo } from './types'
 
-export type PausaVivo = 'intervalo' | 'lesao' | 'pausa'
+export type PausaVivo = 'intervalo' | 'lesao' | 'pausa' | 'penalti'
 
 export interface RondaViva {
   /** Jogos da ronda; o primeiro é o meu. */
@@ -37,12 +37,19 @@ export interface MinutoVivo {
 }
 
 /** Avança um minuto em todos os jogos por acabar. `aoEvento` recebe cada evento (para o campo 2D, por exemplo). */
-export function passoRonda(mundo: Mundo, r: RondaViva, aoEvento?: (e: EstadoJogo, ev: EventoJogo) => void): MinutoVivo {
+export function passoRonda(mundo: Mundo, r: RondaViva, aoEvento?: (e: EstadoJogo, ev: EventoJogo) => void, semParar = false): MinutoVivo {
   const meu = r.estados[0]
   const out: MinutoVivo = { pausa: null }
+  // Penálti a meu favor: o minuto fica por jogar em todos os jogos e o mister escolhe quem bate.
+  let evsMeu: EventoJogo[] | undefined
+  if (meu && !semParar && !terminouVivo(r, meu)) {
+    const pr = avancarComPenalti(mundo, meu, r.meuLado)
+    if (pr.penalti) return { pausa: 'penalti' }
+    evsMeu = pr.evs
+  }
   r.estados.forEach((e, i) => {
     if (terminouVivo(r, e)) return
-    for (const ev of avancarMinuto(mundo, e)) {
+    for (const ev of (e === meu && evsMeu) ? evsMeu : avancarMinuto(mundo, e)) {
       if (ev.tipo === 'fim' && r.prolongar?.(e, i)) {
         if (e === meu && !out.pausa) out.pausa = 'pausa'
         continue
@@ -72,5 +79,5 @@ export function depoisDoMinuto<P extends string>(pausa: P | null, acabou: boolea
 /** Joga até ao fim sem parar (botão Saltar). */
 export function saltarRonda(mundo: Mundo, r: RondaViva, aoEvento?: (e: EstadoJogo, ev: EventoJogo) => void): void {
   let guarda = 0
-  while (!rondaAcabou(r) && guarda++ < 300) passoRonda(mundo, r, aoEvento)
+  while (!rondaAcabou(r) && guarda++ < 300) passoRonda(mundo, r, aoEvento, true)
 }

@@ -5,6 +5,8 @@ export const NOVIDADES: { data: string; itens: string[] }[] = [
   {
     data: '03/12',
     itens: [
+      'Penálti a favor no jogo ao vivo (liga, Taça e Europa): o jogo pára e escolhes quem bate, vendo o remate, a nota do jogo e quem é frio sob pressão. Se saltares o jogo, bate o habitual.',
+      'Instruções individuais a meio do jogo: no painel Equipa podes mandar um jogador subir, segurar, rematar de longe ou marcar de perto um adversário, e o efeito aparece na linha das decisões.',
       'Corrigido: uma mudança logo nos primeiros minutos do jogo era dada como "a correr pior" mesmo a ganhar (um só remate antes contava como um ritmo enorme).',
       'Corrigido: no jogo ao vivo o placar contava só os remates que saíam no relato, e a linha do efeito das decisões contava todos (podia dizer 2-1 desde a mudança com o placar em 0-1). Agora o placar mostra todos os remates, com os enquadrados entre parênteses.',
       'Jogo ao vivo: cada decisão do mister (substituição, postura, pressão alta, marcação, mudar de sistema, queimar tempo ou tudo ao ataque) fica registada, e uma linha mostra o efeito desde então: remates, posse e golos, e se a equipa está a responder melhor ou pior do que antes. Também aparece no painel da equipa ao intervalo.',

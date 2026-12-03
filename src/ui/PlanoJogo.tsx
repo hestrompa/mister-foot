@@ -32,16 +32,10 @@ export function PlanoJogoCartao({ jogo, mudar, escAdv }: { jogo: Jogo; mudar: (e
   const { mundo } = jogo
   const esc = jogo.escalacao
   const plano: PlanoJogo = esc.plano ?? {}
-  const [aberto, setAberto] = useState(false)
   const set = (p: PlanoJogo) => mudar({ ...esc, plano: p })
   const campo = esc.titulares.map((id) => mundo.jogadores[id]).filter((j) => j && j.posicao !== 'GR')
   const porRemate = campo.slice().sort((a, b) => atributo(b, 'rem') - atributo(a, 'rem'))
   const batedorEmCampo = plano.batedor != null && esc.titulares.includes(plano.batedor)
-  const instrucoes = plano.instrucoes ?? {}
-  const nInst = esc.titulares.filter((id) => instrucoes[id]).length
-  const marcador = esc.titulares.find((id) => instrucoes[id] === 'marcar')
-  const alvos = (escAdv?.titulares ?? []).map((id) => mundo.jogadores[id]).filter((j) => j && j.posicao !== 'GR')
-    .sort((a, b) => b.forca - a.forca)
 
   return (
     <div className="cartao plano-jogo" data-testid="plano-jogo">
@@ -77,38 +71,7 @@ export function PlanoJogoCartao({ jogo, mudar, escAdv }: { jogo: Jogo; mudar: (e
         </label>
       </div>
 
-      <button className="botao plano-abrir" onClick={() => setAberto(!aberto)} aria-expanded={aberto}>
-        {aberto ? 'Esconder instruções individuais' : `Instruções individuais${nInst ? ` (${nInst})` : ''}`}
-      </button>
-      {aberto && (
-        <div className="plano-inst">
-          {campo.map((j) => {
-            const v = instrucoes[j.id]
-            return (
-              <div key={j.id} className="plano-jog">
-                <span className={`pos pos-${j.posicao}`}>{j.posicao}</span>
-                <span className="nome-jogador">{j.curto}</span>
-                <span className="plano-attr">REM {atributo(j, 'rem')} · VEL {atributo(j, 'vel')} · DEF {atributo(j, 'def')}</span>
-                <select aria-label={`Instrução para ${j.curto}`} value={v ?? ''} onChange={(e) => set(comInstrucao(plano, j.id, (e.target.value || undefined) as Instrucao | undefined))}>
-                  <option value="">Normal</option>
-                  {INSTRUCOES.map((i) => <option key={i} value={i}>{NOME_INSTRUCAO[i]}</option>)}
-                </select>
-              </div>
-            )
-          })}
-          {marcador != null && (
-            <label className="campo">{mundo.jogadores[marcador].curto} marca de perto
-              <select value={plano.alvo ?? ''} onChange={(e) => set({ ...plano, alvo: e.target.value ? Number(e.target.value) : undefined })}>
-                <option value="">Escolhe o adversário</option>
-                {alvos.map((j) => <option key={j.id} value={j.id}>{j.curto} ({j.posicao}, {j.forca}){j.craque ? ' · craque' : ''}</option>)}
-              </select>
-            </label>
-          )}
-          <ul className="plano-legenda">
-            {INSTRUCOES.map((i) => <li key={i}><b>{NOME_INSTRUCAO[i]}:</b> {DICA_INSTRUCAO[i]}</li>)}
-          </ul>
-        </div>
-      )}
+      <InstrucoesIndividuais jogo={jogo} esc={esc} escAdv={escAdv} set={(p) => set(p)} />
     </div>
   )
 }
@@ -152,6 +115,57 @@ export function BolasParadasVivo({ jogo, esc, mudar }: { jogo: Jogo; esc: Escala
           </select>
         </label>
       </div>
+    </div>
+  )
+}
+
+/** Instruções individuais (pré-jogo e a meio do jogo). `set` recebe o plano novo e uma descrição curta da mudança. */
+export function InstrucoesIndividuais({ jogo, esc, escAdv, set, abertoIni = false }: {
+  jogo: Jogo; esc: Escalacao; escAdv?: Escalacao; set: (p: PlanoJogo, texto: string) => void; abertoIni?: boolean
+}) {
+  const { mundo } = jogo
+  const plano: PlanoJogo = esc.plano ?? {}
+  const [aberto, setAberto] = useState(abertoIni)
+  const campo = esc.titulares.map((id) => mundo.jogadores[id]).filter((j) => j && j.posicao !== 'GR')
+  const instrucoes = plano.instrucoes ?? {}
+  const nInst = esc.titulares.filter((id) => instrucoes[id]).length
+  const marcador = esc.titulares.find((id) => instrucoes[id] === 'marcar')
+  const alvos = (escAdv?.titulares ?? []).map((id) => mundo.jogadores[id]).filter((j) => j && j.posicao !== 'GR')
+    .sort((a, b) => b.forca - a.forca)
+  return (
+    <div className="plano-inst-bloco" data-testid="instrucoes-individuais">
+      <button className="botao plano-abrir" onClick={() => setAberto(!aberto)} aria-expanded={aberto}>
+        {aberto ? 'Esconder instruções individuais' : `Instruções individuais${nInst ? ` (${nInst})` : ''}`}
+      </button>
+      {aberto && (
+        <div className="plano-inst">
+          {campo.map((j) => {
+            const v = instrucoes[j.id]
+            return (
+              <div key={j.id} className="plano-jog">
+                <span className={`pos pos-${j.posicao}`}>{j.posicao}</span>
+                <span className="nome-jogador">{j.curto}</span>
+                <span className="plano-attr">REM {atributo(j, 'rem')} · VEL {atributo(j, 'vel')} · DEF {atributo(j, 'def')}</span>
+                <select aria-label={`Instrução para ${j.curto}`} value={v ?? ''} onChange={(e) => set(comInstrucao(plano, j.id, (e.target.value || undefined) as Instrucao | undefined), e.target.value ? `${j.curto}: ${NOME_INSTRUCAO[e.target.value as Instrucao].toLowerCase()}` : `${j.curto} volta ao normal`)}>
+                  <option value="">Normal</option>
+                  {INSTRUCOES.map((i) => <option key={i} value={i}>{NOME_INSTRUCAO[i]}</option>)}
+                </select>
+              </div>
+            )
+          })}
+          {marcador != null && (
+            <label className="campo">{mundo.jogadores[marcador].curto} marca de perto
+              <select value={plano.alvo ?? ''} onChange={(e) => set({ ...plano, alvo: e.target.value ? Number(e.target.value) : undefined }, e.target.value ? `${mundo.jogadores[marcador].curto} marca ${mundo.jogadores[Number(e.target.value)].curto}` : 'marcação individual sem alvo')}>
+                <option value="">Escolhe o adversário</option>
+                {alvos.map((j) => <option key={j.id} value={j.id}>{j.curto} ({j.posicao}, {j.forca}){j.craque ? ' · craque' : ''}</option>)}
+              </select>
+            </label>
+          )}
+          <ul className="plano-legenda">
+            {INSTRUCOES.map((i) => <li key={i}><b>{NOME_INSTRUCAO[i]}:</b> {DICA_INSTRUCAO[i]}</li>)}
+          </ul>
+        </div>
+      )}
     </div>
   )
 }

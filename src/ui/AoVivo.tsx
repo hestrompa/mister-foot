@@ -1,15 +1,17 @@
 import { euros } from '../core/formato'
+import { atributo } from '../core/atributos'
+import { personalidadeDe } from '../core/personalidade'
 import { useEffect, useRef, useState } from 'react'
 import { apito, gravarSom, publicoFundo, somGolo, somLigado, somOportunidade } from './som'
 import type { Jogo } from '../core/types'
 import { FORMACOES, type EventoJogo, type Formacao, type Lado, type LinhaTabela, type Partida, type Postura } from '../core/partida'
 import { escalarIA } from '../core/tatica'
 import { efeitoDecisao, registarDecisao } from '../core/decisoes'
-import { avancarMinuto, cartoesDoJogo, condicoesDoJogo, mudarOrdem, ordemDe, definirAutoSub, lancesDoMinuto, mudarFormacao, notasDoJogo, posseDoMinuto, iniciarJogo, mudarPostura, mudarMarcacao, mudarPosicoes, reporPosicoes, substituir, type EstadoJogo } from '../core/motor'
+import { avancarComPenalti, batedorPenaltiAuto, escolherBatedorPenalti, avancarMinuto, cartoesDoJogo, condicoesDoJogo, mudarOrdem, ordemDe, definirAutoSub, lancesDoMinuto, mudarFormacao, notasDoJogo, posseDoMinuto, iniciarJogo, mudarPostura, mudarMarcacao, mudarPosicoes, reporPosicoes, substituir, type EstadoJogo } from '../core/motor'
 import { formacaoPredefinida } from '../core/posicoes'
 import { CampoTatico } from './CampoTatico'
 import { Cartao, MelhorEmCampo, Nota, NotasEquipa } from './Nota'
-import { BolasParadasVivo, EscolhaMarcacao } from './PlanoJogo'
+import { BolasParadasVivo, EscolhaMarcacao, InstrucoesIndividuais } from './PlanoJogo'
 import { concluirJornada, indisponiveisDe, partidasDaJornada, tabela } from '../core/epoca'
 import { Emblema } from './Emblema'
 import { POSTURAS } from './PreJogo'
@@ -22,7 +24,7 @@ import { PartilharJogo } from './Partilhar'
 import { dadosPartilha } from '../core/partilhar'
 import { condicoesDe } from '../core/condicoes'
 
-type Fase = 'jogo' | 'intervalo' | 'lesao' | 'pausa' | 'resumo' | 'repeticao'
+type Fase = 'jogo' | 'intervalo' | 'lesao' | 'pausa' | 'penalti' | 'resumo' | 'repeticao'
 
 /** Que lances do meu jogo abrem a repetição 2D. */
 export type ModoRep = 'tudo' | 'golos' | 'nada'
@@ -146,9 +148,15 @@ export function AoVivo({ jogo, guardar, continuar }: { jogo: Jogo; guardar: () =
   const passo = (): Fase | null => {
     let pausa: Fase | null = null
     tickRef.current++
-    for (const e of estados) {
+    // O meu jogo primeiro: se o árbitro nos der penálti, o minuto fica por jogar e o mister escolhe quem bate.
+    for (const e of [meu, ...estados.filter((x) => x !== meu)]) {
       if (terminou(e)) continue
-      const evs = avancarMinuto(mundo, e)
+      let evs
+      if (e === meu && !saltando.current) {
+        const r = avancarComPenalti(mundo, e, meuLado)
+        if (r.penalti) return 'penalti'
+        evs = r.evs
+      } else evs = avancarMinuto(mundo, e)
       for (const ev of evs) {
         if (ev.tipo === 'fim') feitos.current.add(e.partida.id)
         if (ev.tipo === 'golo') flash.current[e.partida.id] = tickRef.current
@@ -356,7 +364,9 @@ export function AoVivo({ jogo, guardar, continuar }: { jogo: Jogo; guardar: () =
     </>
   )
 
-  const painelSubs = fase === 'jogo' && painel && !terminou(meu)
+  const painelSubs = fase === 'penalti'
+    ? <EscolhaPenalti jogo={jogo} estado={meu} lado={meuLado} escolher={(id) => { escolherBatedorPenalti(meu, id); setFase('jogo') }} />
+    : fase === 'jogo' && painel && !terminou(meu)
     ? <PainelSubs jogo={jogo} estado={meu} lado={meuLado} fase={fase} lesionado={null}
         retomar={() => setPainel(false)} atualizar={() => setTick((t) => t + 1)} />
     : (fase === 'intervalo' || fase === 'lesao' || fase === 'pausa')
@@ -459,6 +469,8 @@ export function PainelSubs({ jogo, estado, lado, fase, lesionado, retomar, atual
       </div>
       <EscolhaMarcacao valor={esc.plano?.marcacao ?? 'zona'} mudar={(m) => { mudarMarcacao(estado, lado, m); registarDecisao(estado, lado, m === 'pressao' ? 'pressão alta' : m === 'homem' ? 'marcação ao homem' : 'marcação à zona'); atualizar() }} />
       <BolasParadasVivo jogo={jogo} esc={esc} mudar={(p, t) => { esc.plano = p; registarDecisao(estado, lado, t); atualizar() }} />
+      <InstrucoesIndividuais jogo={jogo} esc={esc} escAdv={estado.escalacoes[lado === 'casa' ? 'fora' : 'casa']}
+        set={(p, t) => { esc.plano = p; registarDecisao(estado, lado, t); atualizar() }} />
       <label className="ps-formacao">
         <span className="dica">Formação</span>
         <select value={esc.formacao} onChange={(e) => { mudarFormacao(mundo, estado, lado, e.target.value as Formacao); registarDecisao(estado, lado, `o ${e.target.value}`); setSai(null); atualizar() }}>
@@ -615,4 +627,30 @@ function EfeitoDecisaoLinha({ estado, lado }: { estado: EstadoJogo; lado: Lado }
   const ef = efeitoDecisao(estado, lado)
   if (!ef) return null
   return <p className={`efeito-decisao ${ef.veredito}`} data-testid="efeito-decisao">{ef.frase}</p>
+}
+
+/** Penálti a nosso favor: o jogo pára e o mister escolhe quem bate. */
+export function EscolhaPenalti({ jogo, estado, lado, escolher }: { jogo: Jogo; estado: EstadoJogo; lado: Lado; escolher: (id: number) => void }) {
+  const { mundo } = jogo
+  const auto = batedorPenaltiAuto(mundo, estado, lado)
+  const notas = notasDoJogo(estado)
+  const jogs = estado.escalacoes[lado].titulares.filter((id) => !estado.fora.includes(id)).map((id) => mundo.jogadores[id])
+    .filter((j) => j && j.posicao !== 'GR')
+    .sort((a, b) => atributo(b, 'rem') - atributo(a, 'rem'))
+  return (
+    <div className="cartao painel-subs escolha-penalti" data-testid="escolha-penalti">
+      <div className="ps-cab"><h3>Penálti para nós! ({estado.minuto + 1}')</h3></div>
+      <p className="aviso-txt">Quem bate? O remate (REM) conta, e os jogadores frios falham menos sob pressão.</p>
+      <ul className="lista-jog">
+        {jogs.map((j) => (
+          <li key={j.id}>
+            <button className={`botao linha-jog ${j.id === auto ? 'ativo' : ''}`} onClick={() => escolher(j.id)}>
+              <span className={`pos pos-${j.posicao}`}>{j.posicao}</span> {j.curto} · REM {atributo(j, 'rem')}
+              {personalidadeDe(j) === 'frio' ? ' · frio' : ''}{notas[j.id] != null ? ` · nota ${notas[j.id].toFixed(1)}` : ''}{j.id === auto ? ' (batedor habitual)' : ''}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
 }

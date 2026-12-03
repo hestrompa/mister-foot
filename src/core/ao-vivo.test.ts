@@ -3,6 +3,7 @@ import { gerarMundo } from './mundo'
 import { concluirJornada, novaEpoca } from './epoca'
 import { escalarAuto, iniciarJogo } from './motor'
 import type { Jogo } from './types'
+import { batedorPenaltiAuto, escolherBatedorPenalti } from './motor'
 import { depoisDoMinuto, novaRondaViva, passoRonda, rondaAcabou, type PausaVivo, type RondaViva } from './ao-vivo'
 import { escalacaoTaca, garantirTaca, jogarRondaTaca, meuJogoNaRonda, meuJogoPendente, precisaProlongamento, prolongar, rondaPendente, vencedorDe, type JogoComTaca } from './taca'
 
@@ -40,6 +41,8 @@ function ecra(jogo: JogoComTaca, r: RondaViva, regra: 'nova' | 'antiga', pausaFo
   while (n++ < 400) {
     if (fase !== 'jogo') {
       if (fase === 'resumo') break
+      // Penálti a meu favor: o utilizador escolhe quem bate (o habitual).
+      if (fase === 'penalti') escolherBatedorPenalti(r.estados[0], batedorPenaltiAuto(jogo.mundo, r.estados[0], r.meuLado)!)
       fase = 'jogo' // o utilizador carrega em Continuar
       continue
     }

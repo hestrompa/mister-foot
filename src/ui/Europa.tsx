@@ -5,6 +5,7 @@ import type { Jogo, Mundo } from '../core/types'
 import type { Lado, Partida } from '../core/partida'
 import { definirAutoSub, iniciarJogo, notasDoJogo, type EstadoJogo } from '../core/motor'
 import { MelhorEmCampo, NotasEquipa } from './Nota'
+import { escolherBatedorPenalti } from '../core/motor'
 import { depoisDoMinuto, novaRondaViva, passoRonda, rondaAcabou, saltarRonda, terminouVivo, type PausaVivo } from '../core/ao-vivo'
 import { useMonitor2D } from './Monitor2D'
 import { euros } from '../core/formato'
@@ -17,7 +18,7 @@ import {
 } from '../core/europa'
 import type { OutroJogo } from './PreJogo'
 import { Emblema } from './Emblema'
-import { PainelSubs } from './AoVivo'
+import { EscolhaPenalti, PainelSubs } from './AoVivo'
 import { LayoutVivo } from './LayoutVivo'
 import { SaltarJogo, sementeJornada, sorteJogo } from './comum'
 import './taca.css'
@@ -349,7 +350,7 @@ export function AoVivoEuropa({ jogo, guardar, continuar }: { jogo: JogoComEuropa
         <SaltarJogo saltar={saltar} />
       </>}
       palco={mon.campo({ repeticao: fase === 'repeticao', acabou: terminou(meu), vel })}
-      painel={(fase === 'intervalo' || fase === 'lesao' || fase === 'pausa') ? (
+      painel={fase === 'penalti' ? <EscolhaPenalti jogo={jogoVista} estado={meu.e} lado={meuLado} escolher={(id) => { escolherBatedorPenalti(meu.e, id); setFase('jogo') }} /> : (fase === 'intervalo' || fase === 'lesao' || fase === 'pausa') ? (
           <PainelSubs jogo={jogoVista} estado={meu.e} lado={meuLado} fase={fase} lesionado={lesionado}
             retomar={() => { setLesionado(null); setFase('jogo') }} atualizar={() => setTick((x) => x + 1)} />
         ) : undefined}
