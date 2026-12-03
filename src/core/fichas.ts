@@ -1,6 +1,7 @@
 // Ficha de cada jogo do meu clube: táticas, onzes, substituições, golos e cartões, guardada para consulta
 // (a partida do calendário perde os pormenores ao gravar, e os jogadores mudam de clube).
 import type { Jogo, Mundo, Posicao } from './types'
+import type { Estilo } from './plano'
 import type { EstatJogo, Formacao, Partida, Postura, TipoEvento } from './partida'
 import { posicaoDoLugar } from './motor'
 import type { JogoComTaca } from './taca'
@@ -15,6 +16,8 @@ export interface EquipaFicha {
   cores: [string, string]
   formacao?: Formacao
   postura?: Postura
+  /** Estilo de jogo com que começou (posse, direto, contra). */
+  estilo?: Estilo
   titulares: JogadorFicha[]
   suplentes: JogadorFicha[]
 }
@@ -74,6 +77,7 @@ function equipa(mundo: Mundo, p: Partida, lado: 0 | 1): EquipaFicha {
     cores: c?.cores ?? ['#888888', '#ffffff'],
     formacao: esc?.formacao,
     postura: esc?.postura,
+    ...(esc?.plano?.estilo ? { estilo: esc.plano.estilo } : {}),
     titulares: esc ? esc.titulares.map((jid, i) => jog(jid, posicaoDoLugar(esc.formacao, i))) : [],
     suplentes: esc ? esc.suplentes.map((jid) => jog(jid)) : [],
   }

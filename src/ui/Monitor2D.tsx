@@ -2,10 +2,11 @@
 import { useRef, useState, type ReactNode } from 'react'
 import type { Clube, Mundo } from '../core/types'
 import type { EventoJogo } from '../core/partida'
-import { condicoesDoJogo, lancesDoMinuto, posseDoMinuto, type EstadoJogo } from '../core/motor'
-import { criarAmbiente, criarIncidente, criarRepeticao, DURACAO_AMBIENTE, emCampoDe, fimEmCampo, type CenaRepeticao } from '../core/repeticao'
+import { condicoesDoJogo, estilosDoJogo, lancesDoMinuto, posseDoMinuto, type EstadoJogo } from '../core/motor'
+import { cenaDepoisDoAviso, cenaPenaltiAssinalado, criarAmbiente, criarIncidente, criarRepeticao, DURACAO_AMBIENTE, emCampoDe, fimEmCampo, type CenaRepeticao } from '../core/repeticao'
 import { Repeticao2D } from './Repeticao2D'
 import { gravarModoRep, lerModoRep, MODOS_REP, type ModoRep } from './AoVivo'
+import { apito } from './som'
 
 const MS_MINUTO = 450
 
@@ -24,6 +25,14 @@ export interface Monitor2D {
   cenas: () => CenaRepeticao[]
   campo: (aVer: { repeticao: boolean; acabou: boolean; vel: number }) => ReactNode
   botaoModo: ReactNode
+  /** Penálti a meu favor: mostra primeiro a falta assinalada (relato e campo), só depois a escolha do batedor. */
+  avisarPenalti: (aviso?: EventoJogo) => void
+  /** A falta do penálti já se viu: pode aparecer a escolha de quem bate. */
+  penaltiPronto: () => boolean
+  /** Linha do relato do penálti assinalado (enquanto o mister escolhe). */
+  avisoPenalti: () => EventoJogo | null
+  /** O mister escolheu quem bate: a repetição do penálti começa na marcação. */
+  penaltiEscolhido: () => void
 }
 
 export function useMonitor2D({ mundo, meu, casa, fora, semente, voltar }: {
@@ -45,6 +54,8 @@ export function useMonitor2D({ mundo, meu, casa, fora, semente, voltar }: {
   const esc = useRef<{ ev: EventoJogo; golo: boolean } | null>(null)
   const [, setTick] = useState(0)
   const todas = useRef<CenaRepeticao[]>([])
+  const [aviso, setAviso] = useState<{ ev: EventoJogo | null; cena: CenaRepeticao | null; pronto: boolean } | null>(null)
+  const posAviso = useRef(false)
 
   const emCampo = () => emCampoDe(mundo, meu)
 
@@ -60,8 +71,9 @@ export function useMonitor2D({ mundo, meu, casa, fora, semente, voltar }: {
     if (e !== meu) return
     // Todos os golos, ocasiões e expulsões ficam guardados para os melhores momentos (também depois de Saltar).
     if ((ev.tipo === 'golo' || ev.tipo === 'oportunidade') && ev.lance) {
-      const cena = criarRepeticao(ev, emCampo(), (semente(500 + ev.minuto) ^ (ev.jogadorId ?? 0)) >>> 0)
+      let cena = criarRepeticao(ev, emCampo(), (semente(500 + ev.minuto) ^ (ev.jogadorId ?? 0)) >>> 0)
       if (cena) todas.current.push(cena)
+      if (cena && posAviso.current && ev.lance.origem === 'penalti') { cena = cenaDepoisDoAviso(cena); posAviso.current = false }
       const m = modoRepRef.current
       if (cena && !saltando.current && !esc.current && (m === 'tudo' || (m === 'golos' && ev.tipo === 'golo'))) {
         repPend.current = cena
@@ -78,7 +90,7 @@ export function useMonitor2D({ mundo, meu, casa, fora, semente, voltar }: {
   }
 
   const fimDoMinuto = <P extends string>(pausa: P | null): P | 'repeticao' | null => {
-    if (saltando.current) return pausa
+    if (saltando.current || pausa === 'penalti') return pausa
     if (repPend.current) {
       const c = repPend.current
       repPend.current = null
@@ -97,8 +109,8 @@ export function useMonitor2D({ mundo, meu, casa, fora, semente, voltar }: {
     if (posse) {
       const ant = ultimaCena.current
       const cena = criarAmbiente({
-        emCampo: emCampo(), posse, minuto: meu.minuto, ...lancesDoMinuto(meu),
-        posturas: { casa: meu.escalacoes.casa.postura, fora: meu.escalacoes.fora.postura },
+        emCampo: emCampo(), posse, minuto: meu.minuto, ...lancesDoMinuto(meu), prol: !!meu.partida.prolongamento,
+        posturas: { casa: meu.escalacoes.casa.postura, fora: meu.escalacoes.fora.postura }, ...estilosDoJogo(meu),
         antes: pontape.current || !ant ? undefined : { ...fimEmCampo(ant), posse: ant.ambiente ? ant.atacante : undefined },
         semente: semente(900 + meu.minuto),
       })
@@ -109,9 +121,23 @@ export function useMonitor2D({ mundo, meu, casa, fora, semente, voltar }: {
     return pausa
   }
 
+  const avisarPenalti = (ev?: EventoJogo) => {
+    apito([0.5])
+    if (!ev?.lance || saltando.current || modoRepRef.current === 'nada') { setAviso({ ev: ev ?? null, cena: null, pronto: true }); return }
+    const rep0 = criarRepeticao(ev, emCampo(), (semente(500 + ev.minuto) ^ ev.lance.rematadorId) >>> 0)
+    const cena = rep0 ? cenaPenaltiAssinalado(rep0, ev.texto) : null
+    setAviso({ ev, cena, pronto: !cena })
+  }
+
+  const avisoAVer = aviso?.cena && !aviso.pronto ? aviso.cena : null
   const campo = ({ repeticao, acabou, vel }: { repeticao: boolean; acabou: boolean; vel: number }) => (
     <>
-      {!(repeticao && rep) && amb && !acabou && (
+      {avisoAVer && (
+        <Repeticao2D key={`aviso-${avisoAVer.minuto}`} cena={avisoAVer} mundo={mundo} casa={casa} fora={fora} tempo={condicoesDoJogo(mundo, meu).tempo}
+          velocidade={vel > 1 ? 1.5 : 1} emDireto rotuloFim="Escolher quem bate"
+          fim={() => setAviso((a) => (a ? { ...a, pronto: true } : a))} />
+      )}
+      {!avisoAVer && !(repeticao && rep) && amb && !acabou && (
         <Repeticao2D cena={amb} mundo={mundo} casa={casa} fora={fora} autoFim={false} fim={() => {}} tempo={condicoesDoJogo(mundo, meu).tempo}
           velocidade={DURACAO_AMBIENTE / (MS_MINUTO / vel / 1000)} />
       )}
@@ -137,5 +163,9 @@ export function useMonitor2D({ mundo, meu, casa, fora, semente, voltar }: {
     saltar: () => { saltando.current = true; repPend.current = null; setRep(null); revelar() },
     escondido: () => esc.current?.ev ?? null,
     cenas: () => todas.current.slice(),
+    avisarPenalti,
+    penaltiPronto: () => !aviso || aviso.pronto,
+    avisoPenalti: () => aviso?.ev ?? null,
+    penaltiEscolhido: () => { posAviso.current = !!aviso?.cena; setAviso(null) },
   }
 }

@@ -7,16 +7,17 @@ import type { Jogo } from '../core/types'
 import { FORMACOES, type EventoJogo, type Formacao, type Lado, type LinhaTabela, type Partida, type Postura } from '../core/partida'
 import { escalarIA } from '../core/tatica'
 import { efeitoDecisao, registarDecisao } from '../core/decisoes'
-import { avancarComPenalti, batedorPenaltiAuto, escolherBatedorPenalti, avancarMinuto, cartoesDoJogo, condicoesDoJogo, mudarOrdem, ordemDe, definirAutoSub, lancesDoMinuto, mudarFormacao, notasDoJogo, posseDoMinuto, iniciarJogo, mudarPostura, mudarMarcacao, mudarPosicoes, reporPosicoes, substituir, type EstadoJogo } from '../core/motor'
+import { estilosDoJogo, mudarEstilo, avancarComPenalti, batedorPenaltiAuto, escolherBatedorPenalti, avancarMinuto, cartoesDoJogo, condicoesDoJogo, mudarOrdem, ordemDe, definirAutoSub, lancesDoMinuto, mudarFormacao, notasDoJogo, posseDoMinuto, iniciarJogo, mudarPostura, mudarMarcacao, mudarPosicoes, reporPosicoes, substituir, type EstadoJogo } from '../core/motor'
 import { formacaoPredefinida } from '../core/posicoes'
 import { CampoTatico } from './CampoTatico'
 import { Cartao, MelhorEmCampo, Nota, NotasEquipa } from './Nota'
-import { BolasParadasVivo, EscolhaMarcacao, InstrucoesIndividuais } from './PlanoJogo'
+import { BolasParadasVivo, EscolhaEstilo, EscolhaMarcacao, InstrucoesIndividuais } from './PlanoJogo'
+import { NOME_ESTILO } from '../core/plano'
 import { concluirJornada, indisponiveisDe, partidasDaJornada, tabela } from '../core/epoca'
 import { Emblema } from './Emblema'
 import { POSTURAS } from './PreJogo'
 import { SaltarJogo, sementeJornada, sorteJogo, TabelaLiga } from './comum'
-import { criarAmbiente, criarIncidente, criarRepeticao, DURACAO_AMBIENTE, emCampoDe, fimEmCampo, type CenaRepeticao } from '../core/repeticao'
+import { cenaDepoisDoAviso, cenaPenaltiAssinalado, criarAmbiente, criarIncidente, criarRepeticao, DURACAO_AMBIENTE, emCampoDe, fimEmCampo, type CenaRepeticao } from '../core/repeticao'
 import { Repeticao2D } from './Repeticao2D'
 import { LayoutVivo } from './LayoutVivo'
 import { LinhaCondicoes } from './Condicoes'
@@ -133,6 +134,9 @@ export function AoVivo({ jogo, guardar, continuar }: { jogo: Jogo; guardar: () =
   const perigos = useRef<{ depois: number; minuto: number; lado: Lado; texto: string }[]>([])
   /** Lance do meu jogo a passar em direto: o golo só conta no marcador e no relato quando a bola entra. */
   const escondido = useRef<{ ev: EventoJogo; golo: boolean } | null>(null)
+  /** Penálti a nosso favor: primeiro a falta assinalada (relato e campo), só depois a escolha de quem bate. */
+  const [avisoPen, setAvisoPen] = useState<{ ev: EventoJogo | null; cena: CenaRepeticao | null; pronto: boolean } | null>(null)
+  const posAviso = useRef(false)
   const revelar = () => {
     const x = escondido.current
     if (!x) return
@@ -157,7 +161,15 @@ export function AoVivo({ jogo, guardar, continuar }: { jogo: Jogo; guardar: () =
       let evs
       if (e === meu && !saltando.current) {
         const r = avancarComPenalti(mundo, e, meuLado)
-        if (r.penalti) return 'penalti'
+        if (r.penalti) {
+          apito([0.5])
+          const av = r.aviso
+          const rep0 = av?.lance && modoRepRef.current !== 'nada'
+            ? criarRepeticao(av, emCampoDe(mundo, e), (sementeJornada(jogo, 500 + av.minuto, sorte) ^ av.lance.rematadorId) >>> 0) : null
+          const cena = rep0 && av ? cenaPenaltiAssinalado(rep0, av.texto) : null
+          setAvisoPen({ ev: av ?? null, cena, pronto: !cena })
+          return 'penalti'
+        }
         evs = r.evs
         const pg = lancesDoMinuto(e).perigo
         if (pg) perigos.current.push({ depois: e.partida.eventos.length, minuto: e.minuto, lado: pg.lado, texto: pg.texto })
@@ -171,9 +183,11 @@ export function AoVivo({ jogo, guardar, continuar }: { jogo: Jogo; guardar: () =
         }
         if (e === meu) {
           if ((ev.tipo === 'golo' || ev.tipo === 'oportunidade') && ev.lance) {
-            const cena = criarRepeticao(ev, emCampoDe(mundo, e), (sementeJornada(jogo, 500 + ev.minuto, sorte) ^ (ev.jogadorId ?? 0)) >>> 0)
+            let cena = criarRepeticao(ev, emCampoDe(mundo, e), (sementeJornada(jogo, 500 + ev.minuto, sorte) ^ (ev.jogadorId ?? 0)) >>> 0)
+            // Nos melhores momentos o penálti vê-se inteiro; em direto, depois do aviso, começa na marca.
+            if (cena) cenas.current.push(cena)
+            if (cena && posAviso.current && ev.lance.origem === 'penalti') { cena = cenaDepoisDoAviso(cena); posAviso.current = false }
             if (cena) {
-              cenas.current.push(cena)
               const m = modoRepRef.current
               if (!saltando.current && (m === 'tudo' || (m === 'golos' && ev.tipo === 'golo'))) {
                 repPend.current = cena
@@ -225,8 +239,8 @@ export function AoVivo({ jogo, guardar, continuar }: { jogo: Jogo; guardar: () =
         const ant = ultimaCena.current
         const cena = criarAmbiente({
           emCampo: emCampoDe(mundo, meu),
-          posse, minuto: meu.minuto, ...lancesDoMinuto(meu),
-          posturas: { casa: meu.escalacoes.casa.postura, fora: meu.escalacoes.fora.postura },
+          posse, minuto: meu.minuto, ...lancesDoMinuto(meu), prol: !!meu.partida.prolongamento,
+          posturas: { casa: meu.escalacoes.casa.postura, fora: meu.escalacoes.fora.postura }, ...estilosDoJogo(meu),
           antes: pontape.current || !ant ? undefined : { ...fimEmCampo(ant), posse: ant.ambiente ? ant.atacante : undefined },
           semente: sementeJornada(jogo, 900 + meu.minuto, sorte),
         })
@@ -326,6 +340,8 @@ export function AoVivo({ jogo, guardar, continuar }: { jogo: Jogo; guardar: () =
       <div className="mj-estat">
         {mp.jogada && <Estat t="Posse" a={`${mp.estat.posse[0]}%`} b={`${mp.estat.posse[1]}%`} pa={mp.estat.posse[0]} pb={mp.estat.posse[1]} />}
         {/* Os mesmos remates que a linha do efeito das decisões usa (contam também os que não chegam ao relato). */}
+        {mp.estat.passes && <Estat t="Passes" a={`${mp.estat.passes[0]}`} b={`${mp.estat.passes[1]}`} pa={mp.estat.passes[0]} pb={mp.estat.passes[1]} />}
+        {(mp.estat.contras?.[0] || mp.estat.contras?.[1]) ? <Estat t="Contra-ataques" a={`${mp.estat.contras![0]}`} b={`${mp.estat.contras![1]}`} pa={mp.estat.contras![0]} pb={mp.estat.contras![1]} /> : null}
         <Estat t="Remates" a={`${mp.estat.remates[0]} (${mp.estat.rematesBaliza[0]})`} b={`${mp.estat.remates[1]} (${mp.estat.rematesBaliza[1]})`} pa={mp.estat.remates[0]} pb={mp.estat.remates[1]} />
       </div>
     </div>
@@ -368,9 +384,15 @@ export function AoVivo({ jogo, guardar, continuar }: { jogo: Jogo; guardar: () =
     </>
   )
 
+  const avisoAVer = fase === 'penalti' && avisoPen?.cena && !avisoPen.pronto ? avisoPen.cena : null
   const palco = (
     <>
-      {!(fase === 'repeticao' && rep) && amb && !terminou(meu) && (
+      {avisoAVer && (
+        <Repeticao2D key={`aviso-${avisoAVer.minuto}`} cena={avisoAVer} mundo={mundo} casa={casa} fora={fora} tempo={cond.tempo}
+          velocidade={vel > 1 ? 1.5 : 1} emDireto rotuloFim="Escolher quem bate"
+          fim={() => setAvisoPen((a) => (a ? { ...a, pronto: true } : a))} />
+      )}
+      {!avisoAVer && !(fase === 'repeticao' && rep) && amb && !terminou(meu) && (
         <Repeticao2D cena={amb} mundo={mundo} casa={casa} fora={fora} autoFim={false} fim={() => {}} tempo={cond.tempo}
           velocidade={DURACAO_AMBIENTE / (MS_MINUTO / vel / 1000)} />
       )}
@@ -385,7 +407,13 @@ export function AoVivo({ jogo, guardar, continuar }: { jogo: Jogo; guardar: () =
   )
 
   const painelSubs = fase === 'penalti'
-    ? <EscolhaPenalti jogo={jogo} estado={meu} lado={meuLado} escolher={(id) => { escolherBatedorPenalti(meu, id); setFase('jogo') }} />
+    ? (avisoPen && !avisoPen.pronto ? undefined
+      : <EscolhaPenalti jogo={jogo} estado={meu} lado={meuLado} escolher={(id) => {
+          escolherBatedorPenalti(meu, id)
+          posAviso.current = !!avisoPen?.cena
+          setAvisoPen(null)
+          setFase('jogo')
+        }} />)
     : fase === 'jogo' && painel && !terminou(meu)
     ? <PainelSubs jogo={jogo} estado={meu} lado={meuLado} fase={fase} lesionado={null}
         retomar={() => setPainel(false)} atualizar={() => setTick((t) => t + 1)} />
@@ -396,8 +424,11 @@ export function AoVivo({ jogo, guardar, continuar }: { jogo: Jogo; guardar: () =
 
   const relato = (
     <>
-      {feed.length === 0 && <p className="dica">O árbitro apita para o início.</p>}
+      {feed.length === 0 && !avisoPen && <p className="dica">O árbitro apita para o início.</p>}
       <ul>
+        {fase === 'penalti' && avisoPen?.ev && (
+          <li className="ev ev-penalti nosso" data-testid="aviso-penalti"><span className="ev-min">{avisoPen.ev.minuto}'</span> {avisoPen.ev.texto}</li>
+        )}
         {feed.map((ev, i) => (
           <li key={feed.length - i} className={`ev ev-${ev.tipo} ${ev.lado === meuLado ? 'nosso' : ''}`}>
             <span className="ev-min">{ev.minuto}'</span> {ev.texto}
@@ -487,6 +518,7 @@ export function PainelSubs({ jogo, estado, lado, fase, lesionado, retomar, atual
             onClick={() => { mudarPostura(estado, lado, x.v as Postura); registarDecisao(estado, lado, `postura ${x.t.toLowerCase()}`); atualizar() }}>{x.t}</button>
         ))}
       </div>
+      <EscolhaEstilo valor={esc.plano?.estilo} mudar={(st) => { mudarEstilo(mundo, estado, lado, st); registarDecisao(estado, lado, `estilo ${NOME_ESTILO[st ?? 'misto'].toLowerCase()}`); atualizar() }} />
       <EscolhaMarcacao valor={esc.plano?.marcacao ?? 'zona'} mudar={(m) => { mudarMarcacao(estado, lado, m); registarDecisao(estado, lado, m === 'pressao' ? 'pressão alta' : m === 'homem' ? 'marcação ao homem' : 'marcação à zona'); atualizar() }} />
       <BolasParadasVivo jogo={jogo} esc={esc} mudar={(p, t) => { esc.plano = p; registarDecisao(estado, lado, t); atualizar() }} />
       <InstrucoesIndividuais jogo={jogo} esc={esc} escAdv={estado.escalacoes[lado === 'casa' ? 'fora' : 'casa']}

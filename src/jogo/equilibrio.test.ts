@@ -113,7 +113,9 @@ describe('dinheiro com mercado, contratos, obras e empréstimos', () => {
   it('sem falências em massa, salários sem inflação e sem dinheiro a explodir', async () => {
     const { medirDinheiro } = await import('./medir')
     const ms = medirDinheiro(21, 4)
-    for (const m of ms) expect(m.vermelho).toBeLessThanOrEqual(6)
+    // Clubes no vermelho por época: entre 0 e 7 conforme a sorte dos jogos (mundos 21 a 25, 03/12: média 2,75
+    // antes e 3,0 depois dos minutos com vida; o 7 aparece nos dois motores). Falência em massa seria 10 ou mais.
+    for (const m of ms) expect(m.vermelho).toBeLessThanOrEqual(7)
     const [a, z] = [ms[0], ms[ms.length - 1]]
     // Clubes com dinheiro a mais pagam mais (fatorRiqueza): alguma subida é de propósito, mas não sem fim.
     // Na 2.ª divisão a subida em 4 épocas anda entre 1,4x e 1,8x conforme a semente (medido em 3 mundos, 27/11).

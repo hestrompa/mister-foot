@@ -283,6 +283,8 @@ export function AoVivoEuropa({ jogo, guardar, continuar }: { jogo: JogoComEuropa
   const passo = (): FaseVivo | null => {
     const r = passoRonda(m, rv, mon.aoEvento)
     if (r.pausa === 'lesao') setLesionado(r.lesionado ?? null)
+    // Penálti: primeiro vê-se a falta assinalada, só depois se escolhe quem bate.
+    if (r.pausa === 'penalti') mon.avisarPenalti(r.aviso)
     return mon.fimDoMinuto(r.pausa)
   }
 
@@ -329,6 +331,7 @@ export function AoVivoEuropa({ jogo, guardar, continuar }: { jogo: JogoComEuropa
   const mp = meu.e.partida
   const casa = m.clubes[mp.casaId], fora = m.clubes[mp.foraId]
   const feed = [...mp.eventos].filter((ev) => ev !== mon.escondido()).reverse()
+  const avisoPen = fase === 'penalti' ? mon.avisoPenalti() : null
   const ag = meu.ida ? agregado(mp, meu.ida) : null
   return (
     <LayoutVivo
@@ -354,13 +357,13 @@ export function AoVivoEuropa({ jogo, guardar, continuar }: { jogo: JogoComEuropa
         <SaltarJogo saltar={saltar} />
       </>}
       palco={mon.campo({ repeticao: fase === 'repeticao', acabou: terminou(meu), vel })}
-      painel={fase === 'penalti' ? <EscolhaPenalti jogo={jogoVista} estado={meu.e} lado={meuLado} escolher={(id) => { escolherBatedorPenalti(meu.e, id); setFase('jogo') }} /> : (fase === 'intervalo' || fase === 'lesao' || fase === 'pausa') ? (
+      painel={fase === 'penalti' ? !mon.penaltiPronto() ? undefined : <EscolhaPenalti jogo={jogoVista} estado={meu.e} lado={meuLado} escolher={(id) => { escolherBatedorPenalti(meu.e, id); mon.penaltiEscolhido(); setFase('jogo') }} /> : (fase === 'intervalo' || fase === 'lesao' || fase === 'pausa') ? (
           <PainelSubs jogo={jogoVista} estado={meu.e} lado={meuLado} fase={fase} lesionado={lesionado}
             retomar={() => { setLesionado(null); setFase('jogo') }} atualizar={() => setTick((x) => x + 1)} />
         ) : undefined}
       relato={<>
-          {feed.length === 0 && <p className="dica">O árbitro apita para o início.</p>}
-          <ul>{feed.map((ev, i) => <li key={feed.length - i} className={`ev ev-${ev.tipo} ${ev.lado === meuLado ? 'nosso' : ''}`}><span className="ev-min">{ev.minuto}'</span> {ev.texto}</li>)}</ul>
+          {feed.length === 0 && !avisoPen && <p className="dica">O árbitro apita para o início.</p>}
+          <ul>{avisoPen && <li className="ev ev-penalti nosso" data-testid="aviso-penalti"><span className="ev-min">{avisoPen.minuto}'</span> {avisoPen.texto}</li>}{feed.map((ev, i) => <li key={feed.length - i} className={`ev ev-${ev.tipo} ${ev.lado === meuLado ? 'nosso' : ''}`}><span className="ev-min">{ev.minuto}'</span> {ev.texto}</li>)}</ul>
       </>}
       notas={<NotasEquipa mundo={jogoVista.mundo} partida={mp} lado={meuLado} estado={meu.e} />}
       tituloJogos="Noite europeia · outros jogos"

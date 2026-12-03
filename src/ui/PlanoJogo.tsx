@@ -4,7 +4,7 @@ import type { Jogo } from '../core/types'
 import type { Escalacao } from '../core/partida'
 import { atributo } from '../core/atributos'
 import {
-  comInstrucao, DICA_CANTO, DICA_INSTRUCAO, DICA_MARCACAO, NOME_CANTO, NOME_INSTRUCAO, NOME_LIVRE, NOME_MARCACAO,
+  comInstrucao, DICA_ESTILO, ESTILOS, NOME_ESTILO, type Estilo, DICA_CANTO, DICA_INSTRUCAO, DICA_MARCACAO, NOME_CANTO, NOME_INSTRUCAO, NOME_LIVRE, NOME_MARCACAO,
   type EsquemaCanto, type EsquemaLivre, type Instrucao, type Marcacao, type PlanoJogo,
 } from '../core/plano'
 import './plano.css'
@@ -13,6 +13,21 @@ const MARCACOES: Marcacao[] = ['zona', 'homem', 'pressao']
 const CANTOS: EsquemaCanto[] = ['area', 'curto', 'entrada']
 const LIVRES: EsquemaLivre[] = ['direto', 'cruzar']
 const INSTRUCOES: Instrucao[] = ['subir', 'segurar', 'rematar', 'marcar']
+
+/** Escolha do estilo de jogo (também a meio do jogo). undefined = misto. */
+export function EscolhaEstilo({ valor, mudar }: { valor: Estilo | undefined; mudar: (e: Estilo | undefined) => void }) {
+  const opcoes: (Estilo | undefined)[] = [undefined, ...ESTILOS]
+  return (
+    <div className="campo" data-testid="estilo">Estilo de jogo
+      <div className="grupo-botoes">
+        {opcoes.map((e) => (
+          <button key={e ?? 'misto'} className={`botao ${valor === e ? 'ativo' : ''}`} onClick={() => mudar(e)}>{NOME_ESTILO[e ?? 'misto']}</button>
+        ))}
+      </div>
+      <span className="plano-dica">{DICA_ESTILO[valor ?? 'misto']}</span>
+    </div>
+  )
+}
 
 /** Escolha de marcação (também usada ao intervalo). */
 export function EscolhaMarcacao({ valor, mudar }: { valor: Marcacao; mudar: (m: Marcacao) => void }) {
@@ -40,6 +55,7 @@ export function PlanoJogoCartao({ jogo, mudar, escAdv }: { jogo: Jogo; mudar: (e
   return (
     <div className="cartao plano-jogo" data-testid="plano-jogo">
       <h3 className="sub-tit">Plano de jogo</h3>
+      <EscolhaEstilo valor={plano.estilo} mudar={(e) => { const p = { ...plano }; if (e) p.estilo = e; else delete p.estilo; set(p) }} />
       <EscolhaMarcacao valor={plano.marcacao ?? 'zona'} mudar={(m) => set({ ...plano, marcacao: m })} />
       <div className="campo">Cantos
         <div className="grupo-botoes">

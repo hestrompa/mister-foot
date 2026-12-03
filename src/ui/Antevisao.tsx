@@ -1,7 +1,7 @@
 // Antevisão do jogo: como a minha tática encaixa na provável tática do adversário, setor a setor.
 import type { Jogo } from '../core/types'
 import type { Escalacao, Partida } from '../core/partida'
-import type { PlanoJogo } from '../core/plano'
+import { NOME_ESTILO, type PlanoJogo } from '../core/plano'
 import { relatorioAdversario } from '../core/relatorio'
 import { nivelDe } from '../core/staff'
 import { Forca } from './Plantel'
@@ -93,14 +93,22 @@ export function Antevisao({ jogo, partida, indispAdv, aplicar }: { jogo: Jogo; p
   let conselho = ''
   if (escAdv.postura === 'defensiva') conselho = `${adv.nome} deve fechar-se atrás: atacar compensa, há pouco perigo de contra-ataque.`
   else if (escAdv.postura === 'ofensiva') conselho = `${adv.nome} deve vir ao ataque: jogar mais recuado abre espaço para contra-ataques.`
+  const estAdv = escAdv.plano?.estilo
+  const CONSELHO_ESTILO = {
+    posse: 'Gostam de ter a bola: pressão alta rouba-lha se o passe deles for fraco; esperar atrás e sair em contra-ataque castiga-os quando a perdem.',
+    direto: 'Jogam com bolas longas: centrais fortes no ar seguram-nos, e pressionar alto rende pouco porque a bola salta por cima.',
+    contra: 'Esperam atrás e saem rápido: não subas as linhas sem cobertura; em posse, com paciência, ou com bolas paradas encontras espaço.',
+  }
+  const conselhoEstilo = estAdv ? CONSELHO_ESTILO[estAdv] : ''
   return (
     <div className="cartao antevisao">
       <h3 className="sub-tit">Antevisão</h3>
-      <p className="dica">Provável tática de {adv.sigla}: {escAdv.formacao}, {NOME_POSTURA[escAdv.postura]}.</p>
+      <p className="dica">Provável tática de {adv.sigla}: {escAdv.formacao}, {NOME_POSTURA[escAdv.postura]}{estAdv ? `, ${NOME_ESTILO[estAdv].toLowerCase()}` : ''}{escAdv.plano?.marcacao === 'pressao' ? ', pressão alta' : ''}.</p>
       <Duelo titulo="Meio-campo" meu={eu.meio} deles={ele.meio} dica="Decide quem tem mais bola e mais jogadas." />
       <Duelo titulo="O teu ataque contra a defesa deles" meu={eu.ataque} deles={ele.defesa} dica="Decide a qualidade das tuas oportunidades." />
       <Duelo titulo="A tua defesa contra o ataque deles" meu={eu.defesa} deles={ele.ataque} dica="Decide quanto perigo vais sofrer." />
       {conselho && <p className="nota">{conselho}</p>}
+      {conselhoEstilo && <p className="nota">{conselhoEstilo}</p>}
       <CartaoCondicoes c={condicoesDe(p, mundo)} />
       <RelatorioOlheiro jogo={jogo} escAdv={escAdv} aplicar={aplicar} />
     </div>

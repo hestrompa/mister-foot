@@ -34,6 +34,8 @@ export interface MinutoVivo {
   pausa: PausaVivo | null
   /** Jogador meu que se lesionou e pede substituição. */
   lesionado?: number
+  /** Penálti a meu favor: a falta assinalada (sem o desfecho), para mostrar antes de escolher quem bate. */
+  aviso?: EventoJogo
 }
 
 /** Avança um minuto em todos os jogos por acabar. `aoEvento` recebe cada evento (para o campo 2D, por exemplo). */
@@ -44,7 +46,7 @@ export function passoRonda(mundo: Mundo, r: RondaViva, aoEvento?: (e: EstadoJogo
   let evsMeu: EventoJogo[] | undefined
   if (meu && !semParar && !terminouVivo(r, meu)) {
     const pr = avancarComPenalti(mundo, meu, r.meuLado)
-    if (pr.penalti) return { pausa: 'penalti' }
+    if (pr.penalti) return { pausa: 'penalti', ...(pr.aviso ? { aviso: pr.aviso } : {}) }
     evsMeu = pr.evs
   }
   r.estados.forEach((e, i) => {

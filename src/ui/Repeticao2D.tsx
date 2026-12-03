@@ -391,7 +391,7 @@ export function Repeticao2D({ cena, mundo, casa, fora, fim, rotuloFim = 'Continu
       }
     }
 
-    let t = 0, ultimo = performance.now(), raf = 0, parado = false
+    let t = cena.inicio ?? 0, ultimo = performance.now(), raf = 0, parado = false
     let dtDesenho = 0, giroBola = 0
     let bAnt: { x: number; y: number } | null = null
     // Câmara (em píxeis do ecrã sem câmara): centro, zoom e rotação, suavizados.
