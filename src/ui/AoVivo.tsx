@@ -285,6 +285,7 @@ export function AoVivo({ jogo, guardar, continuar }: { jogo: Jogo; guardar: () =
   const recente = (p: Partida) => flash.current[p.id] != null && tickRef.current - flash.current[p.id] < 5 * vel
   const cond = condicoesDoJogo(mundo, meu)
 
+  const painelAberto = (fase === 'jogo' && painel) || fase === 'intervalo' || fase === 'lesao' || fase === 'pausa'
   const placar = (
     <div className={`cartao meu-jogo ${recente(mp) ? 'flash' : ''}`}>
       <div className="mj-min">{terminou(meu) ? 'Final' : fase === 'intervalo' ? 'Intervalo' : `${meu.minuto}'`}</div>
@@ -333,7 +334,8 @@ export function AoVivo({ jogo, guardar, continuar }: { jogo: Jogo; guardar: () =
           })}
         </div>
       )}
-      {!terminou(meu) && <EfeitoDecisaoLinha estado={meu} lado={meuLado} />}
+      {/* Com o painel da equipa aberto (pausa, intervalo, lesão) a linha já aparece lá dentro. */}
+      {!terminou(meu) && !painelAberto && <EfeitoDecisaoLinha estado={meu} lado={meuLado} />}
       <SaltarJogo saltar={saltar} />
     </>
   )
