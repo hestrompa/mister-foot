@@ -21,6 +21,7 @@ import { Repeticao2D } from './Repeticao2D'
 import { LayoutVivo } from './LayoutVivo'
 import { LinhaCondicoes } from './Condicoes'
 import { PartilharJogo } from './Partilhar'
+import { MelhoresMomentos } from './MelhoresMomentos'
 import { dadosPartilha } from '../core/partilhar'
 import { condicoesDe } from '../core/condicoes'
 
@@ -189,9 +190,12 @@ export function AoVivo({ jogo, guardar, continuar }: { jogo: Jogo; guardar: () =
             else if (ev.tipo === 'fim') apito([0.3, 0.3, 0.9])
           }
           // Cartões e lesões também se veem no campo (só com as repetições todas ligadas).
-          if ((ev.tipo === 'amarelo' || ev.tipo === 'vermelho' || ev.tipo === 'lesao') && !saltando.current && !repPend.current && modoRepRef.current === 'tudo') {
-            const cena = criarIncidente(ev, emCampoDe(mundo, e), (sementeJornada(jogo, 600 + ev.minuto, sorte) ^ (ev.jogadorId ?? 0)) >>> 0)
-            if (cena) repPend.current = cena
+          if (ev.tipo === 'amarelo' || ev.tipo === 'vermelho' || ev.tipo === 'lesao') {
+            const mostrar = !saltando.current && !repPend.current && modoRepRef.current === 'tudo'
+            // As expulsões entram nos melhores momentos, mesmo vistas só no relato.
+            const cena = mostrar || ev.tipo === 'vermelho' ? criarIncidente(ev, emCampoDe(mundo, e), (sementeJornada(jogo, 600 + ev.minuto, sorte) ^ (ev.jogadorId ?? 0)) >>> 0) : null
+            if (cena && ev.tipo === 'vermelho') cenas.current.push(cena)
+            if (cena && mostrar) repPend.current = cena
           }
           if (ev.tipo === 'golo' || ev.tipo === 'intervalo') pontape.current = true
           if (ev.tipo === 'intervalo') pausa = 'intervalo'
@@ -533,7 +537,6 @@ function ResumoJornada({ jogo, r, continuar }: { jogo: Jogo; r: Resumo; continua
   const posDepois = r.depois.findIndex((l) => l.clubeId === clubeId) + 1
   const div = mundo.clubes[clubeId].divisao
   const golos = p.eventos.filter((e) => e.tipo === 'golo')
-  const [ver, setVer] = useState<CenaRepeticao | null>(null)
   const [outra, setOutra] = useState<{ p: Partida; c: CenaRepeticao } | null>(null)
   return (
     <div className="resumo-jornada">
@@ -545,19 +548,7 @@ function ResumoJornada({ jogo, r, continuar }: { jogo: Jogo; r: Resumo; continua
           <div className="mj-eq"><Emblema clube={mundo.clubes[p.foraId]} tamanho={40} /><span><span className="nm-longo">{mundo.clubes[p.foraId].nome}</span><span className="nm-sigla">{mundo.clubes[p.foraId].sigla}</span></span></div>
         </div>
         {golos.length > 0 && <ul className="golos-lista">{golos.map((g, i) => <li key={i} className={g.lado}>{g.minuto}' {g.jogadorId != null ? mundo.jogadores[g.jogadorId]?.curto : ''}</li>)}</ul>}
-        {r.cenas.length > 0 && (
-          <div className="rep-lista">
-            {r.cenas.map((c, i) => (
-              <button key={i} className={`botao ${ver === c ? 'ativo' : ''}`} onClick={() => setVer(c)}>
-                {c.desfecho === 'golo' ? 'Golo' : 'Ocasião'} {c.minuto}' · {mundo.jogadores[c.rematadorId]?.curto}
-              </button>
-            ))}
-          </div>
-        )}
-        {ver && (
-          <Repeticao2D key={`${ver.minuto}-${ver.rematadorId}`} cena={ver} mundo={mundo} casa={mundo.clubes[p.casaId]} fora={mundo.clubes[p.foraId]} tempo={condicoesDe(p, mundo).tempo}
-            autoFim={false} rotuloFim="Fechar" fim={() => setVer(null)} />
-        )}
+        <MelhoresMomentos mundo={mundo} p={p} cenas={r.cenas} />
         {p.porque && <p className="porque">{p.porque}</p>}
         <PartilharJogo dados={dadosPartilha(mundo, p, `${mundo.divisoes.find((d) => d.numero === div)?.nome ?? ''} · Jornada ${r.jornada}`)} ficheiro={`mister-foot-j${r.jornada}`} />
         <MelhorEmCampo mundo={mundo} partida={p} />

@@ -15,6 +15,10 @@ const BANCADA = 4.3
 /** Câmara: perto (segue a bola) ou campo inteiro. Guardado no browser. */
 type Camara = 'perto' | 'campo'
 const CHAVE_CAMARA = 'mister-foot-camara'
+const CHAVE_LENTA = 'mister-foot-lenta'
+function lerLenta(): boolean {
+  try { return localStorage.getItem(CHAVE_LENTA) === '1' } catch { return false }
+}
 function lerCamara(): Camara {
   try { return localStorage.getItem(CHAVE_CAMARA) === 'campo' ? 'campo' : 'perto' } catch { return 'perto' }
 }
@@ -101,7 +105,7 @@ export function desenharTempo(ctx: CanvasRenderingContext2D, w: number, h: numbe
  * Repetição de um lance em caricas, vista de cima. Toca sozinha; `fim` é chamado quando acaba
  * (ou ao carregar em "Continuar"/"Saltar").
  */
-export function Repeticao2D({ cena, mundo, casa, fora, fim, rotuloFim = 'Continuar', velocidade = 1, autoFim = true, outroJogo, emDireto = false, revelar, tempo }: {
+export function Repeticao2D({ cena, mundo, casa, fora, fim, rotuloFim = 'Continuar', velocidade = 1, autoFim = true, outroJogo, emDireto = false, revelar, tempo, etiqueta }: {
   cena: CenaRepeticao; mundo: Mundo; casa: Clube; fora: Clube; fim: () => void; rotuloFim?: string; velocidade?: number; autoFim?: boolean
   /** Em direto: o desfecho só aparece quando a bola chega ao fim (`revelar` é chamado nesse instante). */
   emDireto?: boolean
@@ -110,6 +114,8 @@ export function Repeticao2D({ cena, mundo, casa, fora, fim, rotuloFim = 'Continu
   outroJogo?: string
   /** Tempo do jogo: chuva, neve e nevoeiro desenhados por cima do campo. */
   tempo?: Tempo
+  /** Etiqueta no cabeçalho (ex.: "Resumo 2/5"). */
+  etiqueta?: string
 }) {
   const tela = useRef<HTMLCanvasElement>(null)
   const caixa = useRef<HTMLDivElement>(null)
@@ -127,6 +133,13 @@ export function Repeticao2D({ cena, mundo, casa, fora, fim, rotuloFim = 'Continu
   const [marco, setMarco] = useState(emDireto ? 0 : 2)
   const marcoRef = useRef(marco)
   const [camara, setCamara] = useState<Camara>(lerCamara)
+  /** Câmara lenta no lance todo (não só no remate). */
+  const [lentaTudo, setLentaTudo] = useState(lerLenta)
+  const lentaRef = useRef(lentaTudo)
+  useEffect(() => {
+    lentaRef.current = lentaTudo
+    try { localStorage.setItem(CHAVE_LENTA, lentaTudo ? '1' : '0') } catch { /* sem armazenamento */ }
+  }, [lentaTudo])
   const camRef = useRef(camara)
   /** Redesenha já com a câmara nova (também com a repetição parada no fim). */
   const redesenharRef = useRef<(() => void) | null>(null)
@@ -648,7 +661,7 @@ export function Repeticao2D({ cena, mundo, casa, fora, fim, rotuloFim = 'Continu
       ultimo = agora
       // Câmara lenta no remate (não no campo ao vivo) e na segunda vista do golo.
       const lenta = !cena.ambiente && (angulo || (t > cena.tRemate - 0.35 && t < cena.tFim + 0.25)) ? (angulo ? 0.4 : 0.5) : 1
-      dtDesenho = parado ? 0 : dtR * velocidade * lenta
+      dtDesenho = parado ? 0 : dtR * velocidade * lenta * (lentaRef.current && !cena.ambiente && (!direto || marcoRef.current === 2) ? 0.45 : 1)
       if (!parado) {
         t += dtDesenho
         if (angulo && t >= tFimAngulo) { t = cena.duracao; angulo = false; cam = null; parado = true; setAcabou(true) }
@@ -708,12 +721,14 @@ export function Repeticao2D({ cena, mundo, casa, fora, fim, rotuloFim = 'Continu
         <span className="rep-min">{cena.minuto}'</span>
         {direto && <span className="rep-direto">{marco === 2 ? 'Repetição' : 'Em direto'}</span>}
         <span className="rep-tipo">{tipo} · {(cena.incidente ? (cena.atacante === 'casa' ? fora : casa) : lado).sigla}</span>
+        {etiqueta && <span className="rep-direto rep-etiqueta">{etiqueta}</span>}
         {outroJogo && <span className="rep-outro">Noutro jogo: {outroJogo}</span>}
         <span className="rep-texto">{texto}</span>
       </div>
       <div className="rep-tela" ref={caixa}><canvas ref={tela} /></div>
       <div className="rep-botoes">
         <button className="botao" onClick={() => setVez((v) => v + 1)}>Ver outra vez</button>
+        <button className={`botao ${lentaTudo ? 'ativo' : ''}`} data-testid="rep-lenta" aria-pressed={lentaTudo} title="Ver o lance todo em câmara lenta" onClick={() => setLentaTudo((v) => !v)}>Câmara lenta</button>
         <button className="botao" data-testid="rep-camara" title="Câmara que segue a bola ou o campo inteiro" onClick={() => setCamara((c) => (c === 'perto' ? 'campo' : 'perto'))}>{camara === 'perto' ? 'Câmara: perto' : 'Câmara: campo'}</button>
         <button className="botao principal" onClick={() => fimRef.current()}>{rotuloFim}</button>
       </div>

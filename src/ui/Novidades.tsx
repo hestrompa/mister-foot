@@ -5,6 +5,9 @@ export const NOVIDADES: { data: string; itens: string[] }[] = [
   {
     data: '03/12',
     itens: [
+      'Melhores momentos: no fim de cada jogo (liga, Taça e Europa) há o resumo com os golos, as expulsões e as melhores ocasiões em caricas. "Ver o resumo" passa-os seguidos, ou escolhes um. Mesmo saltando o jogo, os lances ficam para ver.',
+      'Câmara lenta: nas repetições há um botão para ver o lance todo em câmara lenta (fica guardado para as seguintes).',
+      'Partilhar o jogo também na Taça, na Supertaça e na Europa, com o cartão do resultado, marcadores e estatísticas.',
       'Penálti a favor no jogo ao vivo (liga, Taça e Europa): o jogo pára e escolhes quem bate, vendo o remate, a nota do jogo e quem é frio sob pressão. Se saltares o jogo, bate o habitual.',
       'Instruções individuais a meio do jogo: no painel Equipa podes mandar um jogador subir, segurar, rematar de longe ou marcar de perto um adversário, e o efeito aparece na linha das decisões.',
       'Corrigido: uma mudança logo nos primeiros minutos do jogo era dada como "a correr pior" mesmo a ganhar (um só remate antes contava como um ritmo enorme).',

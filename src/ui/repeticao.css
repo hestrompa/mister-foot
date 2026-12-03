@@ -22,3 +22,10 @@
   .rep-botoes { flex-wrap: wrap; }
   .rep-botoes .principal { flex-basis: 100%; }
 }
+/* Melhores momentos (resumo do jogo) */
+.momentos { display: flex; flex-direction: column; gap: 8px; margin: 10px 0; }
+.momentos-cab { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; }
+.momentos-cab .sub-tit { margin: 0; }
+.momentos .rep-lista { margin-top: 0; justify-content: flex-start; }
+.momentos .mom-golo { font-weight: 800; }
+.rep-etiqueta { background: var(--verde-escuro); }
