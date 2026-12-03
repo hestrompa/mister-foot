@@ -65,6 +65,12 @@ export interface EstadoMetas {
   conquistasPagas: Record<string, true>
   ultimo?: ResumoJornada
   epoca?: EpocaMetas
+  /** Cartas ganhas: treino (+1 de força a um jogador, uma vez por época cada) e folga (+moral do plantel). */
+  cartas?: { treino: number; folga: number }
+  /** jogadorId -> época em que recebeu uma carta de treino. */
+  treinados?: Record<number, number>
+  /** Última carta usada (mensagem até à jornada seguinte). */
+  avisoCarta?: string
 }
 
 export type JogoComMetas = Jogo & { metas?: EstadoMetas }
@@ -222,6 +228,7 @@ export function avancarMetas(jogo: Jogo): ResumoJornada | undefined {
   const p = jornada >= 1 ? minhaPartida(jogo, jornada) : undefined
   if (p?.jogada && st.feito !== chave) {
     st.feito = chave
+    st.avisoCarta = undefined
     if (!st.epoca || st.epoca.ano !== epoca.ano) st.epoca = novaEpocaMetas(epoca.ano)
     const ep = st.epoca
     const emCasa = p.casaId === jogo.clubeId
@@ -250,7 +257,8 @@ export function avancarMetas(jogo: Jogo): ResumoJornada | undefined {
         ep.mesesTotal++
         if (mes.pontos >= mes.alvo) {
           ep.mesesOk++
-          linhas.push({ tipo: 'mes', texto: `Meta do mês: ${mes.pontos} pontos (alvo ${mes.alvo})`, xp: mes.xp, dinheiro: mes.dinheiro })
+          darCarta(st, 'folga')
+          linhas.push({ tipo: 'mes', texto: `Meta do mês: ${mes.pontos} pontos (alvo ${mes.alvo}) + carta de folga`, xp: mes.xp, dinheiro: mes.dinheiro })
           mudarMoral(jogo, jogo.clubeId, 2, 'Meta do mês cumprida')
         } else linhas.push({ tipo: 'mes', texto: `Meta do mês falhada: ${mes.pontos} de ${mes.alvo} pontos`, xp: 0, dinheiro: 0 })
         st.mes = criarMes(jogo, mes.ate + 1)
@@ -270,7 +278,8 @@ export function avancarMetas(jogo: Jogo): ResumoJornada | undefined {
       const k = `${m.serie}${m.n}`
       if (s[m.serie] >= m.n && !st.marcos.includes(k)) {
         st.marcos.push(k)
-        linhas.push({ tipo: 'serie', texto: `Prémio de série: ${m.nome}`, xp: Math.round(40 * m.fator), dinheiro: arred(escala(jogo) * m.fator) })
+        if (m.fator >= 1) darCarta(st, 'treino')
+        linhas.push({ tipo: 'serie', texto: `Prémio de série: ${m.nome}${m.fator >= 1 ? ' + carta de treino' : ''}`, xp: Math.round(40 * m.fator), dinheiro: arred(escala(jogo) * m.fator) })
         mudarMoral(jogo, jogo.clubeId, m.fator >= 1 ? 3 : 1, m.nome)
         if (m.fator >= 1) noticiaExtra(jogo, 'meu', `${meu.nome}: ${m.nome}!`, 'A equipa está embalada e a direção pagou um prémio ao plantel.')
       }
@@ -300,7 +309,8 @@ export function avancarMetas(jogo: Jogo): ResumoJornada | undefined {
       // Cada nível dá um pouco de reputação ao mister (pesa nas propostas de clubes).
       const car = estadoCarreira(jogo as JogoComCarreira)
       car.reputacao = Math.min(100, car.reputacao + 1)
-      linhas.push({ tipo: 'nivel', texto: `Subiste ao nível ${depois.nivel}: ${depois.titulo} (+1 reputação)`, xp: 0, dinheiro: 0 })
+      darCarta(st, 'treino')
+      linhas.push({ tipo: 'nivel', texto: `Subiste ao nível ${depois.nivel}: ${depois.titulo} (+1 reputação, carta de treino)`, xp: 0, dinheiro: 0 })
       noticiaExtra(jogo, 'meu', `Mister ${jogo.treinador} sobe ao nível ${depois.nivel}`, `Agora é ${depois.titulo}. A reputação no meio do futebol cresce.`)
     }
     st.ultimo = resumo
@@ -323,4 +333,43 @@ export function metaAtual(jogo: Jogo): MetaJornada | undefined {
   if (!st.meta || st.meta.ano !== epoca.ano || st.meta.jornada !== epoca.jornada) st.meta = criarMeta(jogo, epoca.jornada)
   if (!st.mes || st.mes.ano !== epoca.ano || epoca.jornada > st.mes.ate || epoca.jornada < st.mes.de) st.mes = criarMes(jogo, epoca.jornada)
   return st.meta
+}
+
+// --- Cartas -------------------------------------------------------------------------------------
+
+function darCarta(st: EstadoMetas, tipo: 'treino' | 'folga') {
+  st.cartas ??= { treino: 0, folga: 0 }
+  st.cartas[tipo]++
+}
+
+/** Jogadores do meu plantel que podem receber uma carta de treino agora. */
+export function podeTreinar(jogo: Jogo): number[] {
+  const st = estadoMetas(jogo)
+  return Object.values(jogo.mundo.jogadores)
+    .filter((j) => j.clubeId === jogo.clubeId && !j.cedido && j.forca < Math.min(99, j.potencial) && st.treinados?.[j.id] !== jogo.epoca.ano)
+    .sort((a, b) => (b.potencial - b.forca) - (a.potencial - a.forca) || b.forca - a.forca)
+    .map((j) => j.id)
+}
+
+/** Sessão de treino individual: +1 de força (até ao potencial), uma vez por época por jogador. */
+export function usarCartaTreino(jogo: Jogo, jogadorId: number): string | null {
+  const st = estadoMetas(jogo)
+  if (!st.cartas?.treino) return 'Não tens cartas de treino.'
+  if (!podeTreinar(jogo).includes(jogadorId)) return 'Este jogador não pode receber a carta agora.'
+  const j = jogo.mundo.jogadores[jogadorId]
+  j.forca += 1
+  st.cartas.treino--
+  ;(st.treinados ??= {})[jogadorId] = jogo.epoca.ano
+  st.avisoCarta = `${j.curto} treinou à parte: força ${j.forca}.`
+  return null
+}
+
+/** Folga ao plantel: a moral sobe. */
+export function usarCartaFolga(jogo: Jogo): string | null {
+  const st = estadoMetas(jogo)
+  if (!st.cartas?.folga) return 'Não tens cartas de folga.'
+  st.cartas.folga--
+  mudarMoral(jogo, jogo.clubeId, 5, 'Folga dada pelo mister')
+  st.avisoCarta = 'Dia de folga: o plantel agradece e a moral sobe.'
+  return null
 }

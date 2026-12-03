@@ -4,7 +4,7 @@ import { concluirJornada, epocaTerminada, novaEpoca } from './epoca'
 import { escalarAuto } from './motor'
 import { iniciarEpocaDirecao, avancarDirecao, estadoCarreira, type JogoComCarreira } from './direcao'
 import { verificarConquistas, estadoConquistas } from './conquistas'
-import { avancarMetas, estadoMetas, metaAtual, metaCumprida, minhaPartida, nivelMister, xpParaNivel, type JogoComMetas } from './metas'
+import { avancarMetas, estadoMetas, podeTreinar, usarCartaTreino, usarCartaFolga, metaAtual, metaCumprida, minhaPartida, nivelMister, xpParaNivel, type JogoComMetas } from './metas'
 import type { Jogo } from './types'
 
 function jogoEm(semente: number, div: number): Jogo {
@@ -87,5 +87,20 @@ describe('metas, sequências e níveis', () => {
     expect(r.linhas.some((l) => l.tipo === 'conquista')).toBe(false)
     expect(r.subiuNivel).toBe(3)
     expect(estadoCarreira(jogo as JogoComCarreira).reputacao).toBe(rep + 1)
+  })
+
+  it('cartas: treino dá +1 de força uma vez por época por jogador; folga gasta-se', () => {
+    const jogo = jogoEm(8, 2)
+    const st = estadoMetas(jogo)
+    expect(usarCartaTreino(jogo, podeTreinar(jogo)[0])).toMatch(/Não tens/)
+    st.cartas = { treino: 2, folga: 1 }
+    const id = podeTreinar(jogo)[0]
+    const f = jogo.mundo.jogadores[id].forca
+    expect(usarCartaTreino(jogo, id)).toBeNull()
+    expect(jogo.mundo.jogadores[id].forca).toBe(f + 1)
+    expect(usarCartaTreino(jogo, id)).toMatch(/não pode/)
+    expect(st.cartas.treino).toBe(1)
+    expect(usarCartaFolga(jogo)).toBeNull()
+    expect(usarCartaFolga(jogo)).toMatch(/Não tens/)
   })
 })

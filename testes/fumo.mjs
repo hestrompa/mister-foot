@@ -624,6 +624,37 @@ try {
     await foto('14d-desafios.png')
   })
 
+  await passo('cartas ganhas: carta de treino num jogador e folga ao plantel', async () => {
+    // Sair para o menu grava o que estiver pendente (senão a gravação do jogo apaga a injeção).
+    await page.getByRole('button', { name: 'Menu' }).click()
+    await page.waitForTimeout(2500)
+    await page.evaluate(async () => {
+      let s = localStorage.getItem('mister-foot:jogo')
+      if (s.startsWith('z1:')) {
+        const bytes = Uint8Array.from(atob(s.slice(3)), (c) => c.charCodeAt(0))
+        s = await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text()
+      }
+      const j = JSON.parse(s)
+      j.metas ??= { xp: 0, feito: '', series: { v: 0, inv: 0, limpas: 0 }, marcos: [], conquistasPagas: {} }
+      j.metas.cartas = { treino: 1, folga: 1 }
+      localStorage.setItem('mister-foot:jogo', JSON.stringify(j))
+    })
+    await page.reload()
+    await page.getByRole('button', { name: 'Jogo', exact: true }).click()
+    const ct = page.getByTestId('cartas-treino')
+    await ct.waitFor({ timeout: 5000 }).catch(async (e) => { await page.screenshot({ path: `${OUT}/14e-erro.png`, fullPage: true }); throw e })
+    await ct.scrollIntoViewIfNeeded()
+    await ct.screenshot({ path: `${OUT}/14e-cartas.png` })
+    const sel = ct.locator('select')
+    const val = await sel.locator('option').nth(1).getAttribute('value')
+    await sel.selectOption(val)
+    await ct.getByRole('button', { name: 'Usar' }).click()
+    await ct.getByText(/treinou à parte/).waitFor({ timeout: 3000 })
+    await ct.getByRole('button', { name: 'Dar folga' }).click()
+    await ct.getByText(/Dia de folga/).waitFor({ timeout: 3000 })
+    esperar(await ct.getByRole('button').count() === 0, 'as cartas gastas ainda têm botões')
+  })
+
   await passo('cópia de segurança: guardar num ficheiro e voltar a abrir', async () => {
     await page.setViewportSize({ width: 1280, height: 800 })
     await page.getByRole('button', { name: 'Menu' }).click()
