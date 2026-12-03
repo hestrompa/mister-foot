@@ -116,8 +116,8 @@ describe('conferências de imprensa com risco', () => {
       responderConferencia(jogo, 0)
       expect(polemicasEpoca(jogo)).toBe(k)
     }
-    // 3 × (−2) + aviso (−5)
-    expect(car.confianca).toBe(80 - 6 - 5)
+    // 3 × (−2) + aviso (−3)
+    expect(car.confianca).toBe(80 - 6 - 3)
     expect(st.noticias.some((n) => n.titulo.includes('incomodada'))).toBe(true)
     expect(conferenciaPendente(jogo)).toBeUndefined()
     // Assumir a culpa tira confiança mas não é polémica.

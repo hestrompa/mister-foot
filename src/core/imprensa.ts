@@ -76,7 +76,7 @@ export interface EstadoImprensa {
   /** Líder da minha divisão na última jornada noticiada. */
   liderAnterior?: number
   /** Declarações polémicas nesta época (a direção reage à 3.ª e à 5.ª). */
-  polemicas?: { ano: number; n: number }
+  polemicas?: { ano: number; n: number; clubeId?: number }
   /** Épocas cujo fim já foi noticiado. */
   fimNoticiado?: number[]
 }
@@ -587,24 +587,26 @@ function reagirDirecao(jogo: Jogo, st: EstadoImprensa, o: OpcaoConferencia) {
     return
   }
   if (!o.polemica && !o.rutura) return
-  if (!st.polemicas || st.polemicas.ano !== ano) st.polemicas = { ano, n: 0 }
+  // Conta por época e por clube: num clube novo começa do zero.
+  if (!st.polemicas || st.polemicas.ano !== ano || (st.polemicas.clubeId ?? jogo.clubeId) !== jogo.clubeId) st.polemicas = { ano, n: 0, clubeId: jogo.clubeId }
   st.polemicas.n += 1
   const n = st.polemicas.n
   if (n === 3) {
-    mexerConfianca(jogo, -5, 'A direção não gosta do que tens dito aos jornais. Mede as palavras.')
+    mexerConfianca(jogo, -3, 'A direção não gosta do que tens dito aos jornais. Mede as palavras.')
     publicar(st, { ano, jornada: jn, tipo: 'direcao', titulo: 'Direção incomodada com as declarações do mister', texto: 'Terceira polémica da época. O presidente pede contenção em público.' })
   } else if (n === 5) {
-    mexerConfianca(jogo, -10, 'Processo disciplinar: a direção avisa que mais uma polémica pode custar-te o lugar.')
+    mexerConfianca(jogo, -6, 'Processo disciplinar: a direção avisa que mais uma polémica pode custar-te o lugar.')
     publicar(st, { ano, jornada: jn, tipo: 'direcao', titulo: 'Processo disciplinar ao mister por declarações públicas', texto: 'Quinta polémica da época. A direção está a perder a paciência.' })
-  } else if (n > 5) {
-    mexerConfianca(jogo, -4)
+  } else if (n > 5 && n % 2 === 1) {
+    // Reincidente: a cada duas polémicas a mais, a paciência gasta-se um pouco.
+    mexerConfianca(jogo, -3, n === 7 ? 'Mais uma polémica nos jornais. A direção já não esconde o desagrado.' : undefined)
   }
 }
 
 /** Declarações polémicas da época atual. */
 export function polemicasEpoca(jogo: Jogo): number {
   const p = (jogo as JogoComImprensa).imprensa?.polemicas
-  return p && p.ano === jogo.epoca.ano ? p.n : 0
+  return p && p.ano === jogo.epoca.ano && (p.clubeId ?? jogo.clubeId) === jogo.clubeId ? p.n : 0
 }
 
 /** Conferência por responder antes do jogo desta jornada. */
