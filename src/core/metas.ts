@@ -278,8 +278,8 @@ export function avancarMetas(jogo: Jogo): ResumoJornada | undefined {
       const k = `${m.serie}${m.n}`
       if (s[m.serie] >= m.n && !st.marcos.includes(k)) {
         st.marcos.push(k)
-        if (m.fator >= 1) darCarta(st, 'treino')
-        linhas.push({ tipo: 'serie', texto: `Prémio de série: ${m.nome}${m.fator >= 1 ? ' + carta de treino' : ''}`, xp: Math.round(40 * m.fator), dinheiro: arred(escala(jogo) * m.fator) })
+        if (m.fator >= 1.5) darCarta(st, 'treino')
+        linhas.push({ tipo: 'serie', texto: `Prémio de série: ${m.nome}${m.fator >= 1.5 ? ' + carta de treino' : ''}`, xp: Math.round(40 * m.fator), dinheiro: arred(escala(jogo) * m.fator) })
         mudarMoral(jogo, jogo.clubeId, m.fator >= 1 ? 3 : 1, m.nome)
         if (m.fator >= 1) noticiaExtra(jogo, 'meu', `${meu.nome}: ${m.nome}!`, 'A equipa está embalada e a direção pagou um prémio ao plantel.')
       }
