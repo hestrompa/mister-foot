@@ -280,8 +280,6 @@ export function AoVivo({ jogo, guardar, continuar }: { jogo: Jogo; guardar: () =
 
   const ao = tabelaAoVivo(ini.base, estados)
   const mp = meu.partida
-  const lances = mp.eventos.filter((e) => e.tipo === 'golo' || e.tipo === 'oportunidade')
-  const rem = [lances.filter((e) => e.lado === 'casa').length, lances.filter((e) => e.lado === 'fora').length]
   const feed = [...mp.eventos].filter((ev) => ev !== escondido.current?.ev).reverse()
   const casa = mundo.clubes[mp.casaId], fora = mundo.clubes[mp.foraId]
   const recente = (p: Partida) => flash.current[p.id] != null && tickRef.current - flash.current[p.id] < 5 * vel
@@ -298,9 +296,8 @@ export function AoVivo({ jogo, guardar, continuar }: { jogo: Jogo; guardar: () =
       <LinhaCondicoes c={cond} />
       <div className="mj-estat">
         {mp.jogada && <Estat t="Posse" a={`${mp.estat.posse[0]}%`} b={`${mp.estat.posse[1]}%`} pa={mp.estat.posse[0]} pb={mp.estat.posse[1]} />}
-        {mp.jogada
-          ? <Estat t="Remates" a={`${mp.estat.remates[0]} (${mp.estat.rematesBaliza[0]})`} b={`${mp.estat.remates[1]} (${mp.estat.rematesBaliza[1]})`} pa={mp.estat.remates[0]} pb={mp.estat.remates[1]} />
-          : <Estat t="Remates" a={String(rem[0])} b={String(rem[1])} pa={rem[0]} pb={rem[1]} />}
+        {/* Os mesmos remates que a linha do efeito das decisões usa (contam também os que não chegam ao relato). */}
+        <Estat t="Remates" a={`${mp.estat.remates[0]} (${mp.estat.rematesBaliza[0]})`} b={`${mp.estat.remates[1]} (${mp.estat.rematesBaliza[1]})`} pa={mp.estat.remates[0]} pb={mp.estat.remates[1]} />
       </div>
     </div>
   )

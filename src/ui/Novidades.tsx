@@ -5,6 +5,7 @@ export const NOVIDADES: { data: string; itens: string[] }[] = [
   {
     data: '03/12',
     itens: [
+      'Corrigido: no jogo ao vivo o placar contava só os remates que saíam no relato, e a linha do efeito das decisões contava todos (podia dizer 2-1 desde a mudança com o placar em 0-1). Agora o placar mostra todos os remates, com os enquadrados entre parênteses.',
       'Jogo ao vivo: cada decisão do mister (substituição, postura, pressão alta, marcação, mudar de sistema, queimar tempo ou tudo ao ataque) fica registada, e uma linha mostra o efeito desde então: remates, posse e golos, e se a equipa está a responder melhor ou pior do que antes. Também aparece no painel da equipa ao intervalo.',
       'Despedimentos pesam mais: cada despedimento na mesma época custa mais reputação (6, 12, 18...). Ao 2.º só aparecem clubes mais pequenos, ao 3.º só o clube mais pequeno da última divisão, e quem foi despedido 2 vezes numa época não recebe convites de clubes maiores até ao fim da época seguinte.',
       'Mais drama na época: lesões graves pedem uma decisão (clínica no estrangeiro, recuperação normal ou acelerar com risco de recaída), estrelas em fim de contrato pedem para renovar já, quem não joga desabafa nos jornais, os líderes do balneário pedem reunião depois de uma derrota, e os jornais falam de balneário dividido quando a moral está em baixo.',
