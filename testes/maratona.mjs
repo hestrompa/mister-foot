@@ -68,6 +68,7 @@ try {
   const t0 = Date.now()
   const tempos = []
   let tJogo = Date.now()
+  let penaltisVivo = 0
   for (let it = 0; it < 20000 && epocas < EPOCAS && jogos < JOGOS; it++) {
     // Ordem de prioridade: o que um jogador faria a seguir.
     const simSaltar = page.getByRole('button', { name: 'Sim, saltar' })
@@ -80,6 +81,9 @@ try {
     const aceitar = page.getByRole('button', { name: 'Aceitar', exact: true })
     try {
       if (await visivel(simSaltar)) { await clicar(simSaltar); continue }
+      // Penálti a favor ao vivo: escolhe o batedor habitual (como um jogador faria), e conta-o.
+      const pen = page.getByTestId('escolha-penalti').locator('button.ativo').or(page.getByTestId('escolha-penalti').locator('button').first()).first()
+      if (await visivel(pen)) { penaltisVivo++; await clicar(pen); continue }
       if (await visivel(saltar)) { await page.waitForTimeout(400); await clicar(saltar); continue }
       if (await visivel(novaEpoca)) {
         epocas++
@@ -154,7 +158,7 @@ try {
     await page.waitForTimeout(250)
   }
   tempos.sort((a, b) => a - b)
-  log(`Jogos: ${jogos}, tempo por jogo: mediana ${Math.round(tempos[tempos.length >> 1] / 100) / 10} s, máximo ${Math.round(tempos[tempos.length - 1] / 100) / 10} s`)
+  log(`Jogos: ${jogos}, penáltis escolhidos ao vivo: ${penaltisVivo}, tempo por jogo: mediana ${Math.round(tempos[tempos.length >> 1] / 100) / 10} s, máximo ${Math.round(tempos[tempos.length - 1] / 100) / 10} s`)
   const mem = await page.evaluate(() => performance.memory?.usedJSHeapSize ?? 0)
   const grav = await page.evaluate(() => Object.entries(localStorage).map(([k, v]) => `${k} ${Math.round(v.length / 1024)} KB`).join(', '))
   log(`Memória JS: ${Math.round(mem / 1e6)} MB. localStorage: ${grav}`)
