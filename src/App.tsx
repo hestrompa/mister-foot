@@ -6,7 +6,7 @@ import { ObrasBanco } from './ui/ObrasBanco'
 import { AbrirCopia, descarregarCopia } from './ui/CopiaSeguranca'
 import { AvisoConquistas } from './ui/Conquistas'
 import { PainelMetas, ResumoGanhos } from './ui/Metas'
-import { avancarMetas } from './core/metas'
+import { avancarMetas, estadoMetas, nivelMister } from './core/metas'
 import { Novidades } from './ui/Novidades'
 import { PreEpoca } from './ui/PreEpoca'
 import { verificarConquistas } from './core/conquistas'
@@ -410,7 +410,7 @@ function Principal({ jogo, sair, atualizar }: { jogo: Jogo; sair: () => void; at
       <Emblema clube={meu} tamanho={44} />
       <div className="topo-info">
         <h2>{meu.nome}</h2>
-        <span className="topo-det">{nomeDivisao(mundo, meu.divisao)} · Época {mundo.epoca}/{String(mundo.epoca + 1).slice(2)} · Mister {jogo.treinador}</span>
+        <span className="topo-det">{nomeDivisao(mundo, meu.divisao)} · Época {mundo.epoca}/{String(mundo.epoca + 1).slice(2)} · Mister {jogo.treinador} · Nível {nivelMister(estadoMetas(jogo).xp).nivel}</span>
       </div>
       <div className="topo-dinheiro" title="Dinheiro em caixa">{euros(meu.dinheiro)}</div>
     </header>

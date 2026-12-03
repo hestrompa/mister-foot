@@ -1,7 +1,7 @@
 // Maratona: joga várias épocas seguidas no browser, sempre pelo caminho que um jogador faria
 // (jornadas, taça, Supertaça, Europa, conferências, fim de época), e para se algum ecrã ficar preso.
 // Uso: node testes/maratona.mjs [url]   variáveis: EPOCAS (2), SEMENTE (77), DIV (4), PAIS (Espanha/Inglaterra: DIV 1-2 desse país), SO_PT=1 (sem campeonatos estrangeiros), MOVEL=1 (390x844), OUT,
-// JOGOS (pára ao fim de N jogos), GRAVACAO=ficheiro (começa dessa gravação; a final fica em OUT/gravacao.txt)
+// RUTURA=1 (respostas polémicas e ataque à direção), JOGOS (pára ao fim de N jogos), GRAVACAO=ficheiro (começa dessa gravação; a final fica em OUT/gravacao.txt)
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { join } from 'node:path'
@@ -103,7 +103,15 @@ try {
         }
         continue
       }
-      if (await visivel(conf)) { await clicar(conf.nth(it % 3)); continue }
+      if (await visivel(conf)) {
+        // RUTURA=1: o mister mais polémico possível (testa avisos, processo disciplinar e despedimento na hora).
+        const rutura = conf.filter({ hasText: 'não percebe de futebol' })
+        const polemica = conf.filter({ hasText: /árbitr|arbitragem/ })
+        if (process.env.RUTURA === '1' && await visivel(rutura)) { log('  Conferência: ataque à direção'); await clicar(rutura) }
+        else if (process.env.RUTURA === '1' && await visivel(polemica)) await clicar(polemica)
+        else await clicar(conf.nth(it % 3))
+        continue
+      }
       if (await visivel(pre)) { await clicar(pre); continue }
       if (await visivel(jogar)) {
         if (await jogar.first().isDisabled()) {
