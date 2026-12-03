@@ -347,11 +347,20 @@ function despedir(jogo: JogoComCarreira, st: EstadoCarreira, motivo: string) {
   const { mundo, epoca } = jogo
   const e = entradaAtual(st)
   e.saida = 'despedido'
-  st.reputacao = clamp(st.reputacao - 6, 1, 100)
+  // Cada despedimento na mesma época pesa mais: o nome do mister afunda e o mercado fecha-se.
+  const n = despedimentosNaEpoca(st, epoca.ano)
+  st.reputacao = clamp(st.reputacao - 6 * n, 1, 100)
   dizer(st, epoca.ano, st.jornada, motivo)
+  if (n >= 3) dizer(st, epoca.ano, st.jornada, `${n}.º despedimento esta época. Já ninguém arrisca em ti: só o clube mais pequeno da última divisão te abre a porta.`)
+  else if (n === 2) dizer(st, epoca.ano, st.jornada, 'Segundo despedimento esta época. Os clubes desconfiam e as propostas encolhem.')
   const ofertas = ofertasDesempregado(jogo, st, semente(mundo.semente, epoca.ano, st.jornada, 0xd35))
   st.ofertas = []
   st.despedido = { ofertas, motivo }
+}
+
+/** Quantas vezes o mister foi despedido na época `ano`. */
+export function despedimentosNaEpoca(st: EstadoCarreira, ano: number): number {
+  return st.historico.filter((h) => h.ano === ano && h.saida === 'despedido').length
 }
 
 /** Clubes que contratam um treinador despedido: mais pequenos, a correr mal; há sempre pelo menos um. */
@@ -360,16 +369,21 @@ function ofertasDesempregado(jogo: JogoComCarreira, st: EstadoCarreira, s: numbe
   const rng = createRng(s)
   const ate = epocaTerminada(epoca) ? 999 : epoca.jornada
   const ano = epoca.ano
-  const cands = Object.values(mundo.clubes)
-    .filter((c) => c.id !== jogo.clubeId && c.reputacao <= st.reputacao + 6 && c.reputacao >= st.reputacao - 30)
+  const ja = new Set(st.historico.filter((h) => h.ano === ano).map((h) => h.clubeId))
+  const n = despedimentosNaEpoca(st, ano)
+  // 1.º despedimento: até 3 clubes do teu nível. 2.º: 2 clubes, só mais pequenos. 3.º ou mais: só a última divisão.
+  const teto = n >= 2 ? -4 : 6
+  const cands = n >= 3 ? [] : Object.values(mundo.clubes)
+    .filter((c) => !ja.has(c.id) && c.id !== jogo.clubeId && c.reputacao <= st.reputacao + teto && c.reputacao >= st.reputacao - 30)
     .map((c) => ({ c, peso: aflicao(mundo, epoca, c.id) + rng.next() }))
     .sort((a, b) => b.peso - a.peso)
-    .slice(0, 3)
+    .slice(0, n >= 2 ? 2 : 3)
   let lista = cands.map(({ c }) => ({ clubeId: c.id, ate, ano, motivo: motivoDe(mundo, epoca, c.id) }))
   if (!lista.length) {
     const d4 = [...(ultimaDivisao(mundo, paisDe(mundo.clubes[jogo.clubeId])) ?? mundo.divisoes[3]).clubes].filter((id) => id !== jogo.clubeId)
       .sort((a, b) => mundo.clubes[a].reputacao - mundo.clubes[b].reputacao)
-    lista = d4.slice(0, 2).map((id) => ({ clubeId: id, ate, ano, motivo: 'Procura um treinador para recomeçar o projeto.' }))
+    const livres = d4.filter((id) => !ja.has(id))
+    lista = (livres.length ? livres : d4).slice(0, n >= 3 ? 1 : 2).map((id) => ({ clubeId: id, ate, ano, motivo: n >= 3 ? 'Ninguém mais te quer: é a última oportunidade para limpares o nome.' : 'Procura um treinador para recomeçar o projeto.' }))
   }
   return lista
 }
@@ -396,6 +410,8 @@ function gerarOfertas(jogo: JogoComCarreira, st: EstadoCarreira, ate: number, s:
   const meu = mundo.clubes[jogo.clubeId]
   // Só depois de mostrar trabalho: meio da época com confiança alta, ou fim de época cumprido.
   if (st.confianca < 55) return
+  // Quem foi despedido 2 ou mais vezes nesta época (ou na anterior) não recebe convites de clubes maiores.
+  if (despedimentosNaEpoca(st, ano) >= 2 || despedimentosNaEpoca(st, ano - 1) >= 2) return
   const cands = Object.values(mundo.clubes)
     .filter((c) => c.id !== meu.id && !st.ofertas.some((o) => o.clubeId === c.id && o.ano === ano) && nivelDe(c) <= nivelDe(meu) && c.reputacao > meu.reputacao + 2 && c.reputacao <= st.reputacao + (destaque ? 16 : 12))
     .map((c) => ({ c, peso: aflicao(mundo, epoca, c.id) + rng.next() * 1.5 }))
