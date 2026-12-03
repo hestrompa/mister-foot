@@ -110,7 +110,7 @@ describe('conferências de imprensa com risco', () => {
     const car = estadoCarreira(jogo as JogoComCarreira)
     car.confianca = 80
     const st = estadoImprensa(jogo)
-    const pol = { ano: jogo.epoca.ano, jornada: jogo.epoca.jornada, tema: 'balneario' as const, pergunta: '?', opcoes: [{ texto: 'x', moral: 0, confianca: -2, manchete: 'Polémica' }] }
+    const pol = { ano: jogo.epoca.ano, jornada: jogo.epoca.jornada, tema: 'balneario' as const, pergunta: '?', opcoes: [{ texto: 'x', moral: 0, confianca: -2, polemica: true, manchete: 'Polémica' }] }
     for (let k = 1; k <= 3; k++) {
       st.conferencia = { ...pol, opcoes: [...pol.opcoes] }
       responderConferencia(jogo, 0)
@@ -120,5 +120,9 @@ describe('conferências de imprensa com risco', () => {
     expect(car.confianca).toBe(80 - 6 - 5)
     expect(st.noticias.some((n) => n.titulo.includes('incomodada'))).toBe(true)
     expect(conferenciaPendente(jogo)).toBeUndefined()
+    // Assumir a culpa tira confiança mas não é polémica.
+    st.conferencia = { ...pol, opcoes: [{ texto: 'y', moral: 4, confianca: -2, manchete: 'Assume' }] }
+    responderConferencia(jogo, 0)
+    expect(polemicasEpoca(jogo)).toBe(3)
   })
 })

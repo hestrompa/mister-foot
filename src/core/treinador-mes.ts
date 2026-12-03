@@ -2,6 +2,7 @@
 // Ao mister dá notícia, um pouco de confiança da direção e conta para as conquistas.
 import type { Jogo } from './types'
 import { estadoCarreira, type JogoComCarreira } from './direcao'
+import { mudarMoral } from './balneario'
 
 export const JORNADAS_MES = 4
 /** Confiança da direção ganha quando o mister é treinador do mês. */
@@ -47,6 +48,10 @@ export function avancarTreinadorMes(jogo: Jogo): PremioMes[] {
         st.meus += 1
         const c = estadoCarreira(jogo as JogoComCarreira)
         if (!c.despedido) c.confianca = Math.min(100, c.confianca + CONFIANCA_MES)
+        // Prémio do mês: um pouco de moral para o plantel e um cheque (5% da massa salarial mensal).
+        mudarMoral(jogo, jogo.clubeId, 2, 'treinador do mês')
+        const folha = mundo.clubes[jogo.clubeId].plantel.reduce((s, id) => s + (mundo.jogadores[id]?.salario ?? 0), 0)
+        mundo.clubes[jogo.clubeId].dinheiro += Math.round(folha * 0.05 / 1000) * 1000
       }
     })
   }
