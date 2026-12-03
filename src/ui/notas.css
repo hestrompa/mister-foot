@@ -47,3 +47,9 @@
 .cartao-jogo .cj-a { background: #ffd400; }
 .cartao-jogo .cj-v { background: #e02020; }
 .cartao-jogo.cj-segundo .cj-v { margin-left: -4px; transform: rotate(8deg); }
+/* Telemóvel: o mesmo em duas linhas, senão o que o jogador fez empurra a nota para fora do ecrã. */
+@media (max-width: 560px) {
+  .notas-jogo-lista li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 6px; row-gap: 0; }
+  .notas-jogo-lista .nota-jogo { grid-column: 3; grid-row: 1; }
+  .notas-jogo-lista .nj-feitos { grid-column: 2 / 4; grid-row: 2; font-size: 0.72em; white-space: normal; }
+}

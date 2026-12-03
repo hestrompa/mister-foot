@@ -5,6 +5,7 @@ export const NOVIDADES: { data: string; itens: string[] }[] = [
   {
     data: '03/12',
     itens: [
+      'Metas e prémios: o mister tem nível e experiência (XP) com barra de progresso e títulos, de Estagiário a Imortal; cada nível dá reputação. Antes de cada jogo há uma meta da jornada (ganhar, não perder, não sofrer, marcar 2...) e uma meta do mês, com prémio em dinheiro. Séries de vitórias, jogos sem perder e jogos sem sofrer pagam prémios nos marcos, e cada conquista nova também. Depois de cada jornada aparece o que ganhaste, e no fim da época o balanço.',
       'Gala da 1.ª volta: a meio do campeonato há prémios na tua divisão (melhor jogador, melhor marcador, revelação até aos 21 anos e campeão de inverno). Os teus premiados ganham moral e valor de mercado e o clube recebe dinheiro; ser campeão de inverno dá reputação ao mister.',
       'Metas intermédias: à passagem da 1.ª volta a direção faz o balanço. Objetivo cumprido ou superado paga um bónus ao clube e sobe a confiança; longe do objetivo, a direção exige reação.',
       'Conferências com risco: quando a confiança da direção está baixa, os jornalistas perguntam se o lugar está em risco. Atacar a direção em público pode dar despedimento no próprio dia. As declarações polémicas contam: à 3.ª da época a direção reage, à 5.ª abre um processo disciplinar.',

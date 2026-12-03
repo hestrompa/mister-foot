@@ -9,6 +9,7 @@ import { BalancoDirecao } from './Carreira'
 import { euros } from '../core/formato'
 import { TAXA_IRC } from '../core/epoca'
 import { InicioEpoca } from './InicioEpoca'
+import { BalancoMetas } from './Metas'
 
 export interface DadosFimEpoca {
   resumo: ResumoEpoca
@@ -56,6 +57,7 @@ export function FimEpoca({ jogo, d, continuar }: { jogo: Jogo; d: DadosFimEpoca;
           )
         })()}
         <EuropaFimEpoca jogo={jogo} ano={r.ano} />
+        <BalancoMetas jogo={jogo} ano={r.ano} />
         {(() => {
           const irc = r.impostos?.[jogo.clubeId]
           return (
