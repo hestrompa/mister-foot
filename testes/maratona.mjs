@@ -1,7 +1,8 @@
 // Maratona: joga várias épocas seguidas no browser, sempre pelo caminho que um jogador faria
 // (jornadas, taça, Supertaça, Europa, conferências, fim de época), e para se algum ecrã ficar preso.
-// Uso: node testes/maratona.mjs [url]   variáveis: EPOCAS (2), SEMENTE (77), DIV (4), PAIS (Espanha/Inglaterra: DIV 1-2 desse país), SO_PT=1 (sem campeonatos estrangeiros), MOVEL=1 (390x844), OUT
-import { mkdirSync, writeFileSync } from 'node:fs'
+// Uso: node testes/maratona.mjs [url]   variáveis: EPOCAS (2), SEMENTE (77), DIV (4), PAIS (Espanha/Inglaterra: DIV 1-2 desse país), SO_PT=1 (sem campeonatos estrangeiros), MOVEL=1 (390x844), OUT,
+// JOGOS (pára ao fim de N jogos), GRAVACAO=ficheiro (começa dessa gravação; a final fica em OUT/gravacao.txt)
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { join } from 'node:path'
 
@@ -15,6 +16,7 @@ const SEMENTE = process.env.SEMENTE || '77'
 const DIV = process.env.DIV || '4'
 const PAIS = process.env.PAIS || ''
 const MOVEL = process.env.MOVEL === '1'
+const JOGOS = Number(process.env.JOGOS || Infinity)
 mkdirSync(OUT, { recursive: true })
 
 const erros = []
@@ -36,7 +38,16 @@ try {
   const visivel = async (loc) => (await loc.count()) > 0 && (await loc.first().isVisible().catch(() => false))
   const clicar = async (loc) => { await loc.first().click({ timeout: 3000 }) }
 
+  if (process.env.GRAVACAO) {
+    // Começa a partir de uma gravação (ex.: feita numa versão antiga) em vez de um jogo novo.
+    const g = readFileSync(process.env.GRAVACAO, 'utf8')
+    await page.addInitScript((v) => { if (!sessionStorage.getItem('maratona')) { localStorage.setItem('mister-foot:jogo', v); sessionStorage.setItem('maratona', '1') } }, g)
+  }
   await page.goto(URL_BASE, { waitUntil: 'networkidle' })
+  if (process.env.GRAVACAO) {
+    const cont = page.getByRole('button', { name: /Continuar|Carregar/ })
+    if (await visivel(cont)) await clicar(cont)
+  } else {
   await page.getByPlaceholder('Mister').fill('Maratona')
   await page.getByPlaceholder('aleatória').fill(SEMENTE)
   if (process.env.SO_PT === '1') await page.getByTestId('estrangeiros').uncheck()
@@ -46,6 +57,7 @@ try {
   if (PAIS || DIV !== '4') await page.locator('nav[aria-label="Divisões"] button').nth(Number(DIV) - 1).click()
   await page.locator('button.cartao.clube').first().click()
   await page.getByRole('button', { name: 'Assinar contrato' }).click()
+  }
 
   let epocas = 0
   let parado = 0
@@ -54,7 +66,7 @@ try {
   const t0 = Date.now()
   const tempos = []
   let tJogo = Date.now()
-  for (let it = 0; it < 20000 && epocas < EPOCAS; it++) {
+  for (let it = 0; it < 20000 && epocas < EPOCAS && jogos < JOGOS; it++) {
     // Ordem de prioridade: o que um jogador faria a seguir.
     const simSaltar = page.getByRole('button', { name: 'Sim, saltar' })
     const saltar = page.getByRole('button', { name: 'Saltar para o fim' })
@@ -130,6 +142,7 @@ try {
   const grav = await page.evaluate(() => Object.entries(localStorage).map(([k, v]) => `${k} ${Math.round(v.length / 1024)} KB`).join(', '))
   log(`Memória JS: ${Math.round(mem / 1e6)} MB. localStorage: ${grav}`)
   await foto('final.png')
+  writeFileSync(join(OUT, 'gravacao.txt'), await page.evaluate(() => localStorage.getItem('mister-foot:jogo') ?? ''))
   await ctx.close()
 } finally {
   await browser.close()
