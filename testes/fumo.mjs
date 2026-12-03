@@ -31,6 +31,7 @@ async function arrastarCarica(raiz, num, x, y) {
   await page.mouse.up()
 }
 
+let paginaAtual
 async function passo(nome, fn) {
   try {
     await fn()
@@ -38,6 +39,8 @@ async function passo(nome, fn) {
   } catch (e) {
     falhas++
     console.log(`FAIL  ${nome}\n      ${String(e?.message || e).split('\n')[0]}`)
+    // Captura do ecrã no momento da falha (ajuda a ver o que bloqueou).
+    await paginaAtual?.screenshot({ path: join(OUT, `falha-${falhas}.png`) }).catch(() => {})
   }
 }
 
@@ -49,8 +52,15 @@ const browser = await chromium.launch()
 try {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 })
   const page = await ctx.newPage()
+  paginaAtual = page
   page.on('console', (m) => { if (m.type() === 'error') erros.push(`console: ${m.text()}`) })
   page.on('pageerror', (e) => erros.push(`pageerror: ${e.message}`))
+  // Penálti a nosso favor ao vivo (aleatório): escolhe o batedor habitual e o jogo continua.
+  let penaltis = 0
+  await page.addLocatorHandler(page.getByTestId('escolha-penalti'), async (el) => {
+    penaltis++
+    await el.locator('button.linha-jog').first().click()
+  })
   const foto = (f) => page.screenshot({ path: join(OUT, f), fullPage: true })
   const saltarJogo = async () => {
     await page.getByRole('button', { name: 'Saltar para o fim' }).click()
