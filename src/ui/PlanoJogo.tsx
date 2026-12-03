@@ -112,3 +112,46 @@ export function PlanoJogoCartao({ jogo, mudar, escAdv }: { jogo: Jogo; mudar: (e
     </div>
   )
 }
+
+/** Bolas paradas a meio do jogo (painel da equipa): esquema dos cantos e livres e quem bate livres e penáltis. */
+export function BolasParadasVivo({ jogo, esc, mudar }: { jogo: Jogo; esc: Escalacao; mudar: (p: PlanoJogo, texto: string) => void }) {
+  const { mundo } = jogo
+  const plano = esc.plano ?? {}
+  const campo = esc.titulares.map((id) => mundo.jogadores[id]).filter((j) => j && j.posicao !== 'GR')
+  const porRemate = campo.slice().sort((a, b) => atributo(b, 'rem') - atributo(a, 'rem'))
+  const batedorEmCampo = plano.batedor != null && esc.titulares.includes(plano.batedor)
+  return (
+    <div className="bolas-paradas-vivo" data-testid="bolas-paradas-vivo">
+      <div className="campo">Cantos
+        <div className="grupo-botoes">
+          {CANTOS.map((c) => (
+            <button key={c} title={DICA_CANTO[c]} className={`botao ${(plano.canto ?? 'area') === c ? 'ativo' : ''}`}
+              onClick={() => mudar({ ...plano, canto: c }, `cantos: ${NOME_CANTO[c].toLowerCase()}`)}>{NOME_CANTO[c]}</button>
+          ))}
+        </div>
+      </div>
+      <div className="plano-linha">
+        <div className="campo">Livres
+          <div className="grupo-botoes">
+            {LIVRES.map((l) => (
+              <button key={l} className={`botao ${(plano.livre ?? 'direto') === l ? 'ativo' : ''}`}
+                onClick={() => mudar({ ...plano, livre: l }, `livres: ${NOME_LIVRE[l].toLowerCase()}`)}>{NOME_LIVRE[l]}</button>
+            ))}
+          </div>
+        </div>
+        <label className="campo">Batedor (livres e penáltis)
+          <select value={batedorEmCampo ? plano.batedor : ''} onChange={(e) => {
+            const v = e.target.value
+            const p = { ...plano }
+            if (v === '') delete p.batedor
+            else p.batedor = Number(v)
+            mudar(p, v === '' ? 'batedor automático' : `${mundo.jogadores[Number(v)].curto} a bater`)
+          }}>
+            <option value="">Automático (melhor remate)</option>
+            {porRemate.map((j) => <option key={j.id} value={j.id}>{j.curto} · REM {atributo(j, 'rem')}</option>)}
+          </select>
+        </label>
+      </div>
+    </div>
+  )
+}

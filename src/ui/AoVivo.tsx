@@ -9,7 +9,7 @@ import { avancarMinuto, cartoesDoJogo, condicoesDoJogo, mudarOrdem, ordemDe, def
 import { formacaoPredefinida } from '../core/posicoes'
 import { CampoTatico } from './CampoTatico'
 import { Cartao, MelhorEmCampo, Nota, NotasEquipa } from './Nota'
-import { EscolhaMarcacao } from './PlanoJogo'
+import { BolasParadasVivo, EscolhaMarcacao } from './PlanoJogo'
 import { concluirJornada, indisponiveisDe, partidasDaJornada, tabela } from '../core/epoca'
 import { Emblema } from './Emblema'
 import { POSTURAS } from './PreJogo'
@@ -456,6 +456,7 @@ export function PainelSubs({ jogo, estado, lado, fase, lesionado, retomar, atual
         ))}
       </div>
       <EscolhaMarcacao valor={esc.plano?.marcacao ?? 'zona'} mudar={(m) => { mudarMarcacao(estado, lado, m); registarDecisao(estado, lado, m === 'pressao' ? 'pressão alta' : m === 'homem' ? 'marcação ao homem' : 'marcação à zona'); atualizar() }} />
+      <BolasParadasVivo jogo={jogo} esc={esc} mudar={(p, t) => { esc.plano = p; registarDecisao(estado, lado, t); atualizar() }} />
       <label className="ps-formacao">
         <span className="dica">Formação</span>
         <select value={esc.formacao} onChange={(e) => { mudarFormacao(mundo, estado, lado, e.target.value as Formacao); registarDecisao(estado, lado, `o ${e.target.value}`); setSai(null); atualizar() }}>
