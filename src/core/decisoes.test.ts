@@ -39,4 +39,18 @@ describe('feedback das decisões ao vivo', () => {
     const copia = JSON.parse(JSON.stringify(e))
     expect(efeitoDecisao(copia, 'casa')!.frase).toBe(ef.frase)
   })
+
+  it('uma decisão logo no 1.º minuto não é julgada pelo único remate que houve antes', () => {
+    const m = gerarMundo(3)
+    const [a, b] = m.divisoes[0].clubes
+    const p = { ...partida(), casaId: a, foraId: b }
+    const e = iniciarJogo(m, p, escalarAuto(m, a, new Set()), escalarAuto(m, b, new Set()), 77)
+    e.minuto = 1
+    e.partida.estat.remates = [1, 0]
+    registarDecisao(e, 'casa', 'Ofensiva')
+    e.minuto = 13
+    e.partida.estat.remates = [3, 2]
+    e.partida.golos = [1, 0]
+    expect(efeitoDecisao(e, 'casa')!.veredito).not.toBe('pior')
+  })
 })

@@ -72,7 +72,8 @@ export function efeitoDecisao(e: EstadoJogo, lado: Lado): EfeitoDecisao | null {
   const golos: [number, number] = [agora.golos[0] - d.golos[0], agora.golos[1] - d.golos[1]]
   const posseCasa = minutos > 0 ? (100 * (agora.posseAcum - d.posseAcum)) / minutos : 50
   const posse = Math.round(lado === 'casa' ? posseCasa : 100 - posseCasa)
-  const antes = d.min > 0 ? (10 * (d.remates[0] - d.remates[1])) / d.min : 0
+  // Nos primeiros minutos um só remate dava um ritmo enorme "antes": conta pelo menos 10 minutos.
+  const antes = d.min > 0 ? (10 * (d.remates[0] - d.remates[1])) / Math.max(d.min, 10) : 0
   const depois = minutos > 0 ? (10 * (remates[0] - remates[1])) / minutos : 0
   const cedo = minutos < CEDO
   const saldo = (depois - antes) + (golos[0] - golos[1])
