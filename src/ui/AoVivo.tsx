@@ -7,7 +7,7 @@ import type { Jogo } from '../core/types'
 import { FORMACOES, type EventoJogo, type Formacao, type Lado, type LinhaTabela, type Partida, type Postura } from '../core/partida'
 import { escalarIA } from '../core/tatica'
 import { efeitoDecisao, registarDecisao } from '../core/decisoes'
-import { estilosDoJogo, mudarEstilo, avancarComPenalti, batedorPenaltiAuto, escolherBatedorPenalti, avancarMinuto, cartoesDoJogo, condicoesDoJogo, mudarOrdem, ordemDe, definirAutoSub, lancesDoMinuto, mudarFormacao, notasDoJogo, posseDoMinuto, iniciarJogo, mudarPostura, mudarMarcacao, mudarLinha, mudarFaltaTatica, mudarPosicoes, reporPosicoes, substituir, type EstadoJogo } from '../core/motor'
+import { estilosDoJogo, mudarEstilo, avancarComPenalti, batedorPenaltiAuto, escolherBatedorPenalti, avancarMinuto, cartoesDoJogo, condicoesDoJogo, energiasDoJogo, mudarOrdem, ordemDe, definirAutoSub, lancesDoMinuto, mudarFormacao, notasDoJogo, posseDoMinuto, iniciarJogo, mudarPostura, mudarMarcacao, mudarLinha, mudarFaltaTatica, mudarPosicoes, reporPosicoes, substituir, type EstadoJogo } from '../core/motor'
 import { formacaoPredefinida } from '../core/posicoes'
 import { CampoTatico } from './CampoTatico'
 import { Cartao, MelhorEmCampo, Nota, NotasEquipa } from './Nota'
@@ -398,16 +398,16 @@ export function AoVivo({ jogo, guardar, continuar }: { jogo: Jogo; guardar: () =
   const palco = (
     <>
       {avisoAVer && (
-        <Repeticao2D key={`aviso-${avisoAVer.minuto}`} cena={avisoAVer} mundo={mundo} casa={casa} fora={fora} tempo={cond.tempo}
+        <Repeticao2D key={`aviso-${avisoAVer.minuto}`} cena={avisoAVer} mundo={mundo} casa={casa} fora={fora} tempo={cond.tempo} cond={cond}
           velocidade={vel > 1 ? 1.5 : 1} emDireto rotuloFim="Escolher quem bate"
           fim={() => setAvisoPen((a) => (a ? { ...a, pronto: true } : a))} />
       )}
       {!avisoAVer && !(fase === 'repeticao' && rep) && amb && !terminou(meu) && (
-        <Repeticao2D cena={amb} mundo={mundo} casa={casa} fora={fora} autoFim={false} fim={() => {}} tempo={cond.tempo}
+        <Repeticao2D cena={amb} mundo={mundo} casa={casa} fora={fora} autoFim={false} fim={() => {}} tempo={cond.tempo} cond={cond}
           velocidade={DURACAO_AMBIENTE / (MS_MINUTO / vel / 1000)} />
       )}
       {fase === 'repeticao' && rep && (
-        <Repeticao2D key={`${rep.minuto}-${rep.rematadorId}`} cena={rep} mundo={mundo} tempo={condicoesDe(repJogo ?? mp, mundo).tempo}
+        <Repeticao2D key={`${rep.minuto}-${rep.rematadorId}`} cena={rep} mundo={mundo} tempo={condicoesDe(repJogo ?? mp, mundo).tempo} cond={condicoesDe(repJogo ?? mp, mundo)}
           casa={mundo.clubes[(repJogo ?? mp).casaId]} fora={mundo.clubes[(repJogo ?? mp).foraId]} velocidade={vel > 1 ? 1.5 : 1}
           outroJogo={repJogo != null && repJogo.id !== mp.id ? `${mundo.clubes[repJogo.casaId].sigla} ${repJogo.golos[0]}-${repJogo.golos[1]} ${mundo.clubes[repJogo.foraId].sigla}` : undefined}
           emDireto={escondido.current != null && repJogo?.id === mp.id} revelar={revelar}
@@ -491,6 +491,18 @@ function Estat({ t, a, b, pa, pb }: { t: string; a: string; b: string; pa: numbe
   )
 }
 
+/** Barra de energia (0 a 100): verde fresco, laranja a perder rendimento, vermelho esgotado. */
+export function BarraEnergia({ e }: { e: number | undefined }) {
+  if (e == null) return null
+  const cls = e < 40 ? 'en-vermelho' : e < 60 ? 'en-laranja' : 'en-verde'
+  return (
+    <span className={`energia ${cls}`} title={`Energia ${e}%${e < 40 ? ': esgotado, rende muito menos e arrisca lesão' : e < 60 ? ': já perde rendimento' : ''}`} data-testid="energia">
+      <span className="energia-barra"><span style={{ width: `${Math.max(3, e)}%` }} /></span>
+      <span className="energia-num">{e}%</span>
+    </span>
+  )
+}
+
 export function PainelSubs({ jogo, estado, lado, fase, lesionado, retomar, atualizar }: {
   jogo: Jogo; estado: EstadoJogo; lado: Lado; fase: Fase; lesionado: number | null; retomar: () => void; atualizar: () => void
 }) {
@@ -504,12 +516,14 @@ export function PainelSubs({ jogo, estado, lado, fase, lesionado, retomar, atual
   const banco = esc.suplentes.filter((id) => !fora.has(id) && !esc.titulares.includes(id))
   const notas = notasDoJogo(estado)
   const cartoes = cartoesDoJogo(estado)
+  const energia = energiasDoJogo(mundo, estado)
 
   const entrar = (id: number) => {
     if (sai == null) return
+    const eSai = energia[sai], eEntra = energia[id]
     const ok = substituir(mundo, estado, lado, sai, id)
     if (ok) registarDecisao(estado, lado, `entrada de ${mundo.jogadores[id].curto}`)
-    setMsg(ok ? `Sai ${mundo.jogadores[sai].curto}, entra ${mundo.jogadores[id].curto}.` : 'Substituição não permitida.')
+    setMsg(ok ? `Sai ${mundo.jogadores[sai].curto}${eSai != null && !fora.has(sai) ? ` (${eSai}% de energia)` : ''}, entra ${mundo.jogadores[id].curto}${eEntra != null ? ` com ${eEntra}%` : ''}.` : 'Substituição não permitida.')
     setSai(null)
     atualizar()
   }
@@ -560,7 +574,7 @@ export function PainelSubs({ jogo, estado, lado, fase, lesionado, retomar, atual
                   <Cartao c={cartoes[id]} />
                   {lesao && <span className="baixa baixa-lesao">Lesionado</span>}
                   {off && <span className="baixa baixa-castigo">Expulso</span>}
-                  <span className="direita"><Nota n={notas[id]} titulo="Nota provisória neste jogo" /></span>
+                  <span className="direita">{!off && !lesao && <BarraEnergia e={energia[id]} />}<Nota n={notas[id]} titulo="Nota provisória neste jogo" /></span>
                   <span className="forca-num">{j.forca}</span>
                 </button>
               </li>
@@ -574,7 +588,8 @@ export function PainelSubs({ jogo, estado, lado, fase, lesionado, retomar, atual
               <li key={id}>
                 <button className={`linha-jog ${sai != null ? 'alvo' : ''}`} disabled={sai == null || restam <= 0} onClick={() => entrar(id)}>
                   <span className={`pos pos-${j.posicao}`}>{j.posicao}</span><span className="nome-jogador">{j.curto}</span>
-                  <span className="direita forca-num">{j.forca}</span>
+                  <span className="direita"><BarraEnergia e={energia[id]} /></span>
+                  <span className="forca-num">{j.forca}</span>
                 </button>
               </li>
             )
@@ -639,7 +654,7 @@ function ResumoJornada({ jogo, r, continuar }: { jogo: Jogo; r: Resumo; continua
           <ul>
             {outra && (
               <li className="placar-rep">
-                <Repeticao2D key={`${outra.p.id}-${outra.c.minuto}-${outra.c.rematadorId}`} cena={outra.c} mundo={mundo} tempo={condicoesDe(outra.p, mundo).tempo}
+                <Repeticao2D key={`${outra.p.id}-${outra.c.minuto}-${outra.c.rematadorId}`} cena={outra.c} mundo={mundo} tempo={condicoesDe(outra.p, mundo).tempo} cond={condicoesDe(outra.p, mundo)}
                   casa={mundo.clubes[outra.p.casaId]} fora={mundo.clubes[outra.p.foraId]} autoFim={false} rotuloFim="Fechar" fim={() => setOutra(null)}
                   outroJogo={`${mundo.clubes[outra.p.casaId].sigla} ${outra.p.golos[0]}-${outra.p.golos[1]} ${mundo.clubes[outra.p.foraId].sigla}`} />
                 <div className="rep-lista">

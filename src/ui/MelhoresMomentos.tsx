@@ -34,7 +34,7 @@ export function MelhoresMomentos({ mundo, p, cenas }: { mundo: Mundo; p: Partida
       </div>
       {c && ver && (
         <Repeticao2D key={`${ver.i}-${c.minuto}-${c.rematadorId}`} cena={c} mundo={mundo} casa={mundo.clubes[p.casaId]} fora={mundo.clubes[p.foraId]}
-          tempo={condicoesDe(p, mundo).tempo}
+          tempo={condicoesDe(p, mundo).tempo} cond={condicoesDe(p, mundo)}
           etiqueta={ver.seguido ? `Resumo ${ver.i + 1}/${momentos.length}` : undefined}
           autoFim={ver.seguido} rotuloFim={ver.seguido && !ultimo ? 'Seguinte' : 'Fechar'}
           fim={() => setVer(ver.seguido && !ultimo ? { i: ver.i + 1, seguido: true } : null)} />

@@ -491,3 +491,13 @@ html { background: var(--fundo); }
 .efeito-decisao { margin: 6px 0; padding: 6px 10px; border-radius: 8px; font-size: 0.9em; border-left: 4px solid var(--linha, #888); background: rgba(127,127,127,0.08); }
 .efeito-decisao.melhor { border-left-color: #2e9e5b; }
 .efeito-decisao.pior { border-left-color: #d24b3e; }
+
+/* Energia dos jogadores no jogo ao vivo (substituições). */
+.energia { display: inline-flex; align-items: center; gap: 4px; margin-right: 6px; vertical-align: middle; }
+.energia-barra { width: 34px; height: 6px; border-radius: 3px; background: rgba(127,127,127,0.25); overflow: hidden; display: inline-block; }
+.energia-barra > span { display: block; height: 100%; border-radius: 3px; }
+.energia-num { font-size: 11px; font-variant-numeric: tabular-nums; opacity: 0.8; min-width: 28px; }
+.en-verde .energia-barra > span { background: #3ddc84; }
+.en-laranja .energia-barra > span { background: #ffb347; }
+.en-vermelho .energia-barra > span { background: #ff5a4e; }
+.en-vermelho .energia-num { color: #ff5a4e; opacity: 1; font-weight: 700; }

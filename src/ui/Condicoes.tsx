@@ -12,7 +12,7 @@ const CURTO_PERFIL = { equilibrado: 'equilibrado', rigoroso: 'rigoroso', permiss
 export function LinhaCondicoes({ c }: { c: Condicoes }) {
   return (
     <div className="cond-linha" data-testid="condicoes" title={`${NOME_TEMPO[c.tempo]}, ${NOME_RELVADO[c.relvado]}. Árbitro ${c.arbitro.nome}: ${FAMA_ARBITRO[c.arbitro.perfil]}.`}>
-      <span>{ICONE_TEMPO[c.tempo]} {NOME_TEMPO[c.tempo]} · {c.graus}°</span>
+      <span>{ICONE_TEMPO[c.tempo]} {NOME_TEMPO[c.tempo]} · {c.graus}°{c.relvado !== 'bom' ? ` · ${NOME_RELVADO[c.relvado].replace('relvado ', '')}` : ''}</span>
       <span className={`cond-arb perfil-${c.arbitro.perfil}`}>🟨 {c.arbitro.nome} ({CURTO_PERFIL[c.arbitro.perfil]})</span>
     </div>
   )
