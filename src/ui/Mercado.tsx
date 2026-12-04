@@ -5,13 +5,13 @@ import { jogosComNota, mediaEpoca } from '../core/notas'
 import { NIVEL_MAX_ACADEMIA, NOME_NIVEL_ACADEMIA, bonusAcademia, custoAcademia, efeitoAcademia, manutencaoAcademia, melhorarAcademia, nivelAcademia } from '../core/academia'
 import { useMemo, useState } from 'react'
 import type { Jogador, Posicao } from '../core/types'
-import { euros } from '../core/formato'
+import { euros, eurosFino } from '../core/formato'
 import {
-  aceitarProposta, comprar, estadoMercado, janelaAberta, listaIA, pedidoSalarial, porAVenda, precoPedido,
+  aceitarProposta, estadoMercado, janelaAberta, listaIA, porAVenda, precoPedido,
   recusaDoJogador, recusarProposta, retirarDaVenda, textoJanela, PLANTEL_MAX, type JogoComMercado, type Resultado,
   dispensarJunior, juniores, promoverJunior,
-  CLAUSULAS, clausulaDe, comissaoContrato, comissaoEmpresario, pagarClausula, recusaRenovar, salarioComClausula, type NivelClausula,
-  anosMaximos, contratarLivre, recusaDoLivre, livres, pedidoLivre, pedidoRenovacao, premioAssinatura, renovar,
+  CLAUSULAS, clausulaDe, type NivelClausula,
+  anosMaximos, recusaDoLivre, livres, pedidoLivre,
 } from '../core/mercado'
 import { Emblema } from './Emblema'
 import { cedidosAMim, cedidosPorMim, emprestar, exercerOpcao, MAX_CEDIDOS, pedirEmprestado, precoOpcao, recusaEmprestimo, taxaEmprestimo } from '../core/cedencias'
@@ -27,6 +27,10 @@ function PotencialJunior({ jogo, id }: { jogo: JogoComMercado; id: number }) {
   return <>{j.idade} anos · potencial <b className={`pot pot-${e.texto}`}>{e.texto}</b> ({e.min === e.max ? e.min : `${e.min}–${e.max}`}, segundo o olheiro)</>
 }
 import { salarioDe } from '../core/mundo'
+import {
+  REVENDAS, aceitarExigencias, anosPreferidos, bloqueio, clausulaParaAgente, contraporProposta, custoImediato, desistir, exigencias,
+  exigenciasExtra, feitioDe, negociacaoDe, nomeFeitio, paciencia, proporAoAgente, proporAoClube, type TipoNegociacao,
+} from '../core/negociacao'
 import { dispensarJogador, efeitoBalneario, indemnizacao, mesesEmFalta, querSair, recusaDispensa } from '../core/rescisao'
 import './mercado.css'
 
@@ -140,7 +144,7 @@ function Comprar({ jogo, soLista, feito }: { jogo: JogoComMercado; soLista: bool
         : 'Qualquer jogador de outro clube que aceite vir para cá. Quem não está à venda custa bem mais, e o craque ainda mais.'}</p>
       <Filtros divisoes={mundo.divisoes.map((d) => ({ numero: d.numero, nome: nomeDivisao(mundo, d.numero) }))} pos={pos} setPos={setPos} div={div} setDiv={setDiv} posso={posso} setPosso={setPosso} nome={soLista ? undefined : nome} setNome={soLista ? undefined : setNome} atr={atr} setAtr={setAtr} />
       {sel != null && mundo.jogadores[sel]?.clubeId !== jogo.clubeId && (
-        <Negociar key={sel} jogo={jogo} id={sel} fechar={() => setSel(null)} feito={(r) => { if (r.ok) setSel(null); feito(r) }} />
+        <Negociar key={sel} jogo={jogo} id={sel} fechar={() => setSel(null)} feito={(r) => { if (r.ok && mundo.jogadores[sel]?.clubeId === jogo.clubeId) setSel(null); feito(r) }} />
       )}
       {linhas.length === 0 ? <p className="nota">Nenhum jogador com estes filtros.</p> : (
         <div className="tabela-wrap">
@@ -181,7 +185,7 @@ function Ajuste({ rotulo, valor, setValor, base, dica }: { rotulo: string; valor
       <span className="info-t">{rotulo}</span>
       <span className="ajuste-ctl">
         <button className="botao" aria-label={`Baixar ${rotulo}`} onClick={() => setValor(Math.max(p, valor - p))}>−</button>
-        <b>{euros(valor)}</b>
+        <b>{eurosFino(valor)}</b>
         <button className="botao" aria-label={`Subir ${rotulo}`} onClick={() => setValor(valor + p)}>+</button>
       </span>
       <span className="info-d">{dica}</span>
@@ -209,25 +213,21 @@ function EscolhaClausula({ nivel, mudar }: { nivel: NivelClausula; mudar: (n: Ni
   )
 }
 
-const comFator = salarioComClausula
 
 function Negociar({ jogo, id, fechar, feito }: { jogo: JogoComMercado; id: number; fechar: () => void; feito: (r: Resultado) => void }) {
   const { mundo } = jogo
   const j = mundo.jogadores[id]
   const pedido = precoPedido(jogo, id)
-  const sal0 = pedidoSalarial(mundo, j, jogo.clubeId)
-  const [nivel, setNivel] = useState<NivelClausula>('normal')
-  const sal = comFator(sal0, nivel)
   const [oferta, setOferta] = useState(pedido)
-  const [salario, setSalario] = useState(sal)
+  const [revenda, setRevenda] = useState(0)
   const clausula = clausulaDe(j)
   const recusa = recusaDoJogador(mundo, j, jogo.clubeId)
-  const st = estadoMercado(jogo)
-  const contra = st.contra?.[id]
-  const jaTentou = st.recusados.includes(id) && !contra
+  const neg = negociacaoDe(jogo, id)
   const aberta = janelaAberta(jogo.epoca)
+  const de = mundo.clubes[j.clubeId]
+  const fechada = neg?.fase !== 'agente' && (neg?.fase === 'rompida' || (neg?.jornadaClube === jogo.epoca.jornada && (neg.pacClube ?? 1) <= 0))
   return (
-    <div className="cartao negociar">
+    <div className="cartao negociar" data-testid="negociar">
       <div className="neg-topo">
         <span className={`pos pos-${j.posicao}`}>{j.posicao}</span>
         <span className="neg-nome">{j.nome}</span>
@@ -236,30 +236,107 @@ function Negociar({ jogo, id, fechar, feito }: { jogo: JogoComMercado; id: numbe
         <button className="botao fantasma fechar" onClick={fechar} aria-label="Fechar">Fechar</button>
       </div>
       <FormaEpoca jogo={jogo} id={j.id} />
-      <p className="nota">{j.idade} anos · <ClubeCurto jogo={jogo} id={j.clubeId} /> · valor {euros(j.valor)} · ganha {euros(j.salario)}/mês</p>
+      <p className="nota">{j.idade} anos · <ClubeCurto jogo={jogo} id={j.clubeId} /> · valor {euros(j.valor)} · ganha {euros(j.salario)}/mês · contrato {j.contrato} {j.contrato === 1 ? 'ano' : 'anos'}</p>
       <AtributosJogador j={j} />
-      {recusa ? <p className="erro">{recusa}</p> : (
+      {recusa ? <p className="erro">{recusa}</p> : neg?.fase === 'agente' ? (
         <>
+          <p className="neg-acordo" data-testid="acordo-clube">
+            <b>1. Clube</b> · {neg.viaClausula ? 'cláusula paga' : `acordo com o ${de.nome}`}: <b>{euros(neg.valor ?? 0)}</b>{neg.revenda ? ` + ${neg.revenda}% de uma futura venda` : ''}. Vale até ao fim da próxima jornada.
+          </p>
+          <ConversaEmpresario jogo={jogo} j={j} tipo="compra" feito={feito} />
+        </>
+      ) : (
+        <>
+          <h4 className="neg-fase">1. Negociar com o {de.nome}</h4>
           <div className="neg-ajustes">
             <Ajuste rotulo="Oferta ao clube" valor={oferta} setValor={setOferta} base={pedido} dica={`Pedem ${euros(pedido)}`} />
-            <Ajuste rotulo="Salário por mês" valor={salario} setValor={setSalario} base={sal} dica={`Pede ${euros(sal)}`} />
+            <div className="clausula-escolha">
+              <span className="info-t">Revenda (parte de uma futura venda)</span>
+              <div className="grupo-botoes">
+                {REVENDAS.map((r) => <button key={r} className={`botao ${revenda === r ? 'ativo' : ''}`} onClick={() => setRevenda(r)}>{r ? `${r}%` : 'Sem'}</button>)}
+              </div>
+              <span className="info-d">{revenda ? 'o clube aceita menos agora, mas recebe parte quando o venderes' : 'pagas tudo agora'}</span>
+            </div>
           </div>
-          <EscolhaClausula nivel={nivel} mudar={(n) => { setNivel(n); setSalario(comFator(sal0, n)) }} />
-          <p className="nota">Comissão do empresário: {euros(comissaoEmpresario(oferta, salario))} (5% da transferência, paga por ti).</p>
+          {neg?.historico.length ? <Conversa linhas={neg.historico} /> : null}
           <div className="grupo-botoes">
-            <button className="botao principal" disabled={!aberta || jaTentou} onClick={() => feito(comprar(jogo, id, oferta, salario, nivel))}>
-              {!aberta ? 'Mercado fechado' : jaTentou ? 'Recusaram nesta jornada' : 'Fazer oferta'}
+            <button className="botao principal" disabled={!aberta || fechada} data-testid="oferta-clube" onClick={() => feito(proporAoClube(jogo, id, oferta, revenda))}>
+              {!aberta ? 'Mercado fechado' : fechada ? 'Fecharam a porta nesta jornada' : 'Fazer oferta'}
             </button>
-            {contra && aberta && (
-              <button className="botao principal" onClick={() => feito(comprar(jogo, id, contra, salario, nivel))}>
-                Aceitar contraproposta ({euros(contra)})
+            {neg?.contraClube && aberta && !fechada && (
+              <button className="botao principal" onClick={() => { setOferta(neg.contraClube!); feito(proporAoClube(jogo, id, neg.contraClube!, revenda)) }}>
+                Aceitar contraproposta ({euros(neg.contraClube)})
               </button>
             )}
-            <button className="botao" disabled={!aberta} onClick={() => feito(pagarClausula(jogo, id, salario, nivel))}>
+            <button className="botao" disabled={!aberta || neg?.fase === 'rompida'} onClick={() => feito(clausulaParaAgente(jogo, id))}>
               Pagar cláusula ({euros(clausula)})
             </button>
           </div>
+          <p className="nota">Depois de acertar com o clube, falta o empresário: salário, anos, cláusula, prémio e comissão.</p>
           <PedirEmprestado jogo={jogo} j={j} feito={feito} />
+        </>
+      )}
+    </div>
+  )
+}
+
+function Conversa({ linhas }: { linhas: { quem: string; texto: string }[] }) {
+  const nome: Record<string, string> = { eu: 'Tu', clube: 'Clube', agente: 'Empresário', jogador: 'Jogador' }
+  return (
+    <ul className="neg-conversa" data-testid="conversa">
+      {linhas.slice(-6).map((l, k) => <li key={k} className={`neg-${l.quem}`}><b>{nome[l.quem]}:</b> {l.texto}</li>)}
+    </ul>
+  )
+}
+
+/** Conversa com o empresário: salário, anos, cláusula, prémio e comissão. Serve para comprar, assinar livres e renovar. */
+function ConversaEmpresario({ jogo, j, tipo, feito }: { jogo: JogoComMercado; j: Jogador; tipo: TipoNegociacao; feito: (r: Resultado) => void }) {
+  const [anos, setAnosE] = useState(Math.min(anosPreferidos(j), anosMaximos(j)))
+  const [nivel, setNivelE] = useState<NivelClausula>('normal')
+  const pede = exigencias(jogo, j, tipo, anos, nivel)
+  const [salario, setSalario] = useState(pede.salario)
+  const [premio, setPremio] = useState(pede.premio)
+  const [comissao, setComissao] = useState(pede.comissao)
+  const neg = negociacaoDe(jogo, j.id)
+  const pac = paciencia(jogo, j, tipo)
+  const extra = exigenciasExtra(jogo, j, tipo).motivos
+  const b = bloqueio(jogo, j, tipo)
+  const termos = { salario, anos, nivel, premio, comissao }
+  const repor = (a: number, n: NivelClausula) => { const p = exigencias(jogo, j, tipo, a, n); setSalario(p.salario); setPremio(p.premio); setComissao(p.comissao) }
+  const pref = anosPreferidos(j)
+  return (
+    <div className="empresario" data-testid="empresario">
+      <h4 className="neg-fase">{tipo === 'compra' ? '2. ' : ''}Negociar com o empresário</h4>
+      <p className="nota">
+        Empresário {nomeFeitio(feitioDe(j))} · paciência <span className="paciencia" aria-label={`paciência ${pac.agora} de ${pac.max}`}>{'●'.repeat(pac.agora)}{'○'.repeat(Math.max(0, pac.max - pac.agora))}</span>
+        {' '}· {j.curto} prefere {pref} {pref === 1 ? 'ano' : 'anos'} de contrato
+      </p>
+      {extra.map((m) => <p key={m} className="nota exige">{m}</p>)}
+      <p className="neg-pede" data-testid="pede">Pede <b>{eurosFino(pede.salario)}</b>/mês · {pede.anos} {pede.anos === 1 ? 'ano' : 'anos'} · cláusula {CLAUSULAS[nivel].nome.toLowerCase()}{pede.premio ? <> · prémio <b>{eurosFino(pede.premio)}</b></> : null} · comissão <b>{eurosFino(pede.comissao)}</b></p>
+      {b ? <p className="erro">{b}</p> : (
+        <>
+          <div className="neg-ajustes">
+            <Ajuste rotulo="Salário por mês" valor={salario} setValor={setSalario} base={pede.salario} dica={`Pede ${eurosFino(pede.salario)}`} />
+            <Ajuste rotulo="Prémio de assinatura" valor={premio} setValor={(v) => setPremio(Math.max(0, v))} base={Math.max(pede.salario, pede.premio)} dica="pago já; deixa baixar o salário" />
+            <Ajuste rotulo="Comissão do empresário" valor={comissao} setValor={setComissao} base={pede.comissao} dica={`Pede ${eurosFino(pede.comissao)}`} />
+          </div>
+          <div className="clausula-escolha">
+            <span className="info-t">Anos de contrato</span>
+            <div className="grupo-botoes">
+              {Array.from({ length: anosMaximos(j) }, (_, k) => k + 1).map((a) => (
+                <button key={a} className={`botao ${anos === a ? 'ativo' : ''}`} onClick={() => { setAnosE(a); repor(a, nivel) }}>{a} {a === 1 ? 'ano' : 'anos'}</button>
+              ))}
+            </div>
+            <span className="info-d">cada ano longe do que ele prefere encarece o salário</span>
+          </div>
+          <EscolhaClausula nivel={nivel} mudar={(n) => { setNivelE(n); repor(anos, n) }} />
+          {neg && neg.tipo === tipo && neg.fase !== 'clube' && neg.historico.length > (tipo === 'compra' ? 2 : 0) ? <Conversa linhas={neg.historico} /> : null}
+          <p className="nota">Pagas agora: {eurosFino(custoImediato(jogo, j, termos))}{tipo === 'compra' ? ' (transferência, prémio e comissão)' : ' (prémio e comissão)'}.</p>
+          <div className="grupo-botoes">
+            <button className="botao principal" data-testid="propor-empresario" onClick={() => feito(proporAoAgente(jogo, j.id, tipo, termos))}>Propor</button>
+            <button className="botao principal" data-testid="aceitar-exigencias" onClick={() => feito(aceitarExigencias(jogo, j.id, tipo, anos, nivel))}>Aceitar o que pede</button>
+            {neg && <button className="botao fantasma" onClick={() => { desistir(jogo, j.id); feito({ ok: true, texto: `Desististe de ${j.curto}.` }) }}>Desistir</button>}
+          </div>
         </>
       )}
     </div>
@@ -268,31 +345,39 @@ function Negociar({ jogo, id, fechar, feito }: { jogo: JogoComMercado; id: numbe
 
 function Propostas({ jogo, feito }: { jogo: JogoComMercado; feito: (r: Resultado) => void }) {
   const st = estadoMercado(jogo)
-  const { mundo } = jogo
   if (!st.propostas.length) {
     return <p className="nota">Sem propostas. Os clubes fazem ofertas durante as janelas, sobretudo pelos jogadores que pões à venda. Uma proposta vale até à jornada seguinte.</p>
   }
   return (
     <div className="propostas">
-      {st.propostas.map((p) => {
-        const j = mundo.jogadores[p.jogadorId]
-        const c = mundo.clubes[p.clubeId]
-        return (
-          <div key={p.id} className="cartao proposta">
-            <div className="prop-txt">
-              <Emblema clube={c} tamanho={28} />
-              <span>
-                <b>{c.nome}</b> ({etiquetaDivisao(mundo, c.divisao)}) oferece <b>{euros(p.valor)}</b> por <span className={`pos pos-${j.posicao}`}>{j.posicao}</span> <b>{j.curto}</b> (força {j.forca}, valor {euros(j.valor)})
-                {p.espontanea && <span className="dica"> · não estava à venda</span>}
-              </span>
-            </div>
-            <div className="grupo-botoes">
-              <button className="botao principal" onClick={() => feito(aceitarProposta(jogo, p.id))}>Aceitar</button>
-              <button className="botao" onClick={() => { recusarProposta(jogo, p.id); feito({ ok: true, texto: `Recusaste a proposta do ${c.nome}.` }) }}>Recusar</button>
-            </div>
-          </div>
-        )
-      })}
+      {st.propostas.map((p) => <CartaoProposta key={p.id} jogo={jogo} id={p.id} feito={feito} />)}
+    </div>
+  )
+}
+
+function CartaoProposta({ jogo, id, feito }: { jogo: JogoComMercado; id: number; feito: (r: Resultado) => void }) {
+  const { mundo } = jogo
+  const p = estadoMercado(jogo).propostas.find((x) => x.id === id)!
+  const j = mundo.jogadores[p.jogadorId]
+  const c = mundo.clubes[p.clubeId]
+  const [pedir, setPedir] = useState(Math.round(p.valor * 1.15))
+  return (
+    <div className="cartao proposta" data-testid="proposta">
+      <div className="prop-txt">
+        <Emblema clube={c} tamanho={28} />
+        <span>
+          <b>{c.nome}</b> ({etiquetaDivisao(mundo, c.divisao)}) oferece <b>{euros(p.valor)}</b> por <span className={`pos pos-${j.posicao}`}>{j.posicao}</span> <b>{j.curto}</b> (força {j.forca}, valor {euros(j.valor)})
+          {p.espontanea && <span className="dica"> · não estava à venda</span>}
+        </span>
+      </div>
+      <div className="grupo-botoes">
+        <button className="botao principal" onClick={() => feito(aceitarProposta(jogo, p.id))}>Aceitar</button>
+        <button className="botao" onClick={() => { recusarProposta(jogo, p.id); feito({ ok: true, texto: `Recusaste a proposta do ${c.nome}.` }) }}>Recusar</button>
+      </div>
+      <div className="contrapor">
+        <Ajuste rotulo="Contrapropor" valor={pedir} setValor={setPedir} base={p.valor} dica="pedir mais: podem subir, aceitar ou desistir" />
+        <button className="botao" data-testid="contrapor" onClick={() => feito(contraporProposta(jogo, p.id, pedir))}>Pedir {euros(pedir)}</button>
+      </div>
     </div>
   )
 }
@@ -460,13 +545,11 @@ function aAcabar(jogo: JogoComMercado): number {
 function Contratos({ jogo, feito }: { jogo: JogoComMercado; feito: (r: Resultado) => void }) {
   const { mundo } = jogo
   const [sel, setSel] = useState<number | null>(null)
-  const [anos, setAnos] = useState(2)
-  const [nivel, setNivel] = useState<NivelClausula>('normal')
   const plantel = mundo.clubes[jogo.clubeId].plantel.map((id) => mundo.jogadores[id]).sort((a, b) => a.contrato - b.contrato || b.forca - a.forca)
   const j = sel != null ? mundo.jogadores[sel] : null
   return (
     <>
-      <p className="nota">Quem chega ao fim do contrato sai a custo zero no fim da época. Renova a tempo os que queres manter (é possível com 2 anos ou menos de contrato).</p>
+      <p className="nota">Quem chega ao fim do contrato sai a custo zero no fim da época. Renova a tempo os que queres manter (é possível com 2 anos ou menos de contrato). A moral conta: quem está contente pede menos.</p>
       {j && j.clubeId === jogo.clubeId && (
         <div className="cartao negociar">
           <div className="neg-topo">
@@ -478,17 +561,7 @@ function Contratos({ jogo, feito }: { jogo: JogoComMercado; feito: (r: Resultado
           <p className="nota">{j.idade} anos · ganha {euros(j.salario)}/mês · contrato {j.contrato} {j.contrato === 1 ? 'ano' : 'anos'}</p>
           <AtributosJogador j={j} />
           {j.contrato > 2 ? <p className="nota">Ainda é cedo para renovar.</p> : (
-            <>
-              {recusaRenovar(j, jogo.mundo) && <p className="erro">{recusaRenovar(j, jogo.mundo)}</p>}
-              <p>Pede <b>{euros(comFator(pedidoRenovacao(mundo, j), nivel))}</b> por mês (comissão do empresário: {euros(comissaoContrato(comFator(pedidoRenovacao(mundo, j), nivel)))}). A moral conta: quem está contente pede menos.</p>
-              <EscolhaClausula nivel={nivel} mudar={setNivel} />
-              <div className="grupo-botoes">
-                {Array.from({ length: anosMaximos(j) }, (_, k) => k + 1).map((a) => (
-                  <button key={a} className={`botao ${Math.min(anos, anosMaximos(j)) === a ? 'ativo' : ''}`} onClick={() => setAnos(a)}>{a} {a === 1 ? 'ano' : 'anos'}</button>
-                ))}
-              </div>
-              <button className="botao principal" onClick={() => { feito(renovar(jogo, j.id, Math.min(anos, anosMaximos(j)), nivel)); setSel(null) }}>Renovar</button>
-            </>
+            <ConversaEmpresario key={j.id} jogo={jogo} j={j} tipo="renovar" feito={(r) => { if (r.ok) setSel(null); feito(r) }} />
           )}
           {!j.cedido && <Dispensar jogo={jogo} id={j.id} feito={(r) => { if (r.ok) setSel(null); feito(r) }} />}
         </div>
@@ -552,13 +625,6 @@ function Livres({ jogo, feito }: { jogo: JogoComMercado; feito: (r: Resultado) =
 }
 
 function AssinarLivre({ jogo, j, fechar, feito }: { jogo: JogoComMercado; j: Jogador; fechar: () => void; feito: (r: Resultado) => void }) {
-  const pede0 = pedidoLivre(jogo.mundo, j, jogo.clubeId)
-  const [nivel, setNivel] = useState<NivelClausula>('normal')
-  const pede = comFator(pede0, nivel)
-  const [salario, setSalario] = useState(pede)
-  const [anos, setAnos] = useState(Math.min(2, anosMaximos(j)))
-  const aberta = janelaAberta(jogo.epoca)
-  const recusa = recusaDoLivre(jogo.mundo, j, jogo.clubeId, jogo.epoca.jornada)
   return (
     <div className="cartao negociar">
       <div className="neg-topo">
@@ -567,20 +633,9 @@ function AssinarLivre({ jogo, j, fechar, feito }: { jogo: JogoComMercado; j: Jog
         <Forca valor={j.forca} />
         <button className="botao fantasma fechar" onClick={fechar}>Fechar</button>
       </div>
-      <p className="nota">{j.idade} anos · livre · ganhava {euros(j.salario)}/mês</p>
+      <p className="nota">{j.idade} anos · livre · ganhava {euros(j.salario)}/mês · sem custo de transferência</p>
       <AtributosJogador j={j} />
-      {recusa ? <p className="erro">{recusa}</p> : <>
-      <div className="neg-ajustes">
-        <Ajuste rotulo="Salário por mês" valor={salario} setValor={setSalario} base={pede} dica={`Pede ${euros(pede)} · prémio ${euros(premioAssinatura(salario))} · empresário ${euros(comissaoContrato(salario))}`} />
-      </div>
-      <EscolhaClausula nivel={nivel} mudar={(n) => { setNivel(n); setSalario(comFator(pede0, n)) }} />
-      <div className="grupo-botoes">
-        {Array.from({ length: anosMaximos(j) }, (_, k) => k + 1).map((a) => (
-          <button key={a} className={`botao ${anos === a ? 'ativo' : ''}`} onClick={() => setAnos(a)}>{a} {a === 1 ? 'ano' : 'anos'}</button>
-        ))}
-      </div>
-      <button className="botao principal" disabled={!aberta} onClick={() => feito(contratarLivre(jogo, j.id, salario, anos, nivel))}>{aberta ? 'Contratar' : 'Mercado fechado'}</button>
-      </>}
+      <ConversaEmpresario jogo={jogo} j={j} tipo="livre" feito={feito} />
     </div>
   )
 }

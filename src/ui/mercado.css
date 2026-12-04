@@ -44,3 +44,14 @@
 .pedir-emprestado { margin-top: 10px; border-top: 1px solid var(--linha, rgba(255,255,255,.08)); padding-top: 8px; }
 .erro-txt { color: var(--vermelho, #e5534b); }
 .dispensar { margin-top: 10px; padding-top: 8px; border-top: 1px dashed var(--linha, rgba(127,127,127,.3)); }
+
+/* Negociação com o clube e com o empresário */
+.neg-fase { margin: 4px 0 0; font-size: 15px; }
+.neg-acordo { margin: 0; padding: 8px 10px; border-radius: 8px; background: color-mix(in srgb, var(--verde-escuro) 12%, transparent); }
+.empresario { display: flex; flex-direction: column; gap: 8px; }
+.neg-pede { margin: 0; }
+.nota.exige { color: var(--aviso); margin: 0; }
+.paciencia { letter-spacing: 2px; color: var(--verde-escuro); }
+.neg-conversa { list-style: none; margin: 0; padding: 8px 10px; display: flex; flex-direction: column; gap: 4px; font-size: 14px; border-left: 3px solid var(--verde-escuro); background: color-mix(in srgb, currentColor 4%, transparent); border-radius: 0 8px 8px 0; }
+.neg-conversa .neg-eu { opacity: 0.8; }
+.contrapor { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; margin-top: 8px; }

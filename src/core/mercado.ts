@@ -17,6 +17,7 @@ import { RECEITA_FIXA, publicoEsperado, salariosPorJornada } from './financas'
 import type { Jogador, Jogo, Mundo, Posicao } from './types'
 import { moralDe } from './balneario'
 import { cedenciasIA, devolverCedidos } from './cedencias'
+import type { Negociacao } from './negociacao'
 
 /** Jogador à venda. `meu` = anunciado pelo utilizador. */
 export interface Anuncio {
@@ -73,6 +74,8 @@ export interface EstadoMercado {
   juniores?: number[]
   /** Jogadores que dispensei nesta época: não voltam a assinar pelo meu clube antes da próxima. */
   dispensados?: number[]
+  /** Negociações em curso (com o clube e com o empresário), ver core/negociacao.ts. */
+  negociacoes?: Negociacao[]
 }
 
 export type JogoComMercado = Jogo & { mercado?: EstadoMercado }
@@ -354,7 +357,18 @@ export function noticiar(st: EstadoMercado, n: Noticia) {
   coletor?.push(n)
 }
 
-export function transferir(jogo: JogoComMercado, jogadorId: number, paraId: number, valor: number, salario: number, contrato: number, leilao = false, tipo?: Noticia['tipo']) {
+/** Percentagem de uma futura venda que fica para o clube que vendeu o jogador (cláusula de revenda). */
+export type ComRevenda = Jogador & { revenda?: { clubeId: number; pct: number } }
+
+/** Quanto o clube que vende tem de pagar ao antigo clube do jogador por uma venda deste valor. */
+export function pagamentoRevenda(j: Jogador, valor: number, paraId: number): number {
+  const r = (j as ComRevenda).revenda
+  if (!r || valor <= 0 || r.clubeId === paraId || r.clubeId === j.clubeId) return 0
+  return arredonda((valor * r.pct) / 100)
+}
+
+/** `comissao`: comissão do empresário negociada (por omissão, 5% do valor, pelo menos um mês de salário). */
+export function transferir(jogo: JogoComMercado, jogadorId: number, paraId: number, valor: number, salario: number, contrato: number, leilao = false, tipo?: Noticia['tipo'], comissao?: number) {
   const { mundo } = jogo
   const st = estadoMercado(jogo)
   const j = mundo.jogadores[jogadorId]
@@ -363,8 +377,14 @@ export function transferir(jogo: JogoComMercado, jogadorId: number, paraId: numb
   de.plantel = de.plantel.filter((id) => id !== jogadorId)
   para.plantel.push(jogadorId)
   de.dinheiro += valor
-  para.dinheiro -= valor + comissaoEmpresario(valor, salario)
-  registarTransferencia(jogo, de.id, para.id, valor + comissaoEmpresario(valor, salario), valor)
+  const custoComissao = comissao ?? comissaoEmpresario(valor, salario)
+  para.dinheiro -= valor + custoComissao
+  // Cláusula de revenda: parte do valor vai para o clube que o vendeu antes.
+  const rev = pagamentoRevenda(j, valor, paraId)
+  const antigo = mundo.clubes[(j as ComRevenda).revenda?.clubeId ?? -1]
+  if (rev > 0 && antigo) { de.dinheiro -= rev; antigo.dinheiro += rev }
+  delete (j as ComRevenda).revenda
+  registarTransferencia(jogo, de.id, para.id, valor + custoComissao, valor - (antigo ? rev : 0))
   noticiar(st, { jornada: jogo.epoca.jornada, jogadorId, deId: de.id, paraId, valor, leilao, ...(tipo ? { tipo } : {}) })
   delete (j as ComClausula).clausula
   j.clubeId = paraId
@@ -398,7 +418,7 @@ export function corrigirEscalacao(jogo: JogoComMercado) {
 export interface Resultado { ok: boolean; texto: string }
 
 /** Mínimo que o clube vendedor aceita nesta jornada (escondido do utilizador). */
-function minimoAceite(jogo: JogoComMercado, j: Jogador): number {
+export function minimoAceite(jogo: JogoComMercado, j: Jogador): number {
   const rng = rngDe(jogo.mundo, jogo.epoca.ano, jogo.epoca.jornada, j.id, 0xc0)
   const anunciado = estadoMercado(jogo).lista.find((a) => a.jogadorId === j.id)
   return anunciado ? anunciado.preco * (0.82 + rng.next() * 0.18) : precoSemAnuncio(j) * (0.85 + rng.next() * 0.25)
@@ -782,11 +802,11 @@ export function premioAssinatura(salario: number): number {
   return salario * 2
 }
 
-function assinarLivre(jogo: JogoComMercado, j: Jogador, clubeId: number, salario: number, anos: number) {
+export function assinarLivre(jogo: JogoComMercado, j: Jogador, clubeId: number, salario: number, anos: number, premio = premioAssinatura(salario), comissao = comissaoContrato(salario)) {
   const st = estadoMercado(jogo)
   const c = jogo.mundo.clubes[clubeId]
   c.plantel.push(j.id)
-  c.dinheiro -= premioAssinatura(salario) + comissaoContrato(salario)
+  c.dinheiro -= premio + comissao
   j.clubeId = clubeId
   j.salario = salario
   j.contrato = anos
