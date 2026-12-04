@@ -202,9 +202,22 @@ try {
     await page.getByLabel('Ordenar por atributo').selectOption('rem')
     await page.locator('table.mercado-tab tbody tr').first().click()
     await page.locator('.negociar .atributos').waitFor({ timeout: 5000 })
-    await page.getByRole('button', { name: 'Fazer oferta' }).click()
+    await page.getByTestId('oferta-clube').click()
     await page.locator('[role=status]').first().waitFor({ timeout: 5000 })
     await foto('4b-mercado.png')
+    // Se o clube aceitou, negocia com o empresário: uma proposta baixa (contraproposta) e depois aceita o que pede.
+    if (await page.getByTestId('acordo-clube').count()) {
+      await page.getByTestId('empresario').waitFor({ timeout: 5000 })
+      await page.getByRole('button', { name: 'Baixar Salário por mês' }).click()
+      await page.getByRole('button', { name: 'Baixar Salário por mês' }).click()
+      await page.getByTestId('propor-empresario').click()
+      await page.locator('[role=status]').first().waitFor({ timeout: 5000 })
+      await foto('4b-empresario.png')
+      if (await page.getByTestId('aceitar-exigencias').count()) {
+        await page.getByTestId('aceitar-exigencias').click()
+        await page.locator('[role=status]').first().waitFor({ timeout: 5000 })
+      }
+    }
     await page.getByRole('button', { name: 'Vender', exact: true }).click()
     await page.locator('table.mercado-tab tbody tr').nth(20).click()
     await page.getByRole('button', { name: 'Leilão', exact: true }).click()
@@ -230,8 +243,9 @@ try {
     await foto('4c-procurar.png')
     await page.getByRole('button', { name: /^Contratos/ }).click()
     await page.locator('table.mercado-tab tbody tr').first().click()
-    await page.getByRole('button', { name: 'Renovar', exact: true }).click()
-    await page.getByText(/renovou por/).waitFor({ timeout: 5000 })
+    await page.getByTestId('empresario').waitFor({ timeout: 5000 })
+    await page.getByTestId('aceitar-exigencias').click()
+    await page.getByText(/renovou por|desmotivado|ambicioso|dinheiro/).first().waitFor({ timeout: 5000 })
     await foto('4d-contratos.png')
     await page.getByRole('button', { name: 'Livres', exact: true }).click()
     await page.getByText(/Jogadores sem clube/).waitFor({ timeout: 5000 })

@@ -3,6 +3,14 @@ import { useState } from 'react'
 
 export const NOVIDADES: { data: string; itens: string[] }[] = [
   {
+    data: '04/12',
+    itens: [
+      'Negociar transferências a sério: primeiro com o clube (oferta, contrapropostas que se vão aproximando, e uma cláusula de revenda de 10, 20 ou 30% que baixa o preço agora em troca de parte da venda futura). O clube tem paciência: ofertas ridículas fecham-lhe a porta nessa jornada. Com o acordo do clube (vale até ao fim da jornada seguinte) ou pagando a cláusula, passas ao empresário.',
+      'Empresários: negocias salário, anos de contrato, cláusula de rescisão, prémio de assinatura e comissão. Cada empresário tem feitio (duro, razoável ou flexível) e paciência; recua um pouco a cada contraproposta, mas ofertas insultuosas gastam a paciência e ele rompe. O jogador exige mais quando há outros clubes interessados ou quando é ambicioso e vem para uma equipa mais fraca; os veteranos querem mais anos, os ambiciosos menos. Um prémio de assinatura deixa baixar o salário.',
+      'Renovações e jogadores livres também se negociam com o empresário. Nas propostas da IA pelos teus jogadores podes contrapropor: o clube sobe, aceita ou desiste.',
+    ],
+  },
+  {
     data: '03/12',
     itens: [
       'Dispensar jogadores: quem não se vende nem se empresta pode ser dispensado (rescisão de contrato), no Mercado em Vender ou em Contratos. Pagas uma indemnização de metade dos salários que faltam (menos se ele queria sair) e o jogador fica livre. Dispensar um titular, o craque ou o capitão deixa o balneário em baixo; os colegas da mesma posição ganham confiança. Quem dispensas não volta a assinar contigo nessa época.',
