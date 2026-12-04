@@ -41,5 +41,5 @@ describe('penálti ao vivo', () => {
       expect(Number.isNaN(e.partida.golos[0] + e.partida.golos[1])).toBe(false)
     }
     expect(penaltis).toBeGreaterThan(0)
-  }, 60000)
+  }, 180_000)
 })

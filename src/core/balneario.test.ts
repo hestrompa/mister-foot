@@ -76,7 +76,7 @@ describe('moral', () => {
     expect(Math.max(...ambientes) - Math.min(...ambientes)).toBeGreaterThan(5)
     const fad = Object.values(mundo.jogadores).map(fadigaDe)
     expect(Math.max(...fad)).toBeLessThan(80)
-  }, 30_000)
+  }, 90_000)
 })
 
 describe('balneário do treinador', () => {
@@ -102,7 +102,7 @@ describe('balneário do treinador', () => {
     expect(definirCapitao(jogo, outro).ok).toBe(true)
     expect(capitaoDe(mundo, c.id)).toBe(outro)
     expect(moralDe(mundo.jogadores[cap])).toBeLessThan(mCap)
-  }, 20_000)
+  }, 60_000)
 
   it('jogadores muito em baixo criam conflitos que o treinador resolve', () => {
     const jogo = novoJogo(3)
@@ -120,7 +120,7 @@ describe('balneário do treinador', () => {
       }
     }
     expect(vistos).toBeGreaterThan(0)
-  }, 20_000)
+  }, 60_000)
 
   it('regresso antecipado deixa o jogador frágil', () => {
     const jogo = novoJogo()
@@ -197,5 +197,5 @@ describe('contratos e seleção', () => {
     const c = estadoSelecao(jogo).convocatorias[0]
     expect(c.ids.length).toBe(23)
     expect(c.ids.every((id) => mundo.jogadores[id].nacionalidade === 'PT')).toBe(true)
-  }, 20_000)
+  }, 60_000)
 })

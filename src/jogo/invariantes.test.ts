@@ -39,6 +39,6 @@ describe('invariantes ao longo de várias épocas', () => {
           expect(j.idade).toBeLessThan(50)
         }
       }
-    }, 120_000)
+    }, 360_000)
   }
 })

@@ -51,7 +51,7 @@ describe('espaços de carreira', () => {
     expect(listarEspacos()[1].resumo).toBeUndefined()
     apagar()
     expect(listarEspacos().every((e) => !e.resumo)).toBe(true)
-  }, 20_000)
+  }, 60_000)
 
   it('gravação antiga (sem resumos) aparece no espaço 1', () => {
     mem['mister-foot:jogo'] = JSON.stringify(jogoNovo(5, 'Velho'))

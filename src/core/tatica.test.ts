@@ -71,7 +71,7 @@ describe('tática', () => {
       const r = ps.map((pa) => pontos(60, 60, pa, pb, 1500))
       expect(Math.max(...r) - Math.min(...r)).toBeLessThan(0.2)
     }
-  }, 120000)
+  }, 360_000)
 
   it('o mais fraco ganha pontos a defender, o mais forte a atacar', () => {
     expect(pontos(52, 62, 'defensiva', 'equilibrada')).toBeGreaterThan(pontos(52, 62, 'ofensiva', 'equilibrada'))

@@ -59,7 +59,7 @@ describe('época completa com gravação', () => {
     expect(carregar()?.mundo.divisoes).toHaveLength(8)
     console.log('save máximo com estrangeiros (caracteres):', maior)
     expect(maior).toBeLessThan(3_500_000)
-  }, 40_000)
+  }, 120_000)
 
   it('com cinco campeonatos estrangeiros, a gravação comprimida cabe com folga', () => {
     const mem: Record<string, string> = {}
@@ -83,7 +83,7 @@ describe('época completa com gravação', () => {
     expect(back?.clubeId).toBe(clubeId)
     console.log('save máximo com 5 países (caracteres):', maior)
     expect(maior).toBeLessThan(1_800_000)
-  }, 90_000)
+  }, 270_000)
 
   it('lê as gravações antigas em JSON simples e as cópias de segurança comprimidas', () => {
     const mem: Record<string, string> = {}

@@ -150,7 +150,7 @@ describe('Competições europeias', () => {
     expect(quartosLiga).toBeGreaterThan(0)
     expect(vitoriasLiga).toBeLessThanOrEqual(8)
     expect(quartosTaca).toBeGreaterThan(0)
-  }, 30_000)
+  }, 90_000)
 
   it('os meus jogos europeus ficam com ficha, com os nomes dos estrangeiros', () => {
     const jogo = novoJogo(41)

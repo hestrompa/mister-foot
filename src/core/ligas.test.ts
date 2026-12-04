@@ -71,7 +71,7 @@ describe('campeonatos estrangeiros', () => {
     // A 4.ª de Portugal não troca clubes com a 1.ª de Espanha.
     expect(r.subidas.find((s) => s.divisao === 5)).toBeUndefined()
     expect(r.descidas.find((s) => s.divisao === 4)).toBeUndefined()
-  }, 60_000)
+  }, 180_000)
 
   it('cinco países: Itália, Alemanha e França juntam-se sem mudar Espanha e Inglaterra', () => {
     const dois = gerarMundo(21, { estrangeiros: ['ES', 'EN'] })

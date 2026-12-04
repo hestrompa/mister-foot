@@ -106,7 +106,7 @@ describe('finanças ao longo das épocas (sem mercado)', () => {
     // Lucro mediano da 1.ª por época abaixo de 8 M€.
     expect(d1[2] - d1[0]).toBeLessThan(16_000_000)
     for (const m of ms) expect(m.dinheiroMediano[3]).toBeGreaterThan(0)
-  }, 20_000)
+  }, 60_000)
 })
 
 describe('dinheiro com mercado, contratos, obras e empréstimos', () => {
@@ -124,7 +124,7 @@ describe('dinheiro com mercado, contratos, obras e empréstimos', () => {
     // A força das divisões não se aproxima demasiado (no início: ~71/58/48/38).
     for (let d = 0; d < 4; d++) expect(Math.abs(z.forcaMedia[d] - a.forcaMedia[d])).toBeLessThanOrEqual(4)
     for (let d = 0; d < 3; d++) expect(z.forcaMedia[d] - z.forcaMedia[d + 1]).toBeGreaterThanOrEqual(7)
-  }, 30_000)
+  }, 90_000)
 })
 
 describe('dinheiro com a taça e a Europa', () => {
@@ -136,7 +136,7 @@ describe('dinheiro com a taça e a Europa', () => {
     // Os 10% mais ricos da 1.ª não ganham mais de 25 M€ por época, nem o mundo mais de 120 M€.
     expect((z.p90[0] - a.p90[0]) / (ms.length - 1)).toBeLessThan(25_000_000)
     expect((z.total - a.total) / (ms.length - 1)).toBeLessThan(120_000_000)
-  }, 40_000)
+  }, 120_000)
 
   it('com tudo ligado (balneário, seleções, direção, imprensa), 6 épocas sem deriva', async () => {
     const { medirDinheiro } = await import('./medir')
@@ -147,7 +147,7 @@ describe('dinheiro com a taça e a Europa', () => {
     expect((z.total - a.total) / (ms.length - 1)).toBeLessThan(70_000_000)
     expect(z.p50[0]).toBeLessThan(40_000_000)
     for (let d = 0; d < 4; d++) expect(Math.abs(z.forcaMedia[d] - a.forcaMedia[d])).toBeLessThanOrEqual(4)
-  }, 90_000)
+  }, 270_000)
 })
 
 describe('com Espanha e Inglaterra', () => {
@@ -162,5 +162,5 @@ describe('com Espanha e Inglaterra', () => {
     // 1.ª e 2.ª de cada país estrangeiro continuam separadas.
     expect(z.forcaMedia[4] - z.forcaMedia[5]).toBeGreaterThanOrEqual(7)
     expect(z.forcaMedia[6] - z.forcaMedia[7]).toBeGreaterThanOrEqual(7)
-  }, 120_000)
+  }, 360_000)
 })

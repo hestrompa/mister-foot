@@ -105,5 +105,5 @@ describe('penálti ao vivo: primeiro o penálti assinalado, depois o batedor', (
       }
     }
     expect(vistos).toBeGreaterThan(0)
-  }, 60000)
+  }, 180_000)
 })

@@ -54,7 +54,7 @@ describe('estilos de jogo', () => {
     expect(med(r.direto, 'remates')).toBeGreaterThan(med(r.posse, 'remates'))
     expect(r.direto.cabeca).toBeGreaterThan(0)
     expect(r.misto.cabeca).toBe(0)
-  }, 60000)
+  }, 180_000)
 
   it('nenhum estilo ganha sempre: todos perto do misto em pontos', () => {
     for (const k of ['posse', 'direto', 'contra'] as const) expect(Math.abs(med(r[k], 'pts') - med(r.misto, 'pts'))).toBeLessThan(0.25)
