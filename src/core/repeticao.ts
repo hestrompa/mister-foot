@@ -252,7 +252,8 @@ export function criarRepeticao(ev: EventoJogo, emCampo: Record<Lado, EmCampoRep>
   const de = (id?: number) => (id == null ? undefined : todos.find((c) => c.id === id))
   let rem = de(l.rematadorId)
   if (!rem || rem.lado !== atac) rem = la.find((c) => c.pos === 'AV') ?? la[la.length - 1]
-  let pas = de(l.passadorId)
+  // Na recarga, quem serviu o primeiro remate faz a jogada.
+  let pas = de(l.passadorId ?? l.recarga?.passadorId)
   if (pas && (pas.lado !== atac || pas === rem)) pas = undefined
   const gr = ld.find((c) => c.id === l.guardaRedesId) ?? ld.find((c) => c.pos === 'GR')
   // Marcação individual: quem marcava o rematador é o defesa do lance.
@@ -534,7 +535,8 @@ function guiao(rng: Rng, l: Lance, rem: Lugar, pas: Lugar | undefined, dfs: Luga
 
   // Segunda bola: o primeiro remate é defendido, bate no poste ou num defesa, e a bola sobra para o rematador.
   // O desfecho do motor é sempre o do último remate (a recarga).
-  const pSegunda = l.origem === 'livre' && l.esquema !== 'cruzar' ? 0
+  // Recarga do motor: a segunda bola aconteceu mesmo (e quem rematou primeiro é conhecido).
+  const pSegunda = l.recarga ? 1 : l.origem === 'livre' && l.esquema !== 'cruzar' ? 0
     : l.origem === 'penalti' ? (l.desfecho === 'fora' ? 0 : 0.12)
     : l.desfecho === 'golo' ? 0.24 : l.desfecho === 'defesa' ? 0.2 : l.desfecho === 'poste' ? 0.14 : 0.1
   let bloqueador: Lugar | undefined
@@ -542,10 +544,11 @@ function guiao(rng: Rng, l: Lance, rem: Lugar, pas: Lugar | undefined, dfs: Luga
     const T1 = g.tRemate
     const P1 = { ...S }
     const pen = l.origem === 'penalti'
-    const tipo = pen ? (rng.chance(0.75) ? 'defesa' : 'poste') : rng.pick<'defesa' | 'poste' | 'bloqueio'>(['defesa', 'defesa', 'defesa', 'poste', 'bloqueio', 'bloqueio'])
+    const tipo = l.recarga ? l.recarga.desfecho : pen ? (rng.chance(0.75) ? 'defesa' : 'poste') : rng.pick<'defesa' | 'poste' | 'bloqueio'>(['defesa', 'defesa', 'defesa', 'poste', 'bloqueio', 'bloqueio'])
     // Quem remata primeiro: um colega livre (avançado ou médio), ou o próprio rematador.
     const livres = la.filter((c) => c !== rem && c !== pas && c.pos !== 'GR' && c.pos !== 'DEF' && !fixos.has(c.id))
-    const X = !pen && livres.length && rng.chance(0.5) ? rng.pick(livres) : rem
+    const primeiro = l.recarga ? la.find((c) => c.id === l.recarga!.rematadorId && c !== pas && !fixos.has(c.id)) : undefined
+    const X = primeiro ?? (!l.recarga && !pen && livres.length && rng.chance(0.5) ? rng.pick(livres) : rem)
     if (pen) g.tPenalti = T1
     const zP1 = cabeca ? 1.6 : 0
     if (bola[bola.length - 1].t < T1) bola.push({ t: T1, ...P1, z: zP1 })
@@ -932,6 +935,8 @@ export interface MinutoAmbiente {
   perigo?: Perigo
   /** Minuto do prolongamento (senão, depois do 90 são descontos da 2.ª parte). */
   prol?: boolean
+  /** Ímpeto do jogo (-1 a 1, positivo = casa por cima): quem está por cima joga mais subido. */
+  dominio?: number
   semente: number
 }
 
@@ -969,7 +974,8 @@ export function criarAmbiente(m: MinutoAmbiente): CenaRepeticao {
   /** Posição de cada um em função da bola e de quem a tem. */
   const alvoBloco = (c: Lugar, b: Pt, comBola: Lado): Pt => {
     const bx = proprioX(c.lado, b.x) // bola medida da baliza de c
-    const sobe = m.posturas[c.lado] === 'ofensiva' ? 5 : m.posturas[c.lado] === 'defensiva' ? -6 : 0
+    const dom = (m.dominio ?? 0) * (c.lado === 'casa' ? 1 : -1)
+    const sobe = (m.posturas[c.lado] === 'ofensiva' ? 5 : m.posturas[c.lado] === 'defensiva' ? -6 : 0) + 8 * dom
     const est = m.estilos?.[c.lado]
     let xp: number, y: number
     if (modo === 'saida') {

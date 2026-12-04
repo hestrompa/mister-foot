@@ -339,6 +339,12 @@ export function AoVivo({ jogo, guardar, continuar }: { jogo: Jogo; guardar: () =
       <LinhaCondicoes c={cond} />
       <div className="mj-estat">
         {mp.jogada && <Estat t="Posse" a={`${mp.estat.posse[0]}%`} b={`${mp.estat.posse[1]}%`} pa={mp.estat.posse[0]} pb={mp.estat.posse[1]} />}
+        {/* Ímpeto: quem está por cima agora (nasce dos remates e cantos seguidos e esquece-se depressa). */}
+        {!mp.jogada && (() => {
+          const d = lancesDoMinuto(meu).dominio ?? 0
+          const txt = (v: number) => (v > 0.5 ? 'muito por cima' : v > 0.2 ? 'por cima' : '')
+          return <Estat t="Ímpeto" a={txt(d)} b={txt(-d)} pa={50 + 50 * d} pb={50 - 50 * d} />
+        })()}
         {/* Os mesmos remates que a linha do efeito das decisões usa (contam também os que não chegam ao relato). */}
         {mp.estat.passes && <Estat t="Passes" a={`${mp.estat.passes[0]}`} b={`${mp.estat.passes[1]}`} pa={mp.estat.passes[0]} pb={mp.estat.passes[1]} />}
         {(mp.estat.contras?.[0] || mp.estat.contras?.[1]) ? <Estat t="Contra-ataques" a={`${mp.estat.contras![0]}`} b={`${mp.estat.contras![1]}`} pa={mp.estat.contras![0]} pb={mp.estat.contras![1]} /> : null}

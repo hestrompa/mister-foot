@@ -50,6 +50,8 @@ export interface Lance {
   marcadorId?: number
   /** Lance com a marca do estilo da equipa: jogada de posse, bola longa de cabeça (direto) ou contra-ataque. */
   estilo?: Estilo
+  /** Recarga: antes deste remate houve outro (de `rematadorId`, servido por `passadorId`) que o guarda-redes defendeu para a frente ou bateu no poste. */
+  recarga?: { rematadorId: number; desfecho: 'defesa' | 'poste'; passadorId?: number }
 }
 
 export type TipoEvento =

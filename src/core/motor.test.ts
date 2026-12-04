@@ -77,7 +77,8 @@ describe('motor', () => {
     const ea = escalarAuto(m, a, NADA), eb = escalarAuto(m, b, NADA)
     const ids = new Set([...m.clubes[a].plantel, ...m.clubes[b].plantel])
     let golos = 0, remates = 0, amarelos = 0, casa = 0, fora = 0
-    const N = 400
+    // 800 jogos: com 400, a vantagem de casa entre equipas iguais fica dentro do ruído de uma semente.
+    const N = 800
     for (let s = 0; s < N; s++) {
       const p = simularJogo(m, partidaNova(a, b), ea, eb, 1000 + s)
       golos += p.golos[0] + p.golos[1]

@@ -71,6 +71,17 @@ interface Extra {
   passesAcum?: [number, number]
   /** Bolas longas que acabaram em cabeceamento (jogo direto), por lado. */
   cabecas?: [number, number]
+  /**
+   * Ímpeto do jogo (-1 a 1, positivo = casa por cima). Cada remate e cada canto puxam quem os fez para cima
+   * e o ímpeto esquece-se depressa: o jogo tem períodos de domínio que nascem dos próprios lances.
+   */
+  impeto?: number
+  /** Canto ganho no minuto anterior, por bater (é batido no minuto seguinte). */
+  cantoPendente?: Lado
+  /** Lado que o relato já deu como estando por cima (para não repetir). */
+  porCima?: Lado
+  /** Recargas (bola que sobra de uma defesa ou do poste), por lado. */
+  recargas?: [number, number]
 }
 
 /** Jogada de perigo que não acaba em remate. Gerada à parte (não mexe no gerador do jogo nem no resultado). */
@@ -93,9 +104,30 @@ export type Ordem = 'queimar' | 'abafar'
 export const MAX_SUBS = 5
 const LADOS: Lado[] = ['casa', 'fora']
 /** Probabilidade base de uma jogada de ataque acabar em remate, por minuto. */
-const TAXA_REMATE = 0.3
+const TAXA_REMATE = 0.29
 /** Probabilidade base de golo por remate numa jogada equilibrada. */
-const CONVERSAO = 0.125
+const CONVERSAO = 0.116
+/** Ímpeto: quanto fica de um minuto para o outro, o ruído por minuto, e o empurrão de cada remate e canto. */
+const DECAI_IMPETO = 0.86
+const RUIDO_IMPETO = 0.22
+const IMPULSO_REMATE = 0.13
+const IMPULSO_CANTO = 0.08
+const PESO_IMPETO_POSSE = 0.45
+const PESO_IMPETO_REMATE = 0.3
+/** Cantos que dão remate (ajustado pelo físico na área). */
+const P_CANTO_REMATE = 0.38
+/** Bola que sobra de uma defesa / do poste, a defesa que chega antes, e a recarga. */
+const P_SOBRA_DEFESA = 0.16
+const P_SOBRA_POSTE = 0.4
+const P_ALIVIO_RECARGA = 0.35
+const CONVERSAO_RECARGA = 0.3
+const RELATO_POR_CIMA = [
+  'encosta o adversário lá atrás.',
+  'a bola anda sempre perto da área deles.',
+  'ganha as segundas bolas e carrega.',
+  'cantos e remates seguidos, o golo pode estar perto.',
+  'o adversário não consegue sair a jogar.',
+]
 
 function ex(e: EstadoJogo): Extra {
   return e as unknown as Extra
@@ -448,6 +480,18 @@ function textoOportunidade(l: Lance, rem: string, gr?: string): string {
   return l.origem === 'penalti' ? `Penálti falhado! ${rem} atira para fora.` : `${rem} isolado, mas atira ao lado.`
 }
 
+function textoRecarga(l: Lance, rem: string, primeiro: string, gr?: string): string {
+  const ini = l.recarga?.desfecho === 'poste' ? `${primeiro} acerta no poste` : `${gr ?? 'O guarda-redes'} defende o remate de ${primeiro} para a frente`
+  if (l.desfecho === 'golo') return `${ini} e ${rem} faz a recarga para golo!`
+  if (l.desfecho === 'defesa') return `${ini}, ${rem} recarga e ${gr ?? 'o guarda-redes'} volta a defender!`
+  return `${ini} e ${rem} falha a recarga!`
+}
+
+/** Pondera o ímpeto: devolve o do lado `l` (positivo = está por cima). */
+function impetoDe(x: Extra, l: Lado): number {
+  return (x.impeto ?? 0) * (l === 'casa' ? 1 : -1)
+}
+
 function retirarLesionadoAuto(mundo: Mundo, estado: EstadoJogo, lado: Lado, saiId: number): EventoJogo | null {
   const esc = estado.escalacoes[lado]
   if (estado.subs[lado] >= MAX_SUBS) return null
@@ -510,7 +554,12 @@ export function avancarMinuto(mundo: Mundo, estado: EstadoJogo): EventoJogo[] {
   }
   const mc = Math.pow(set.casa.meio * meioVs('casa') + 1, 1.5)
   const mf = Math.pow(set.fora.meio * meioVs('fora') + 1, 1.5)
-  const posseCasa = mc / (mc + mf)
+  // Ímpeto: decai a cada minuto e treme um pouco; quem está por cima tem mais bola.
+  // Queimar tempo parte o ritmo: o ímpeto de quem carregava esquece-se mais depressa.
+  const partir = x.ordem?.casa === 'queimar' || x.ordem?.fora === 'queimar' ? 0.7 : 1
+  x.impeto = clamp((x.impeto ?? 0) * DECAI_IMPETO * partir + (rng.next() - 0.5) * RUIDO_IMPETO, -1, 1)
+  const kImp = Math.exp(PESO_IMPETO_POSSE * x.impeto)
+  const posseCasa = (mc * kImp) / (mc * kImp + mf / kImp)
   x.posseAcum += posseCasa
   // Passes: quem tem a bola troca-a mais em posse do que a jogar direto; o passe dos jogadores conta.
   const pa = (x.passesAcum ??= [0, 0])
@@ -524,7 +573,10 @@ export function avancarMinuto(mundo: Mundo, estado: EstadoJogo): EventoJogo[] {
   p.estat.passes = [Math.round(pa[0]), Math.round(pa[1])]
 
   // Jogada de ataque deste minuto.
-  const atac: Lado = rng.chance(posseCasa) ? 'casa' : 'fora'
+  // Um canto ganho no minuto anterior bate-se agora: a bola é de quem o ganhou.
+  const cp = min === 46 ? undefined : x.cantoPendente
+  x.cantoPendente = undefined
+  const atac: Lado = cp ?? (rng.chance(posseCasa) ? 'casa' : 'fora')
   x.posseMinuto = atac
   x.remateMinuto = undefined
   x.cantoMinuto = undefined
@@ -549,7 +601,18 @@ export function avancarMinuto(mundo: Mundo, estado: EstadoJogo): EventoJogo[] {
     * (estD === 'contra' ? 0.9 : 1) * (estA === 'contra' ? 1 + 1.2 * ((atac === 'casa' ? 1 - posseCasa : posseCasa) - 0.5) : 1)
     * FATOR_ORDEM_ATACA[x.ordem?.[atac] ?? ''] * FATOR_ORDEM_DEFENDE[x.ordem?.[def] ?? '']
     * fatorAnimo(x, atac, min, p.golos[ia] - p.golos[1 - ia])
-  if (rng.chance(clamp(TAXA_REMATE * fRemate * efc.remate * Math.pow(q, 0.5), 0.05, 0.6))) {
+    * (1 + PESO_IMPETO_REMATE * impetoDe(x, atac))
+  // O canto: dá remate se alguém ganha a bola no ar (físico de quem ataca contra o de quem defende).
+  let cantoRemate = false
+  if (cp) {
+    const top = (cs2: EmCampo[]) => {
+      const v = cs2.filter((c) => c.pos !== 'GR').map((c) => c.f.fis).sort((a, b) => b - a).slice(0, 3)
+      return v.length ? v.reduce((s2, y) => s2 + y, 0) / v.length : 1
+    }
+    cantoRemate = rng.chance(clamp(P_CANTO_REMATE * Math.pow(top(campo[atac]) / top(campo[def]), 1.5) * efc.cabeca, 0.15, 0.6))
+    if (!cantoRemate) x.cantoMinuto = atac
+  }
+  if (cantoRemate || (!cp && rng.chance(clamp(TAXA_REMATE * fRemate * efc.remate * Math.pow(q, 0.5), 0.05, 0.6)))) {
     // Contra-ataques: aparecem mais contra quem sobe as linhas (e pressiona alto) e para quem espera atrás.
     const pa = pAtac, pd = estado.escalacoes[def].postura
     const pContra = 0.13 * fVel * (pd === 'ofensiva' ? 1.7 : pd === 'defensiva' ? 0.5 : 1) * (pa === 'defensiva' ? 1.35 : pa === 'ofensiva' ? 0.8 : 1)
@@ -561,7 +624,8 @@ export function avancarMinuto(mundo: Mundo, estado: EstadoJogo): EventoJogo[] {
     // O árbitro decide quantos penáltis marca (e a quem).
     const pPen = 0.03 * efc.penaltis[ia]
     const pC = Math.min(0.55, pContra)
-    let origem: Lance['origem'] = r < pPen ? 'penalti' : r < 0.11 ? 'livre' : r < 0.23 ? 'canto' : r < 0.23 + pC ? 'contra' : r < 0.37 + pC ? 'longe' : 'jogada'
+    // Os cantos já não saem daqui: só os ganhos em campo (minuto anterior) acabam em remate de canto.
+    let origem: Lance['origem'] = cantoRemate ? 'canto' : r < pPen ? 'penalti' : r < 0.11 ? 'livre' : r < 0.11 + pC ? 'contra' : r < 0.25 + pC ? 'longe' : 'jogada'
     // Contra um bloco baixo há pouco espaço na área: mais remates de fora.
     if (origem === 'jogada' && estD === 'contra' && rng.chance(0.2)) origem = 'longe'
     // Jogo direto: muitas jogadas acabam numa bola longa ou num cruzamento para a cabeça de alguém.
@@ -683,16 +747,70 @@ export function avancarMinuto(mundo: Mundo, estado: EstadoJogo): EventoJogo[] {
           evs.push({ minuto: min, tipo: 'postura', lado: def, texto: `${mundo.clubes[def === 'casa' ? p.casaId : p.foraId]?.nome ?? sigla(def)} ${difDef === 0 ? 'sofre o empate e responde logo: carrega à procura de voltar à frente.' : 'reage ao golo e carrega à procura do empate.'}` })
         } else if (x.reacao?.lado === atac) x.reacao = undefined
       } else {
-        const clara = desfecho === 'poste' || origem === 'penalti' || (desfecho === 'defesa' && rng.chance(0.3)) || (desfecho === 'fora' && rng.chance(0.06))
-        contarRemate(cs, lance, clara, false, false)
-        if (clara) evs.push({ minuto: min, tipo: 'oportunidade', lado: atac, jogadorId: remC.j.id, outroId: pasC?.j.id, lance, texto: textoOportunidade(lance, remC.j.curto, grC?.j.curto) })
-        else x.remateMinuto = { lado: atac, lance }
-        if (desfecho !== 'poste' && rng.chance(0.3)) { p.estat.cantos[ia]++; x.cantoMinuto = atac }
+        // A bola que sobra: a defesa para a frente ou o poste deixam a bola viva na área. Quem chega primeiro
+        // (velocidade e faro de golo) recarga; a defesa deles pode chegar antes e aliviar.
+        const fSobra = clamp((remC.ef * fRem + 1) / (grEf + 1), 0.75, 1.3)
+        const sobra = (desfecho === 'defesa' || desfecho === 'poste') && rng.chance((desfecho === 'poste' ? P_SOBRA_POSTE : P_SOBRA_DEFESA) * fSobra)
+        const recC = sobra ? pesado(rng, atacantes, (c) => (c.pos === 'AV' ? 4 : c.pos === 'MED' ? 1.6 : 0.4) * (c === remC ? 0.6 : 1) * Math.pow(c.ef, 0.6) * c.f.vel40 * c.f.rem80) : undefined
+        const alivia = !!recC && rng.chance(clamp(P_ALIVIO_RECARGA * Math.pow((sd.defesa + 1) / (sa.ataque + 1), 0.7), 0.2, 0.7))
+        if (recC && !alivia) {
+          contarRemate(cs, lance, false, false, false)
+          p.estat.remates[ia]++
+          const pG2 = clamp(CONVERSAO_RECARGA * Math.pow((recC.ef * recC.f.rem80 + 1) / (grEf + 1), 0.6), 0.08, 0.7)
+          const r2 = rng.next()
+          const d2: Lance['desfecho'] = r2 < pG2 ? 'golo' : r2 < pG2 + (1 - pG2) * 0.4 ? 'defesa' : 'fora'
+          const l2: Lance = {
+            origem, rematadorId: recC.j.id, desfecho: d2, corredor,
+            ...(defC ? { defensorId: defC.j.id } : {}), ...(grC ? { guardaRedesId: grC.j.id } : {}),
+            ...(lance.esquema ? { esquema: lance.esquema } : {}), ...(lance.estilo ? { estilo: lance.estilo } : {}),
+            recarga: { rematadorId: remC.j.id, desfecho: desfecho as 'defesa' | 'poste', ...(pasC ? { passadorId: pasC.j.id } : {}) },
+          }
+          const rc = (x.recargas ??= [0, 0]); rc[ia]++
+          if (d2 === 'golo' || d2 === 'defesa') p.estat.rematesBaliza[ia]++
+          const txt = textoRecarga(l2, recC.j.curto, remC.j.curto, grC?.j.curto)
+          if (d2 === 'golo') {
+            p.golos[ia]++
+            for (const c of campo[atac]) cs[c.j.id].gf++
+            for (const c of campo[def]) cs[c.j.id].gc++
+            contarRemate(cs, l2, true, false, false)
+            evs.push({ minuto: min, tipo: 'golo', lado: atac, jogadorId: recC.j.id, lance: l2, texto: `${txt} (${sigla(atac)})` })
+            const difDef = p.golos[1 - ia] - p.golos[ia]
+            if (min >= 10 && min < 90 && (difDef === -1 || difDef === 0)) {
+              x.reacao = { lado: def, ate: min + DURACAO_REACAO }
+              evs.push({ minuto: min, tipo: 'postura', lado: def, texto: `${mundo.clubes[def === 'casa' ? p.casaId : p.foraId]?.nome ?? sigla(def)} ${difDef === 0 ? 'sofre o empate e responde logo: carrega à procura de voltar à frente.' : 'reage ao golo e carrega à procura do empate.'}` })
+            } else if (x.reacao?.lado === atac) x.reacao = undefined
+          } else {
+            contarRemate(cs, l2, true, false, false)
+            evs.push({ minuto: min, tipo: 'oportunidade', lado: atac, jogadorId: recC.j.id, outroId: remC.j.id, lance: l2, texto: txt })
+            if (d2 === 'defesa' && rng.chance(0.45)) { p.estat.cantos[ia]++; x.cantoPendente = atac }
+          }
+        } else {
+          const clara = desfecho === 'poste' || origem === 'penalti' || (desfecho === 'defesa' && rng.chance(0.3)) || (desfecho === 'fora' && rng.chance(0.06))
+          contarRemate(cs, lance, clara, false, false)
+          if (clara) evs.push({ minuto: min, tipo: 'oportunidade', lado: atac, jogadorId: remC.j.id, outroId: pasC?.j.id, lance, texto: textoOportunidade(lance, remC.j.curto, grC?.j.curto) + (alivia ? ' A defesa alivia a sobra.' : '') })
+          else x.remateMinuto = { lado: atac, lance }
+          // Canto ganho: bate-se no minuto seguinte (o alívio da sobra também vai muitas vezes para canto).
+          if (desfecho !== 'poste' && rng.chance(alivia ? 0.5 : 0.3)) { p.estat.cantos[ia]++; x.cantoPendente = atac }
+        }
       }
     }
-  } else if (rng.chance(0.02)) {
+  } else if (!cp && rng.chance(0.02)) {
     p.estat.cantos[ia]++
-    x.cantoMinuto = atac
+    x.cantoPendente = atac
+  }
+  // Remates e cantos puxam quem os faz para cima; um golo baralha (quem sofre reage, ver fatorAnimo).
+  {
+    const s = atac === 'casa' ? 1 : -1
+    if (evs.some((v) => v.tipo === 'golo')) x.impeto *= 0.4
+    else if (houveRemate) x.impeto = clamp(x.impeto + s * IMPULSO_REMATE, -1, 1)
+    if (x.cantoPendente) x.impeto = clamp(x.impeto + s * IMPULSO_CANTO, -1, 1)
+    // Relato: uma equipa que fica claramente por cima (e quando o jogo acalma).
+    const imp = x.impeto
+    const lado: Lado | undefined = imp > 0.5 ? 'casa' : imp < -0.5 ? 'fora' : undefined
+    if (lado && x.porCima !== lado && min > 5 && min < 90) {
+      x.porCima = lado
+      evs.push({ minuto: min, tipo: 'relato', lado, texto: `${mundo.clubes[lado === 'casa' ? p.casaId : p.foraId]?.nome ?? sigla(lado)} está por cima: ${RELATO_POR_CIMA[(min + p.golos[0] * 3 + p.golos[1]) % RELATO_POR_CIMA.length]}` })
+    } else if (!lado && x.porCima && Math.abs(imp) < 0.15) x.porCima = undefined
   }
   if (x.cantoMinuto === atac && plA?.canto) x.cantoEsquema = plA.canto
   // Perigo sem remate: um gerador à parte, feito do estado antes do minuto (não mexe no resultado).
@@ -719,7 +837,11 @@ export function avancarMinuto(mundo: Mundo, estado: EstadoJogo): EventoJogo[] {
     if (!cl.length) continue
     // Marcação individual e pressão alta fazem mais faltas.
     const mcl = estado.escalacoes[lado].plano?.marcacao
-    if (rng.chance(0.0195 * efc.cartoes[il] * (mcl === 'homem' ? 1.2 : mcl === 'pressao' ? 1.15 : 1))) {
+    // Faz mais faltas quem corre atrás da bola: menos posse, e a perder na reta final.
+    const quota = lado === 'casa' ? posseCasa : 1 - posseCasa
+    const dl = p.golos[il] - p.golos[1 - il]
+    const kFalta = clamp(0.55 + 0.9 * (1 - quota), 0.7, 1.3) * (min >= 70 && dl < 0 ? 1.15 : 1)
+    if (rng.chance(0.0195 * kFalta * efc.cartoes[il] * (mcl === 'homem' ? 1.2 : mcl === 'pressao' ? 1.15 : 1))) {
       // Quem já tem amarelo joga com cuidado: arrisca muito menos a falta.
       const c = pesado(rng, cl, (c) => PESO_FALTA[c.pos] * fatorFaltaPers(c.j) * (x.amarelosJogo[c.j.id] ? 0.3 : 1))!
       const id = c.j.id
@@ -1217,9 +1339,10 @@ export function posseDoMinuto(estado: EstadoJogo): Lado | undefined {
 }
 
 /** Remate sem perigo e canto do último minuto (para o campo 2D ao vivo). */
-export function lancesDoMinuto(estado: EstadoJogo): { remate?: { lado: Lado; lance: Lance }; canto?: Lado; cantoEsquema?: Lance['esquema']; perigo?: Perigo } {
+export function lancesDoMinuto(estado: EstadoJogo): { remate?: { lado: Lado; lance: Lance }; canto?: Lado; cantoEsquema?: Lance['esquema']; perigo?: Perigo; dominio?: number } {
   const x = ex(estado)
   return {
+    ...(x.impeto ? { dominio: x.impeto } : {}),
     ...(x.remateMinuto ? { remate: x.remateMinuto } : {}), ...(x.cantoMinuto ? { canto: x.cantoMinuto } : {}),
     ...(x.cantoEsquema ? { cantoEsquema: x.cantoEsquema } : {}), ...(x.perigoMinuto ? { perigo: x.perigoMinuto } : {}),
   }

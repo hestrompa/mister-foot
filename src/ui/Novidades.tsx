@@ -3,6 +3,14 @@ import { useState } from 'react'
 
 export const NOVIDADES: { data: string; itens: string[] }[] = [
   {
+    data: '04/12',
+    itens: [
+      'Jogos com períodos: cada remate e cada canto dão ímpeto a quem os faz, e quem está por cima tem mais bola e remata mais, até o ímpeto se perder (um golo baralha tudo, queimar tempo parte o ritmo). Há uma barra de Ímpeto no placar ao vivo, o relato avisa quando uma equipa está por cima e no campo 2D essa equipa joga mais subida e encosta o adversário.',
+      'Cantos e recargas a sério: os cantos ganhos batem-se no minuto seguinte e só dão remate se alguém ganhar a bola no ar (físico contra físico), por isso aparecem cantos seguidos. Uma defesa para a frente ou uma bola no poste pode sobrar para uma recarga (ganha quem é mais rápido) ou ser aliviada pela defesa; a repetição mostra os dois remates.',
+      'Faltas e cartões nascem do jogo: faz mais faltas quem anda atrás da bola, e quem perde na reta final arrisca mais. Golos por jogo e vantagem de casa iguais em 3000 jogos simulados.',
+    ],
+  },
+  {
     data: '03/12',
     itens: [
       'Dispensar jogadores: quem não se vende nem se empresta pode ser dispensado (rescisão de contrato), no Mercado em Vender ou em Contratos. Pagas uma indemnização de metade dos salários que faltam (menos se ele queria sair) e o jogador fica livre. Dispensar um titular, o craque ou o capitão deixa o balneário em baixo; os colegas da mesma posição ganham confiança. Quem dispensas não volta a assinar contigo nessa época.',
