@@ -13,6 +13,7 @@ import {
   pedidoRenovacao, pedidoSalarial, precoPedido, premioAssinatura, recusaDoJogador, recusaDoLivre, recusaRenovar, rngDe,
   transferir, type ComRevenda, type JogoComMercado, type NivelClausula, type Resultado,
 } from './mercado'
+import { registarTransferencia } from './orcamento'
 import type { Jogador } from './types'
 
 export type TipoNegociacao = 'compra' | 'livre' | 'renovar'
@@ -390,6 +391,7 @@ function fechar(jogo: JogoComMercado, j: Jogador, n: Negociacao, t: Termos): Res
     if (saida) { desistir(jogo, j.id); return { ok: false, texto: `${saida} O negócio caiu.` } }
     transferir(jogo, j.id, jogo.clubeId, n.valor ?? 0, t.salario, t.anos, false, n.viaClausula ? 'clausula' : undefined, t.comissao)
     meu.dinheiro -= t.premio
+    if (t.premio) registarTransferencia(jogo, 0, jogo.clubeId, t.premio, 0)
     if (n.revenda) (j as ComRevenda).revenda = { clubeId: de.id, pct: n.revenda }
     definirClausula(j, t.nivel)
     desistir(jogo, j.id)

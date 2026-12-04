@@ -7,6 +7,8 @@ import type { EstadoEpoca, LinhaTabela } from './partida'
 import { RECEITA_FIXA, BILHETE_NORMAL } from './financas'
 import { avancarNaming } from './naming'
 import { humorDe } from './adeptos'
+import { fatorPatrocinioMelhorias } from './estadio-melhorias'
+import { aplicarContratosPatrocinio } from './patrocinio'
 
 /** Parte das receitas fixas (TV e patrocínios) que continua a chegar em cada jornada. */
 export const PARTE_JORNADA = 0.65 // igual à constante em financas.ts
@@ -100,7 +102,7 @@ export function pagarInicioEpoca(mundo: Mundo, epoca: EstadoEpoca, anteriores: L
       const c = mundo.clubes[id]
       const k = porRep.length > 1 ? porRep.indexOf(id) / (porRep.length - 1) : 0.5
       const tv = Math.round((F * PARTE_TV) / 1000) * 1000
-      const patrocinio = Math.round((F * PARTE_PATROCINIO * (1.3 - 0.6 * k)) / 1000) * 1000
+      const patrocinio = Math.round((F * PARTE_PATROCINIO * (1.3 - 0.6 * k) * fatorPatrocinioMelhorias(c)) / 1000) * 1000
       const socios = lugaresAnuais(c)
       const anuais = Math.round((socios * (BILHETE_NORMAL[nivelDivisao(div) - 1] ?? 5) * JOGOS_CASA * (1 - DESCONTO_ANUAL)) / 1000) * 1000
       const p = premio.get(id)
@@ -117,5 +119,6 @@ export function pagarInicioEpoca(mundo: Mundo, epoca: EstadoEpoca, anteriores: L
     out[id].total += v
   }
   ;(epoca as EpocaComInicio).inicio = out
+  aplicarContratosPatrocinio(mundo, epoca as EpocaComInicio)
   return out
 }

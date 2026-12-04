@@ -9,6 +9,7 @@ import { escalarAuto } from './motor'
 import { RECEITA_FIXA } from './financas'
 import type { Jogo, Mundo } from './types'
 import type { EstadoMercado } from './mercado'
+import { fazerPedido, fecharOrcamento, novoOrcamento, orcamentoJornada, protegidoPelaDirecao, type JogoComOrcamento, type RespostaPedido, type TipoPedido } from './orcamento'
 
 export type TipoObjetivo = 'titulo' | 'subida' | 'europa' | 'metade' | 'meio' | 'manutencao'
 
@@ -201,6 +202,9 @@ export function iniciarEpocaDirecao(jogo: JogoComCarreira): void {
   st.clubeId = jogo.clubeId
   st.objetivos = definirObjetivos(jogo.mundo, jogo.clubeId)
   st.objetivos.dinheiroMin = arredonda(st.objetivos.dinheiroMin)
+  // Orçamento da época: a verba cresce com uma boa época e encolhe com uma má.
+  const ua = st.ultimaAvaliacao && st.ultimaAvaliacao.ano === jogo.epoca.ano - 1 ? st.ultimaAvaliacao.avaliacao : undefined
+  ;(jogo as JogoComOrcamento).orcamento = novoOrcamento(jogo, st.objetivos, ua)
   st.confianca = Math.round(st.confianca * 0.5 + CONFIANCA_INICIAL * 0.5)
   st.jornada = jogo.epoca.jornada - 1
   st.avaliada = false
@@ -248,6 +252,10 @@ export function avancarDirecao(jogo: JogoComCarreira): void {
       delta += folga >= 0 ? 0.5 : folga >= -3 || emGraca(st, epoca.ano, jn) ? -0.3 : -1.2
     }
     if (mundo.clubes[jogo.clubeId].dinheiro < st.objetivos.dinheiroMin) delta -= 0.8
+    // Orçamento: passar a verba de transferências ou o teto salarial gasta a paciência da direção.
+    const orc = orcamentoJornada(jogo)
+    delta += orc.delta
+    for (const m of orc.mensagens) dizer(st, epoca.ano, jn, m)
     const dif = parametros(jogo)
     delta *= delta < 0 ? dif.quedas : dif.subidas
     st.confianca = clamp(Math.round((st.confianca + delta) * 10) / 10, 0, 100)
@@ -260,7 +268,7 @@ export function avancarDirecao(jogo: JogoComCarreira): void {
       st.avisado = true
       dizer(st, epoca.ano, jn, 'A direção está preocupada com os resultados. Ou a equipa reage, ou o lugar fica em risco.')
     }
-    if (jn >= JORNADA_MIN_DESPEDIR && jn <= epoca.totalJornadas - 2 && st.confianca < parametros(jogo).limiarDespedir && !emGraca(st, epoca.ano, jn)) {
+    if (jn >= JORNADA_MIN_DESPEDIR && jn <= epoca.totalJornadas - 2 && st.confianca < parametros(jogo).limiarDespedir && !emGraca(st, epoca.ano, jn) && !protegidoPelaDirecao(jogo, jn)) {
       despedir(jogo, st, 'A direção perdeu a confiança no teu trabalho e decidiu despedir-te.')
       return
     }
@@ -286,8 +294,9 @@ function avaliarEpoca(jogo: JogoComCarreira, st: EstadoCarreira): void {
   let av: Avaliacao = pos <= o.alvo - 3 || (campeao && o.tipo !== 'titulo') ? 'superado' : pos <= o.alvo ? 'cumprido' : pos <= o.alvo + 3 ? 'quase' : 'falhado'
   if (campeao && o.tipo === 'titulo') av = 'superado'
   const dinheiroOk = meu.dinheiro >= o.dinheiroMin
+  const orcamentoOk = fecharOrcamento(jogo)
 
-  const bonus = { superado: 18, cumprido: 10, quase: -6, falhado: -22 }[av] + (dinheiroOk ? 3 : -10) + (subiu ? 6 : 0) + (desceu && o.tipo !== 'manutencao' ? -12 : 0)
+  const bonus = { superado: 18, cumprido: 10, quase: -6, falhado: -22 }[av] + (dinheiroOk ? 3 : -10) + (orcamentoOk ? 2 : -5) + (subiu ? 6 : 0) + (desceu && o.tipo !== 'manutencao' ? -12 : 0)
   st.confianca = clamp(Math.round(st.confianca + bonus), 0, 100)
   const repDelta = { superado: 6, cumprido: 3, quase: -1, falhado: -5 }[av] + (campeao ? 4 : 0) + (subiu ? 3 : 0) + (desceu ? -3 : 0) + Math.max(0, 4 - nivelDe(meu))
   st.reputacao = clamp(st.reputacao + repDelta, 1, 100)
@@ -303,7 +312,7 @@ function avaliarEpoca(jogo: JogoComCarreira, st: EstadoCarreira): void {
     cumprido: 'Objetivo cumprido. A direção está satisfeita.',
     quase: 'Ficaste perto do objetivo. A direção espera mais na próxima época.',
     falhado: 'Objetivo falhado. A direção está muito descontente.',
-  }[av] + (dinheiroOk ? '' : ' E as contas ficaram abaixo do que foi pedido.')
+  }[av] + (dinheiroOk ? '' : ' E as contas ficaram abaixo do que foi pedido.') + (orcamentoOk ? '' : ' O orçamento (verba de transferências ou teto salarial) não foi respeitado.')
   st.ultimaAvaliacao = { ano: epoca.ano, texto: txt, avaliacao: av, confianca: st.confianca }
   dizer(st, epoca.ano, epoca.totalJornadas, txt)
 
@@ -465,6 +474,7 @@ export function aceitarOferta(jogo: JogoComCarreira, clubeId: number): boolean {
   st.ano = jogo.epoca.ano
   st.objetivos = definirObjetivos(jogo.mundo, clubeId)
   st.objetivos.dinheiroMin = arredonda(st.objetivos.dinheiroMin)
+  ;(jogo as JogoComOrcamento).orcamento = novoOrcamento(jogo, st.objetivos)
   st.confianca = CONFIANCA_INICIAL
   st.avisado = false
   st.avaliada = terminou
@@ -502,3 +512,14 @@ export function textoConfianca(c: number): string {
   return 'Em risco'
 }
 
+
+/** Pedido à direção (orçamento.ts): aplica a resposta à confiança e deixa a mensagem. */
+export function pedirDirecao(jogo: JogoComCarreira, tipo: TipoPedido): RespostaPedido | null {
+  const st = estadoCarreira(jogo)
+  if (st.despedido) return null
+  const r = fazerPedido(jogo, tipo, st.confianca)
+  if (!r) return null
+  st.confianca = clamp(Math.round((st.confianca + r.delta) * 10) / 10, 0, 100)
+  dizer(st, jogo.epoca.ano, jogo.epoca.jornada - 1, r.resposta.texto)
+  return r.resposta
+}

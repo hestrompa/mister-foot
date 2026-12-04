@@ -7,6 +7,8 @@ import { JURO_EPOCA, PRAZOS, juroTotal, limiteCredito, liquidar, motivoSemEmpres
 import { euros, lugares } from '../core/formato'
 import { MANUTENCAO_LUGAR } from '../core/financas'
 import './obras-banco.css'
+import { MelhoriasEstadio, PainelDirecao } from './Direcao'
+import { usarApoioObras } from '../core/orcamento'
 import { ComparaDivisao, ContasDaEpoca, HistoricoFinancas, InicioEpoca, NamingEstadio, PrevisaoCaixa } from './InicioEpoca'
 
 const NOME_PRAZO: Record<number, string> = { 17: 'Meia época', 34: '1 época', 68: '2 épocas' }
@@ -25,6 +27,7 @@ export function ObrasBanco({ jogo, atualizar }: { jogo: Jogo; atualizar: (j: Jog
 
   return (
     <div className="obras-banco">
+      <PainelDirecao jogo={jogo} atualizar={atualizar} />
       <InicioEpoca jogo={jogo} titulo="Arranque da época" atualizar={atualizar} />
       <ContasDaEpoca jogo={jogo} />
       <PrevisaoCaixa jogo={jogo} />
@@ -53,12 +56,14 @@ export function ObrasBanco({ jogo, atualizar }: { jogo: Jogo; atualizar: (j: Jog
             </div>
             <p>Custo <b>{euros(custoObra(obra))}</b>, pago já · demora <b>{duracaoObra(obra)} jornadas</b> · manutenção +{euros(Math.round(obra * (MANUTENCAO_LUGAR[nivelDe(c) - 1] ?? 0.2)))} por jornada</p>
             {semObra && <p className="ob-aviso">{semObra}</p>}
-            <button className="botao principal" disabled={!!semObra} onClick={() => { if (iniciarObra(c, obra)) atualizar(jogo) }}>
+            <button className="botao principal" disabled={!!semObra} onClick={() => { if (iniciarObra(c, obra)) { c.dinheiro += usarApoioObras(jogo, custoObra(obra)); atualizar(jogo) } }}>
               Começar obra
             </button>
           </>
         )}
       </section>
+
+      <MelhoriasEstadio jogo={jogo} atualizar={atualizar} />
 
       <section className="cartao ob-cartao" aria-label="Banco">
         <h3 className="sub-tit">Banco</h3>

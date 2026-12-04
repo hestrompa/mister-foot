@@ -5,7 +5,7 @@ import { euros, lugares } from '../core/formato'
 import './obras-banco.css'
 import { PARTE_JORNADA, type EpocaComInicio } from '../core/inicio-epoca'
 import { previsaoFimEpoca, type JogoComHistFinancas } from '../core/previsao'
-import { BONUS_PATROCINIO, patrocinioPorObjetivos, podeEscolherPatrocinio, type EpocaComPatrocinio } from '../core/patrocinio'
+import { BONUS_PATROCINIO, CORTE_DESCIDA, EPOCAS_LONGO, FATOR_LONGO, contratoPatrocinioDe, marcaPatrocinador, patrocinioLongo, patrocinioPorObjetivos, podeEscolherPatrocinio, type EpocaComPatrocinio } from '../core/patrocinio'
 import { EPOCAS_NAMING, REPUTACAO_NAMING, namingDe, nomeNaming, propostaNaming, venderNaming } from '../core/naming'
 import { CONFIANCA_VERBA, type EpocaComInvestidores } from '../core/investidores'
 
@@ -13,6 +13,7 @@ export function InicioEpoca({ jogo, titulo = 'Dinheiro para a nova época', atua
   const inj = (jogo.epoca as EpocaComInicio).inicio?.[jogo.clubeId]
   if (!inj) return null
   const po = (jogo.epoca as EpocaComPatrocinio).patrocinioObjetivos
+  const k = contratoPatrocinioDe(jogo.mundo.clubes[jogo.clubeId])
   const div = (n?: number) => (n ? nomeDivisao(jogo.mundo, n) : '')
   return (
     <section className="cartao inicio-epoca" data-testid="inicio-epoca" aria-label={titulo}>
@@ -21,7 +22,7 @@ export function InicioEpoca({ jogo, titulo = 'Dinheiro para a nova época', atua
       <table className="ie-tabela">
         <tbody>
           <tr><td>Direitos de TV</td><td className="num">{euros(inj.tv)}</td><td className="ie-d">igual para todos na divisão</td></tr>
-          <tr><td>Patrocinador principal</td><td className="num">{euros(inj.patrocinio)}</td><td className="ie-d">{po ? `contrato por objetivos: bónus no fim (até ${euros(po.base * BONUS_PATROCINIO.superado)})` : 'mais nome, contrato maior'}</td></tr>
+          <tr><td>Patrocinador principal</td><td className="num">{euros(inj.patrocinio)}</td><td className="ie-d">{marcaPatrocinador(jogo)} · {po ? `contrato por objetivos: bónus no fim (até ${euros(po.base * BONUS_PATROCINIO.superado)})` : k ? `contrato até ${k.ate}/${String(k.ate + 1).slice(2)} (corta ${Math.round((1 - CORTE_DESCIDA) * 100)}% se descer)` : 'mais nome, contrato maior'}</td></tr>
           {inj.bonusPatrocinio ? <tr><td>Bónus do patrocinador</td><td className="num">{euros(inj.bonusPatrocinio)}</td><td className="ie-d">objetivos da época passada</td></tr> : null}
           <tr><td>Lugares anuais</td><td className="num">{euros(inj.anuais)}</td><td className="ie-d">{lugares(inj.socios)} sócios com lugar (não pagam bilhete jogo a jogo)</td></tr>
           {inj.confianca !== undefined && <tr><td>Verba da direção</td><td className="num">{euros(inj.direcao ?? 0)}</td><td className="ie-d">confiança da direção {inj.confianca}/100{inj.direcao ? '' : ` (só há verba acima de ${CONFIANCA_VERBA})`}</td></tr>}
@@ -31,8 +32,11 @@ export function InicioEpoca({ jogo, titulo = 'Dinheiro para a nova época', atua
       </table>
       {atualizar && podeEscolherPatrocinio(jogo) && (
         <div className="ie-escolha" data-testid="escolha-patrocinio">
-          <p><b>Contrato do patrocinador:</b> ficas com o fixo ({euros(inj.patrocinio)}, já pago) ou arriscas por objetivos? Por objetivos recebes metade agora e no fim da época um bónus: {euros(inj.patrocinio * BONUS_PATROCINIO.superado)} se superares o objetivo, {euros(inj.patrocinio * BONUS_PATROCINIO.cumprido)} se o cumprires, {euros(inj.patrocinio * BONUS_PATROCINIO.quase)} se ficares perto, nada se falhares. Só podes escolher antes da 1.ª jornada.</p>
-          <button className="botao" onClick={() => { if (patrocinioPorObjetivos(jogo)) atualizar(jogo) }}>Arriscar por objetivos</button>
+          <p><b>Contrato do patrocinador ({marcaPatrocinador(jogo)}):</b> ficas com o fixo ({euros(inj.patrocinio)}, já pago) ou arriscas por objetivos? Por objetivos recebes metade agora e no fim da época um bónus: {euros(inj.patrocinio * BONUS_PATROCINIO.superado)} se superares o objetivo, {euros(inj.patrocinio * BONUS_PATROCINIO.cumprido)} se o cumprires, {euros(inj.patrocinio * BONUS_PATROCINIO.quase)} se ficares perto, nada se falhares. Ou assinas por {EPOCAS_LONGO} épocas: mais {Math.round((FATOR_LONGO - 1) * 100)}% já ({euros(Math.round((inj.patrocinio * FATOR_LONGO) / 1000) * 1000)} por época, garantidos), mas se o clube descer de divisão o patrocinador corta {Math.round((1 - CORTE_DESCIDA) * 100)}%. Só podes escolher antes da 1.ª jornada.</p>
+          <div className="grupo-botoes">
+            <button className="botao" onClick={() => { if (patrocinioPorObjetivos(jogo)) atualizar(jogo) }}>Arriscar por objetivos</button>
+            <button className="botao" data-testid="patrocinio-longo" onClick={() => { if (patrocinioLongo(jogo)) atualizar(jogo) }}>Contrato de {EPOCAS_LONGO} épocas</button>
+          </div>
         </div>
       )}
       <p className="ie-nota">Durante a época continuam a entrar {Math.round(PARTE_JORNADA * 100)}% das receitas de TV e publicidade por jornada, mais a bilheteira. Gere bem: este dinheiro tem de pagar salários até maio.</p>

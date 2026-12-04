@@ -131,6 +131,25 @@ try {
     await naming.getByText(/Arena até ao fim da época/).waitFor({ timeout: 5000 })
   })
 
+  await passo('orçamento da direção, pedido e melhorias do estádio', async () => {
+    const d = page.getByTestId('direcao')
+    await d.getByText('Verba para transferências').waitFor({ timeout: 5000 })
+    await d.getByText(/^Massa salarial:/).waitFor({ timeout: 5000 })
+    const pedir = d.getByRole('listitem').filter({ hasText: 'Subir o teto salarial' }).getByRole('button', { name: 'Pedir' })
+    if (await pedir.isEnabled()) {
+      await pedir.click()
+      await d.getByText(/A direção (aceitou|recusou)/).first().waitFor({ timeout: 5000 })
+    }
+    const m = page.getByTestId('melhorias')
+    const bares = m.getByRole('listitem').filter({ hasText: 'Bares e restauração' })
+    const b = bares.getByRole('button', { name: 'Construir' })
+    if (await b.isEnabled()) {
+      await b.click()
+      await bares.getByText('Nível 2').waitFor({ timeout: 5000 })
+    }
+    await foto('3a-direcao-melhorias.png')
+  })
+
   await passo('obras no estádio e empréstimo ao banco', async () => {
     await page.getByRole('region', { name: 'Obras no estádio' }).waitFor({ timeout: 5000 })
     const banco = page.getByRole('region', { name: 'Banco' })
