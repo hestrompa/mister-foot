@@ -10,7 +10,7 @@ export const ICONE_TEMPO: Record<Tempo, string> = {
 export function LinhaCondicoes({ c, comVar, pedidos }: { c: Condicoes; comVar?: boolean; pedidos?: number }) {
   return (
     <div className="cond-linha" data-testid="condicoes" title={`${NOME_TEMPO[c.tempo]}, ${NOME_RELVADO[c.relvado]}. Árbitro ${c.arbitro.nome}: ${FAMA_ARBITRO[c.arbitro.perfil]}.`}>
-      <span>{ICONE_TEMPO[c.tempo]} {NOME_TEMPO[c.tempo]} · {c.graus}°</span>
+      <span>{ICONE_TEMPO[c.tempo]} {NOME_TEMPO[c.tempo]} · {c.graus}°{c.relvado !== 'bom' ? ` · ${NOME_RELVADO[c.relvado].replace('relvado ', '')}` : ''}</span>
       <span className={`cond-arb perfil-${c.arbitro.perfil}`}>🟨 {c.arbitro.nome} ({NOME_PERFIL[c.arbitro.perfil].toLowerCase()})</span>
       {comVar !== undefined && (
         <span className="cond-var" data-testid="var-linha" title={comVar ? 'Jogo com VAR: os erros claros são corrigidos. Tens 1 pedido de revisão (um pedido certo não se gasta).' : 'Jogo sem VAR: tens pedidos de revisão para os lances que contam (um pedido certo não se gasta).'}>

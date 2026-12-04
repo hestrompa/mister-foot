@@ -21,6 +21,11 @@ export interface Condicoes {
   relvado: Relvado
   /** Temperatura em graus. */
   graus: number
+  /**
+   * Para onde sopra o vento (só com tempo de vento): 1 = para a baliza que a casa ataca na 1.ª parte,
+   * -1 = para a outra. Quem joga com o vento nas costas troca ao intervalo. Gravações antigas não têm: tira-se do id.
+   */
+  vento?: 1 | -1
 }
 
 /** Efeitos no motor. 1 = sem efeito. */
@@ -45,9 +50,13 @@ export interface EfeitosCondicoes {
   erroGR: number
   /** Faltas assinaladas: quem apita tudo corta o jogo (menos remates), quem deixa jogar dá a vantagem. */
   faltas: number
+  /** Passe certo: relvado pesado, encharcado ou gelado estraga o jogo de passe curto; o seco ajuda. */
+  passe: number
+  /** Ritmo das corridas no 2D (relvado pesado prende as pernas). */
+  ritmo: number
 }
 
-export const NEUTRO: EfeitosCondicoes = { cartoes: [1, 1], penaltis: [1, 1], remate: 1, longe: 1, cabeca: 1, fisico: 0, cansaco: 1, lesoes: 1, erroGR: 1, faltas: 1 }
+export const NEUTRO: EfeitosCondicoes = { cartoes: [1, 1], penaltis: [1, 1], remate: 1, longe: 1, cabeca: 1, fisico: 0, cansaco: 1, lesoes: 1, erroGR: 1, faltas: 1, passe: 1, ritmo: 1 }
 
 /** Árbitros do mundo: sempre os mesmos, cada um com a sua fama. */
 export const ARBITROS: readonly Arbitro[] = [
@@ -99,9 +108,10 @@ export const NOME_RELVADO: Record<Relvado, string> = {
 export function dicaCondicoes(c: Condicoes): string[] {
   const out: string[] = []
   if (c.relvado === 'pesado' || c.relvado === 'encharcado') out.push('Relvado pesado: o físico pesa mais do que a técnica e cansa mais.')
-  if (c.relvado === 'encharcado') out.push('Bola molhada: remates de longe traiçoeiros para os guarda-redes.')
-  if (c.tempo === 'vento') out.push('Vento: remates de longe e cruzamentos saem pior.')
-  if (c.tempo === 'calor') out.push('Calor: os jogadores cansam-se mais depressa, pressionar custa caro.')
+  if (c.relvado === 'encharcado') out.push('Bola molhada: o passe curto sai mal (o jogo direto sofre menos) e os remates de longe enganam os guarda-redes.')
+  else if (c.relvado === 'pesado') out.push('A bola prende na relva: jogar em posse rende menos.')
+  if (c.tempo === 'vento') out.push('Vento: quem o tem nas costas remata de longe com perigo; contra o vento, cruzamentos e remates morrem. Trocam ao intervalo.')
+  if (c.tempo === 'calor') out.push(`Calor${c.graus >= 30 ? ' (com pausas para beber água)' : ''}: os jogadores cansam-se mais depressa, pressionar custa caro e as substituições valem ouro.`)
   if (c.relvado === 'gelado') out.push('Relvado gelado: mais lesões e menos jogadas bem feitas.')
   if (c.relvado === 'seco') out.push('Relvado rápido: a bola corre, a técnica conta mais.')
   if (c.tempo === 'nevoeiro') out.push('Nevoeiro: difícil ver de longe, menos remates de fora da área.')
@@ -172,8 +182,31 @@ export function condicoesDe(p: Partida, mundo?: Mundo, totalJornadas = 34): Cond
   else if (tempo === 'neve' || (inverno && graus <= 1)) relvado = 'gelado'
   else if (tempo === 'calor' || (verao && tempo === 'sol' && !mau)) relvado = 'seco'
   else relvado = mau && inverno ? 'pesado' : 'bom'
-  return { arbitro, tempo, relvado, graus }
+  // Sorteado no fim para não mudar o tempo dos jogos que já existiam.
+  const vento: 1 | -1 = rng.chance(0.5) ? 1 : -1
+  return { arbitro, tempo, relvado, graus, ...(tempo === 'vento' ? { vento } : {}) }
 }
+
+/** Para onde sopra o vento (1 ou -1) num jogo de vento; 0 sem vento. Gravações antigas: recalculado do id. */
+export function direcaoVento(c: Condicoes | undefined, p?: Partida): 1 | -1 | 0 {
+  if (!c || c.tempo !== 'vento') return 0
+  if (c.vento) return c.vento
+  return p ? (condicoesDe(p).vento ?? 1) : 1
+}
+
+/**
+ * Lado com o vento nas costas numa parte do jogo (0 = 1.ª parte, 1 = 2.ª; o prolongamento repete).
+ * A casa ataca para a baliza "1" na 1.ª parte; ao intervalo trocam de campo.
+ */
+export function ladoComVento(dir: 1 | -1 | 0, parte: number): 'casa' | 'fora' | undefined {
+  if (!dir) return undefined
+  const casaComVento = (dir === 1) === (parte % 2 === 0)
+  return casaComVento ? 'casa' : 'fora'
+}
+
+/** Vento a favor ou contra: remates de longe e bolas pelo ar de quem ataca. */
+export const VENTO_FAVOR = { longe: 1.3, cabeca: 1.08 }
+export const VENTO_CONTRA = { longe: 0.6, cabeca: 0.8 }
 
 /** Efeitos das condições no motor (sem condições: neutro). */
 export function efeitosDe(c: Condicoes | undefined): EfeitosCondicoes {
@@ -187,13 +220,15 @@ export function efeitosDe(c: Condicoes | undefined): EfeitosCondicoes {
     case 'penaltis': e.penaltis = [1.6, 1.6]; break
   }
   switch (c.relvado) {
-    case 'pesado': e.fisico = 0.4; e.remate *= 0.96; e.cansaco = 1.25; break
-    case 'encharcado': e.fisico = 0.7; e.remate *= 0.92; e.cansaco = 1.4; e.longe = 1.35; e.erroGR = 2; break
-    case 'seco': e.fisico = -0.25; e.remate *= 1.03; break
-    case 'gelado': e.remate *= 0.94; e.lesoes *= 1.5; e.erroGR = 1.5; break
+    case 'pesado': e.fisico = 0.4; e.remate *= 0.96; e.cansaco = 1.25; e.passe = 0.93; e.ritmo = 0.93; break
+    case 'encharcado': e.fisico = 0.7; e.remate *= 0.92; e.cansaco = 1.4; e.longe = 1.35; e.erroGR = 2; e.passe = 0.84; e.ritmo = 0.86; e.lesoes *= 1.15; break
+    case 'seco': e.fisico = -0.25; e.remate *= 1.03; e.passe = 1.015; e.ritmo = 1.03; break
+    case 'gelado': e.remate *= 0.94; e.lesoes *= 1.5; e.erroGR = 1.5; e.passe = 0.92; e.ritmo = 0.92; break
   }
-  if (c.tempo === 'vento') { e.longe *= 0.75; e.cabeca *= 0.85 }
-  if (c.tempo === 'calor') e.cansaco *= 1.5
+  // Vento: o efeito nos remates de longe depende de quem o tem nas costas (ver ladoComVento); aqui só o passe.
+  if (c.tempo === 'vento') e.passe *= 0.95
+  if (c.tempo === 'calor') { e.cansaco *= 1.5; e.lesoes *= 1.15; e.ritmo *= 0.97 }
   if (c.tempo === 'nevoeiro') e.longe *= 0.85
+  if (c.tempo === 'neve') e.ritmo *= 0.95
   return e
 }
