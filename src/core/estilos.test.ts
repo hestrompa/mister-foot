@@ -39,7 +39,8 @@ function jogar(estilo: Estilo | undefined, n: number): Soma {
 }
 
 describe('estilos de jogo', () => {
-  const N = 40
+  // 80 jogos por par: com 40 o acaso passava às vezes a grade de 0,25 pontos.
+  const N = 80
   const r = { misto: jogar(undefined, N), posse: jogar('posse', N), direto: jogar('direto', N), contra: jogar('contra', N) }
   const med = (s: Soma, k: keyof Soma) => s[k] / s.jogos
 

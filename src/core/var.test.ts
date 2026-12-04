@@ -101,7 +101,7 @@ describe('VAR e pedidos de revisão', () => {
     for (const k of ['var', 'rngVar', 'pedidos', 'faltasAcum', 'revisoes']) delete (e as Record<string, unknown>)[k]
     while (!e.partida.jogada) avancarMinuto(mundo, e)
     expect(e.partida.golos[0] + e.partida.golos[1]).toBeGreaterThanOrEqual(0)
-    expect(e.partida.eventos.some((v) => v.tipo === 'var' && v.lance)).toBe(false)
+    expect(e.partida.eventos.some((v) => v.rev?.quem === 'var')).toBe(false)
   })
 
   it('o árbitro que apita tudo marca mais faltas do que o que deixa jogar', () => {
