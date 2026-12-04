@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Clube, Mundo } from '../core/types'
 import type { Lado } from '../core/partida'
-import type { Tempo } from '../core/condicoes'
+import type { Condicoes, Relvado, Tempo } from '../core/condicoes'
 import { bolaEm, caricasEm, COMPRIMENTO, LARGURA, POSTES, RAIO, T_MACAS, TEXTO_FESTA, type AcaoRep, type CenaRepeticao } from '../core/repeticao'
 import './repeticao.css'
 
@@ -60,9 +60,38 @@ export function coresJogo(casa: Clube, fora: Clube): Record<Lado, [string, strin
   return { casa: [casa.cores[0], casa.cores[1]], fora: f }
 }
 
-/** Chuva, neve, nevoeiro e calor por cima do campo (em píxeis de ecrã; `s` em segundos). */
-export function desenharTempo(ctx: CanvasRenderingContext2D, w: number, h: number, tempo: Tempo, s: number, dpr: number): void {
+/**
+ * Chuva, neve, nevoeiro, calor e vento por cima do campo (em píxeis de ecrã; `s` em segundos).
+ * `vento`: para onde sopra no ecrã (1 = para a direita, -1 = para a esquerda).
+ */
+export function desenharTempo(ctx: CanvasRenderingContext2D, w: number, h: number, tempo: Tempo, s: number, dpr: number, vento: 1 | -1 | 0 = 0): void {
   ctx.save()
+  if (tempo === 'vento' && vento) {
+    // Rajadas: riscos compridos a atravessar o campo, a ondular um pouco, e uma seta no canto.
+    ctx.strokeStyle = 'rgba(235,245,255,0.32)'
+    ctx.lineWidth = Math.max(1, dpr)
+    ctx.lineCap = 'round'
+    const n = 26, vx = w * 0.55
+    for (let i = 0; i < n; i++) {
+      const fx = (i * 0.6180339) % 1, fy = (i * 0.4142135) % 1
+      const comp = (40 + (i % 5) * 18) * dpr
+      const x0 = ((fx * (w + comp) + s * vx * (0.7 + (i % 3) * 0.2)) % (w + comp)) - comp
+      const x = vento > 0 ? x0 : w - x0
+      const y = fy * h + Math.sin(s * 2 + i) * 4 * dpr
+      ctx.beginPath()
+      ctx.moveTo(x, y)
+      ctx.quadraticCurveTo(x - vento * comp * 0.5, y - 3 * dpr, x - vento * comp, y)
+      ctx.stroke()
+    }
+    const fs = Math.round(11 * dpr), px = vento > 0 ? w - 12 * dpr : 12 * dpr, py = 14 * dpr
+    ctx.font = `800 ${fs}px system-ui, sans-serif`
+    ctx.textBaseline = 'middle'; ctx.textAlign = vento > 0 ? 'right' : 'left'
+    ctx.fillStyle = 'rgba(10,14,20,0.6)'
+    const tw = ctx.measureText('VENTO ⟶').width
+    ctx.fillRect(vento > 0 ? px - tw - 6 * dpr : px - 6 * dpr, py - fs * 0.8, tw + 12 * dpr, fs * 1.6)
+    ctx.fillStyle = '#e6f2ff'
+    ctx.fillText(vento > 0 ? 'VENTO ⟶' : '⟵ VENTO', px, py)
+  }
   if (tempo === 'chuva' || tempo === 'temporal') {
     const forte = tempo === 'temporal'
     ctx.fillStyle = forte ? 'rgba(20,30,50,0.28)' : 'rgba(20,30,50,0.14)'
@@ -106,7 +135,49 @@ export function desenharTempo(ctx: CanvasRenderingContext2D, w: number, h: numbe
  * Repetição de um lance em caricas, vista de cima. Toca sozinha; `fim` é chamado quando acaba
  * (ou ao carregar em "Continuar"/"Saltar").
  */
-export function Repeticao2D({ cena, mundo, casa, fora, fim, rotuloFim = 'Continuar', velocidade = 1, autoFim = true, outroJogo, emDireto = false, revelar, tempo, etiqueta }: {
+/** Lama, poças, geada ou relva queimada pintadas no relvado (em píxeis do relvado; SX/SY passam metros para píxeis). */
+function pintarEstadoRelvado(g: CanvasRenderingContext2D, relvado: Relvado, SX: (x: number) => number, SY: (y: number) => number, esc: number, dpr: number): void {
+  if (relvado === 'bom') return
+  let sm = 4242
+  const rnd = () => { sm = (sm * 1103515245 + 12345) >>> 0; return sm / 4294967296 }
+  // Zonas mais pisadas: as pequenas áreas, as marcas de penálti e o círculo central.
+  const zonas: [number, number, number][] = [[3, 34, 5], [11, 34, 4], [52.5, 34, 6], [102, 34, 5], [94, 34, 4]]
+  const mancha = (x: number, y: number, rx: number, ry: number, cor: string) => {
+    g.beginPath(); g.ellipse(SX(x), SY(y), rx * esc, ry * esc, rnd() * Math.PI, 0, Math.PI * 2); g.fillStyle = cor; g.fill()
+  }
+  if (relvado === 'pesado' || relvado === 'encharcado') {
+    for (const [zx, zy, r] of zonas) {
+      for (let k = 0; k < 9; k++) mancha(zx + (rnd() - 0.5) * r * 1.6, zy + (rnd() - 0.5) * r * 2.4, r * (0.25 + rnd() * 0.45), r * (0.2 + rnd() * 0.35), `rgba(92,64,38,${(0.22 + rnd() * 0.2).toFixed(2)})`)
+    }
+    // Riscos de pitons na lama.
+    g.strokeStyle = 'rgba(70,48,28,0.28)'; g.lineWidth = Math.max(1, 0.2 * esc)
+    for (let k = 0; k < 60; k++) {
+      const [zx, zy, r] = zonas[k % zonas.length]
+      const x = zx + (rnd() - 0.5) * r * 2, y = zy + (rnd() - 0.5) * r * 3
+      g.beginPath(); g.moveTo(SX(x), SY(y)); g.lineTo(SX(x + (rnd() - 0.5) * 3), SY(y + (rnd() - 0.5) * 3)); g.stroke()
+    }
+  }
+  if (relvado === 'encharcado') {
+    // Poças a brilhar.
+    for (let k = 0; k < 14; k++) {
+      const x = 8 + rnd() * 89, y = 6 + rnd() * 56, rx = 1.5 + rnd() * 3.5, ry = rx * (0.4 + rnd() * 0.3)
+      mancha(x, y, rx, ry, 'rgba(120,150,175,0.35)')
+      g.beginPath(); g.ellipse(SX(x - rx * 0.2), SY(y - ry * 0.3), rx * 0.5 * esc, ry * 0.25 * esc, 0, 0, Math.PI * 2); g.fillStyle = 'rgba(230,240,255,0.22)'; g.fill()
+    }
+  }
+  if (relvado === 'gelado') {
+    g.fillStyle = 'rgba(225,238,255,0.2)'
+    g.fillRect(SX(0), SY(0), 105 * esc, 68 * esc)
+    for (let k = 0; k < 900; k++) { g.fillStyle = 'rgba(255,255,255,0.35)'; g.fillRect(SX(rnd() * 105), SY(rnd() * 68), 1.2 * dpr, 1.2 * dpr) }
+  }
+  if (relvado === 'seco') {
+    g.fillStyle = 'rgba(205,185,90,0.1)'
+    g.fillRect(SX(0), SY(0), 105 * esc, 68 * esc)
+    for (const [zx, zy, r] of zonas) for (let k = 0; k < 5; k++) mancha(zx + (rnd() - 0.5) * r * 1.4, zy + (rnd() - 0.5) * r * 2, r * (0.2 + rnd() * 0.35), r * (0.15 + rnd() * 0.3), 'rgba(196,170,100,0.25)')
+  }
+}
+
+export function Repeticao2D({ cena, mundo, casa, fora, fim, rotuloFim = 'Continuar', velocidade = 1, autoFim = true, outroJogo, emDireto = false, revelar, tempo, cond, etiqueta }: {
   cena: CenaRepeticao; mundo: Mundo; casa: Clube; fora: Clube; fim: () => void; rotuloFim?: string; velocidade?: number; autoFim?: boolean
   /** Em direto: o desfecho só aparece quando a bola chega ao fim (`revelar` é chamado nesse instante). */
   emDireto?: boolean
@@ -115,11 +186,16 @@ export function Repeticao2D({ cena, mundo, casa, fora, fim, rotuloFim = 'Continu
   outroJogo?: string
   /** Tempo do jogo: chuva, neve e nevoeiro desenhados por cima do campo. */
   tempo?: Tempo
+  /** Condições completas (relvado com lama/poças/geada, vento com direção). Sem isto, só o `tempo`. */
+  cond?: Condicoes
   /** Etiqueta no cabeçalho (ex.: "Resumo 2/5"). */
   etiqueta?: string
 }) {
   const tela = useRef<HTMLCanvasElement>(null)
   const caixa = useRef<HTMLDivElement>(null)
+  // Só valores simples nas dependências (as condições podem vir num objeto novo a cada desenho).
+  const relvadoC = cond?.relvado
+  const ventoC: 1 | -1 | 0 = cond?.tempo === 'vento' ? (cond.vento ?? 1) : 0
   const [vez, setVez] = useState(0)
   const [acabou, setAcabou] = useState(false)
   const fimRef = useRef(fim)
@@ -226,6 +302,7 @@ export function Repeticao2D({ cena, mundo, casa, fora, fim, rotuloFim = 'Continu
         g.fillStyle = rnd() < 0.5 ? 'rgba(255,255,255,0.035)' : 'rgba(0,0,0,0.05)'
         g.fillRect(x, y, 1.5 * dpr, 1.5 * dpr)
       }
+      if (relvadoC) pintarEstadoRelvado(g, relvadoC, SX, SY, esc, dpr)
       // Placas de publicidade à volta.
       const placa = (y0: number, yl: number) => {
         g.fillStyle = '#121820'
@@ -512,6 +589,32 @@ export function Repeticao2D({ cena, mundo, casa, fora, fim, rotuloFim = 'Continu
         const gr = c.pos === 'GR'
         const [f, bd] = gr ? [corGR(c.lado), '#1b1b1b'] : cores[c.lado]
         carica(x, y, f, bd, c.num, !cena.ambiente && c.id === cena.rematadorId && t < cena.tFim + 0.2, rot.get(c.id) ?? 0, vels[i])
+        // Cansaço: um arco de energia à volta da carica (laranja, depois vermelho) e gotas de suor quando está de rastos.
+        if (c.en != null) {
+          const r = Math.max(6 * dpr, RAIO * esc)
+          const fr = Math.max(0.05, c.en / 60)
+          ctx.save()
+          ctx.lineCap = 'round'
+          ctx.lineWidth = Math.max(1.5, r * 0.2)
+          ctx.strokeStyle = 'rgba(10,14,20,0.55)'
+          ctx.beginPath(); ctx.arc(X(x), Y(y), r * 1.22, Math.PI * 0.15, Math.PI * 0.85); ctx.stroke()
+          ctx.strokeStyle = c.en < 40 ? '#ff5a4e' : '#ffb347'
+          ctx.beginPath(); ctx.arc(X(x), Y(y), r * 1.22, Math.PI * 0.85 - Math.PI * 0.7 * fr, Math.PI * 0.85); ctx.stroke()
+          if (c.en < 40) {
+            for (const k of [0, 1]) {
+              const fase = ((t * 1.4 + k * 0.5 + c.id * 0.13) % 1)
+              const dx = (k ? 1 : -1) * r * 0.95, dy = -r * 0.9 + fase * r * 1.2
+              ctx.globalAlpha = 1 - fase
+              ctx.fillStyle = '#9fd8ff'
+              ctx.beginPath()
+              ctx.moveTo(X(x) + dx, Y(y) + dy - r * 0.32)
+              ctx.quadraticCurveTo(X(x) + dx + r * 0.2, Y(y) + dy, X(x) + dx, Y(y) + dy + r * 0.12)
+              ctx.quadraticCurveTo(X(x) + dx - r * 0.2, Y(y) + dy, X(x) + dx, Y(y) + dy - r * 0.32)
+              ctx.fill()
+            }
+          }
+          ctx.restore()
+        }
         // Quem já tem amarelo leva um cartãozinho ao lado da carica (na cena do próprio cartão, só depois de o árbitro o mostrar).
         // No 2.º amarelo o jogador mostra o primeiro até ver o vermelho.
         const doInc = inc != null && inc.jogadorId === c.id
@@ -574,7 +677,7 @@ export function Repeticao2D({ cena, mundo, casa, fora, fim, rotuloFim = 'Continu
       }
       // A partir daqui, letras sem câmara (tamanho fixo), nos sítios certos.
       ctx.setTransform(1, 0, 0, 1, 0, 0)
-      if (tempo) desenharTempo(ctx, cv.width, cv.height, tempo, performance.now() / 1000, dpr)
+      if (tempo) desenharTempo(ctx, cv.width, cv.height, tempo, performance.now() / 1000, dpr, ventoC)
       const P = (x: number, y: number) => noEcra(mt, x, y)
       // Nomes do passe e do remate.
       const iR = cena.caricas.findIndex((c) => c.id === cena.rematadorId)
@@ -693,7 +796,7 @@ export function Repeticao2D({ cena, mundo, casa, fora, fim, rotuloFim = 'Continu
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => { medir(); if (parado) desenhar() }) : null
     ro?.observe(cx)
     return () => { cancelAnimationFrame(raf); ro?.disconnect() }
-  }, [cena, mundo, casa, fora, vez, velocidade, tempo])
+  }, [cena, mundo, casa, fora, vez, velocidade, tempo, relvadoC, ventoC])
 
   // Depois de acabar, segue sozinha ao fim de um instante.
   useEffect(() => {

@@ -3,7 +3,8 @@
 // sempre com semente, para a mesma jogada dar sempre a mesma repetição.
 // Coordenadas em metros: campo 105 x 68, a equipa que ataca vai sempre para a direita (x = 105).
 import { createRng, type Rng } from './rng'
-import { cartoesDoJogo, posicaoDoLugar, type CartaoJogo, type Perigo } from './motor'
+import { cartoesDoJogo, energiasDoJogo, ENERGIA_CANSADO, posicaoDoLugar, type CartaoJogo, type EstadoJogo, type Perigo } from './motor'
+import { efeitosDe, type Condicoes } from './condicoes'
 import { posicoesDe } from './posicoes'
 import type { Escalacao, EventoJogo, Lado, Lance } from './partida'
 import type { Mundo, Posicao } from './types'
@@ -28,6 +29,8 @@ export interface CaricaRep {
   pos: Posicao
   /** Já tem amarelo neste jogo (no instante em que a cena foi feita). */
   am?: boolean
+  /** Energia (0 a 100) quando já se nota o cansaço (abaixo de 60): o desenho mostra-o. */
+  en?: number
 }
 
 export interface CenaRepeticao {
@@ -112,16 +115,24 @@ export interface EmCampoRep {
   atrib?: Record<number, Atributos>
   /** Cartões deste jogo por jogador (ver motor.cartoesDoJogo). */
   cartoes?: Record<number, CartaoJogo>
+  /** Energia (0 a 100) de cada jogador: quem está cansado corre menos. Sem isto, todos frescos. */
+  energia?: Record<number, number>
+  /** Ritmo do relvado (1 = normal; relvado pesado < 1). */
+  ritmo?: number
 }
 
 /** As duas equipas em campo, com os atributos de cada jogador, para as cenas 2D. */
 export function emCampoDe(mundo: Mundo, e: { escalacoes: Record<Lado, Escalacao>; fora: readonly number[] }): Record<Lado, EmCampoRep> {
   const cartoes = cartoesDoJogo(e as unknown as Record<string, unknown>)
+  // Jogo a decorrer (com partida): energia de cada um e ritmo do relvado.
+  const jogo = 'partida' in e ? (e as EstadoJogo) : undefined
+  const energia = jogo ? energiasDoJogo(mundo, jogo) : undefined
+  const ritmo = jogo ? efeitosDe(jogo.condicoes as Condicoes | undefined).ritmo : 1
   const lado = (l: Lado): EmCampoRep => {
     const esc = e.escalacoes[l]
     const atrib: Record<number, Atributos> = {}
     for (const id of esc.titulares) { const j = mundo.jogadores[id]; if (j) atrib[id] = atributosDe(j) }
-    return { escalacao: esc, fora: e.fora, atrib, cartoes }
+    return { escalacao: esc, fora: e.fora, atrib, cartoes, ...(energia ? { energia } : {}), ...(ritmo !== 1 ? { ritmo } : {}) }
   }
   return { casa: lado('casa'), fora: lado('fora') }
 }
@@ -129,9 +140,15 @@ export function emCampoDe(mundo: Mundo, e: { escalacoes: Record<Lado, Escalacao>
 const MEDIO: Atributos = { vel: 60, rem: 60, pas: 60, def: 60, fis: 60, gr: 60 }
 /** Atributo de 30 (fraco) a 90 (excelente) passado para 0..1. */
 const n01 = (v: number) => Math.max(0, Math.min(1, (v - 30) / 60))
-/** Velocidade de ponta (m/s) e aceleração (m/s²) de cada carica, pelos atributos. */
-const vMax = (c: Lugar) => 6 + 2.6 * n01(c.a.vel)
-const acel = (c: Lugar) => 7 + 6 * n01((c.a.vel * 2 + c.a.fis) / 3)
+/** Velocidade de ponta (m/s) e aceleração (m/s²) de cada carica, pelos atributos (e pelas pernas que restam). */
+const vMax = (c: Lugar) => (6 + 2.6 * n01(c.a.vel)) * c.k
+const acel = (c: Lugar) => (7 + 6 * n01((c.a.vel * 2 + c.a.fis) / 3)) * (0.4 + 0.6 * c.k)
+
+/** Ritmo de corrida pela energia: fresco até 60, depois perde passada (de rastos, quase um quarto). */
+export function ritmoEnergia(e: number | undefined): number {
+  if (e == null || e >= ENERGIA_CANSADO) return 1
+  return 0.76 + 0.24 * Math.max(0, e) / ENERGIA_CANSADO
+}
 
 /** Um passo de movimento com inércia: acelera para o alvo até à velocidade de ponta e trava ao chegar. */
 function mover(p: { x: number; y: number }, v: { x: number; y: number }, alvo: { x: number; y: number }, vmax: number, amax: number, dt: number) {
@@ -153,6 +170,8 @@ interface Lugar extends CaricaRep {
   by: number
   /** Atributos (1 a 99). */
   a: Atributos
+  /** Ritmo de corrida (energia e relvado): 1 = normal. */
+  k: number
 }
 
 function lugares(lado: Lado, e: EmCampoRep): Lugar[] {
@@ -164,7 +183,10 @@ function lugares(lado: Lado, e: EmCampoRep): Lugar[] {
     if (e.fora.includes(id)) return
     const pos = posicaoDoLugar(esc.formacao, i)
     const [bx, by] = ps[i]
-    out.push({ id, lado, num: i + 1, pos, bx, by, a: e.atrib?.[id] ?? MEDIO, ...(e.cartoes?.[id] === 'amarelo' ? { am: true } : {}) })
+    const en = e.energia?.[id]
+    const k = ritmoEnergia(en) * (e.ritmo ?? 1)
+    out.push({ id, lado, num: i + 1, pos, bx, by, a: e.atrib?.[id] ?? MEDIO, k, ...(e.cartoes?.[id] === 'amarelo' ? { am: true } : {}),
+      ...(en != null && en < ENERGIA_CANSADO && pos !== 'GR' ? { en: Math.round(en) } : {}) })
   })
   return out
 }
@@ -269,7 +291,7 @@ export function criarRepeticao(ev: EventoJogo, emCampo: Record<Lado, EmCampoRep>
     minuto: ev.minuto, atacante: atac, origem: l.origem, desfecho: l.desfecho, texto: ev.texto,
     rematadorId: rem.id, ...(pas ? { passadorId: pas.id } : {}),
     tRemate: g.tRemate, tFim: g.tFim, duracao, dt: DT,
-    caricas: todos.map(({ id, lado, num, pos, am }) => ({ id, lado, num, pos, ...(am ? { am } : {}) })),
+    caricas: todos.map(({ id, lado, num, pos, am, en }) => ({ id, lado, num, pos, ...(am ? { am } : {}), ...(en != null ? { en } : {}) })),
     quadros, bola: g.bola, acoes: g.acoes, cortes: g.corte != null ? [g.corte] : [], ...(g.festa ? { festa: g.festa } : {}),
     espelhar: (atac === 'casa') !== (parteDoJogo(ev.minuto, ev.prol) % 2 === 0), ...(ev.prol ? { prol: true } : {}),
   }
@@ -1569,7 +1591,7 @@ export function criarAmbiente(m: MinutoAmbiente): CenaRepeticao {
     minuto: m.minuto, atacante: posse, origem: modo === 'canto' ? 'canto' : modo === 'perigo' && m.perigo!.tipo === 'livre' ? 'livre' : modo === 'remate' ? (m.remate!.lance.origem === 'longe' ? 'longe' : 'jogada') : 'jogada', desfecho: 'fora', texto: '',
     rematadorId: (modo === 'remate' || modo === 'canto' || modo === 'perigo' ? protagonista?.id : comFim?.id) ?? comFim?.id ?? -1,
     tRemate: D + 1, tFim: D + 1,
-    duracao: D, dt: DT, caricas: todos.map(({ id, lado, num, pos, am }) => ({ id, lado, num, pos, ...(am ? { am } : {}) })),
+    duracao: D, dt: DT, caricas: todos.map(({ id, lado, num, pos, am, en }) => ({ id, lado, num, pos, ...(am ? { am } : {}), ...(en != null ? { en } : {}) })),
     quadros, bola, acoes, cortes, espelhar: parteDoJogo(m.minuto, m.prol) % 2 === 1, ambiente: true, ...(m.prol ? { prol: true } : {}),
   }
 }
@@ -1706,7 +1728,7 @@ export function criarIncidente(ev: EventoJogo, emCampo: Record<Lado, EmCampoRep>
     minuto: ev.minuto, atacante: atac, origem: 'jogada', desfecho: 'fora', texto: ev.texto,
     rematadorId: prot.id, ...(lesao ? {} : { passadorId: vit.id }),
     tRemate: duracao + 1, tFim: tCartao, duracao, dt: DT,
-    caricas: todos.map(({ id, lado, num, pos, am }) => ({ id, lado, num, pos, ...(am ? { am } : {}) })),
+    caricas: todos.map(({ id, lado, num, pos, am, en }) => ({ id, lado, num, pos, ...(am ? { am } : {}), ...(en != null ? { en } : {}) })),
     quadros, bola, acoes, cortes: [], espelhar: (atac === 'casa') !== (parteDoJogo(ev.minuto, ev.prol) % 2 === 0), ...(ev.prol ? { prol: true } : {}),
     incidente: { tipo: ev.tipo, jogadorId: prot.id, t: tCartao },
   }

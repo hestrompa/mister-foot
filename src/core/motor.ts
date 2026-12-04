@@ -6,12 +6,12 @@ import type { Jogador, Mundo, Posicao } from './types'
 import { contagem, desvioDoLugar, larguraRelativa, moverJogador, papelNaFormacao, textoMovimento, type Ponto } from './posicoes'
 import type { Escalacao, EstatJogo, EventoJogo, Formacao, Lado, Lance, Partida, Postura } from './partida'
 import { fatorMoral } from './balneario'
-import { fatorFisico, riscoLesao, sortearLesao } from './lesoes'
+import { fadigaDe, fatorFisico, riscoLesao, sortearLesao } from './lesoes'
 import { fatorFaltaPers, personalidadeDe } from './personalidade'
 import { atributo, fatores, notaNaPosicao, type FatoresMotor } from './atributos'
 import { fatorForaDaPosicao } from './polivalencia'
 import { EFEITO_INSTRUCAO, fatorMarcado, NOME_ESTILO, TEXTO_ESTILO, type Estilo, type Instrucao, type Marcacao, type PlanoJogo } from './plano'
-import { condicoesDe, efeitosDe, type Condicoes } from './condicoes'
+import { condicoesDe, direcaoVento, efeitosDe, ladoComVento, NOME_RELVADO, VENTO_CONTRA, VENTO_FAVOR, type Condicoes } from './condicoes'
 import { calcularNotas, contarCartao, contarDesarme, contarPerda, contarRemate, novaConta, type ContaJogo, type Contas } from './notas'
 
 /** Estado interno de um jogo a decorrer. Serializável (sem funções). */
@@ -67,6 +67,12 @@ interface Extra {
   cantoEsquema?: Lance['esquema']
   /** Equipa que acabou de sofrer e carrega à procura da resposta, até ao minuto `ate`. */
   reacao?: { lado: Lado; ate: number }
+  /** Energia (0 a 100) de cada jogador que já entrou em campo. Gravações antigas não têm: começa cheia. */
+  energia?: Record<number, number>
+  /** Quem já foi dado como esgotado no relato (uma vez por jogador). */
+  esgotados?: { id: number; lado: Lado }[]
+  /** Trocas da IA por cansaço, por lado (casa, fora). */
+  trocasCansaco?: [number, number]
   /** Passes acumulados (casa, fora), com frações: dependem da posse, do estilo e do passe. */
   passesAcum?: [number, number]
   /** Bolas longas que acabaram em cabeceamento (jogo direto), por lado. */
@@ -266,18 +272,88 @@ function marcacaoIndividual(estado: EstadoJogo, lado: Lado): { marcador: number;
   return marcador != null ? { marcador, alvo: pl.alvo } : null
 }
 
+/** Desgaste por minuto (energia de 0 a 100): quem corre mais no meio cansa mais, o guarda-redes quase nada. */
+const DESGASTE = 0.8
+const DESGASTE_POS: Record<Posicao, number> = { GR: 0.3, DEF: 0.85, MED: 1.12, AV: 1 }
+/** Abaixo disto o jogador começa a perder rendimento. */
+export const ENERGIA_CANSADO = 60
+/** Abaixo disto está esgotado (o relato avisa, a IA tira-o). */
+export const ENERGIA_ESGOTADO = 40
+
+/** Rendimento conforme a energia: inteiro até 60, depois cai até 72% de quem está de rastos. */
+export function fatorEnergia(e: number): number {
+  return e >= ENERGIA_CANSADO ? 1 : Math.max(0.72, 1 - (ENERGIA_CANSADO - e) * 0.006)
+}
+
+/** Energia com que um jogador entra em campo: o cansaço das últimas semanas tira-lhe um bocado. */
+export function energiaInicial(j: Jogador): number {
+  return clamp(100 - Math.max(0, fadigaDe(j) - 20) * 0.4, 60, 100)
+}
+
+function energiaDe(estado: EstadoJogo, j: Jogador): number {
+  return ex(estado).energia?.[j.id] ?? energiaInicial(j)
+}
+
+/** Energia (0 a 100) de quem está em campo e no banco, para a UI e o 2D. */
+export function energiasDoJogo(mundo: Mundo, estado: EstadoJogo): Record<number, number> {
+  const out: Record<number, number> = {}
+  for (const l of LADOS) {
+    const esc = estado.escalacoes[l]
+    for (const id of [...esc.titulares, ...esc.suplentes]) {
+      const j = mundo.jogadores[id]
+      if (j) out[id] = Math.round(energiaDe(estado, j))
+    }
+  }
+  return out
+}
+
+/** Quanto mais do que o normal uma equipa se desgasta: pressão alta, tudo ao ataque, correr atrás de quem tem a bola, calor e relvado pesado. */
+function ritmoDesgaste(estado: EstadoJogo, lado: Lado): number {
+  const esc = estado.escalacoes[lado]
+  const efc = efeitosDe(ex(estado).condicoes)
+  // Correr atrás da bola de quem joga em posse cansa; esperar atrás em bloco baixo poupa as pernas.
+  const estAdv = estado.escalacoes[outro(lado)].plano?.estilo
+  // (A energia conta mais do que o antigo cansaço dos titulares: estes pesos são mais suaves.)
+  const kEstilo = (estAdv === 'posse' ? 1.06 : 1) * (esc.plano?.estilo === 'contra' ? 0.93 : 1)
+  return (esc.plano?.marcacao === 'pressao' ? 1.3 : 1) * efc.cansaco * (ex(estado).ordem?.[lado] === 'abafar' ? 1.4 : 1) * kEstilo
+}
+
+/** Gasta a energia de um minuto a quem está em campo (o físico aguenta mais; quem está de rastos poupa-se). */
+function gastarEnergia(mundo: Mundo, estado: EstadoJogo): void {
+  const x = ex(estado)
+  const en = (x.energia ??= {})
+  for (const l of LADOS) {
+    const k = Math.pow(ritmoDesgaste(estado, l), 0.8)
+    const esc = estado.escalacoes[l]
+    esc.titulares.forEach((id, i) => {
+      if (estado.fora.includes(id)) return
+      const j = mundo.jogadores[id]
+      if (!j) return
+      const e = en[id] ?? energiaInicial(j)
+      const pos = posicaoDoLugar(esc.formacao, i)
+      const gasto = DESGASTE * DESGASTE_POS[pos] * k * (2 - fatores(j).fis) * (0.45 + 0.55 * e / 100)
+      en[id] = Math.round(Math.max(0, e - gasto) * 100) / 100
+    })
+  }
+}
+
+/** Recupera energia (intervalo, pausa para beber água) a quem está em campo. */
+function recuperarEnergia(mundo: Mundo, estado: EstadoJogo, quanto: number): void {
+  const en = (ex(estado).energia ??= {})
+  for (const l of LADOS) {
+    for (const id of estado.escalacoes[l].titulares) {
+      const j = mundo.jogadores[id]
+      if (!j || estado.fora.includes(id)) continue
+      en[id] = Math.min(100, (en[id] ?? energiaInicial(j)) + quanto)
+    }
+  }
+}
+
 function emCampo(mundo: Mundo, estado: EstadoJogo, lado: Lado): EmCampo[] {
   const esc = estado.escalacoes[lado]
   const out: EmCampo[] = []
-  const iniciais = ex(estado).iniciais
-  const m = estado.minuto
-  // Cansaço ligeiro depois dos 60' para quem começou o jogo (o físico cansa menos). Pressão alta cansa mais.
+  // Cansaço: cada um rende conforme a energia que lhe resta (quem entra vem fresco).
   const efc = efeitosDe(ex(estado).condicoes)
-  // Correr atrás da bola de quem joga em posse cansa; esperar atrás em bloco baixo poupa as pernas.
-  const estAdv = estado.escalacoes[lado === 'casa' ? 'fora' : 'casa'].plano?.estilo
-  const kEstilo = (estAdv === 'posse' ? 1.15 : 1) * (esc.plano?.estilo === 'contra' ? 0.9 : esc.plano?.estilo === 'posse' ? 0.95 : 1)
-  const kPressao = (esc.plano?.marcacao === 'pressao' ? 1.7 : 1) * efc.cansaco * (ex(estado).ordem?.[lado] === 'abafar' ? 1.4 : 1) * kEstilo
-  const cansaco = (f: FatoresMotor) => m > 60 ? 1 - (m - 60) * 0.0025 * kPressao * (2 - f.fis) : 1
   const mi = marcacaoIndividual(estado, lado === 'casa' ? 'fora' : 'casa')
   esc.titulares.forEach((id, i) => {
     if (estado.fora.includes(id)) return
@@ -286,7 +362,7 @@ function emCampo(mundo: Mundo, estado: EstadoJogo, lado: Lado): EmCampo[] {
     const pos = posicaoDoLugar(esc.formacao, i)
     // Moral e cansaço acumulado das últimas semanas mexem pouco, mas mexem.
     const f = fatores(j)
-    let ef = forcaNoLugar(j, pos) * (iniciais.includes(id) ? cansaco(f) : 1) * fatorMoral(j) * fatorFisico(j)
+    let ef = forcaNoLugar(j, pos) * fatorEnergia(energiaDe(estado, j)) * fatorMoral(j) * fatorFisico(j)
     // Relvado pesado: quem é forte fisicamente rende mais do que quem vive da técnica (e o contrário num relvado rápido).
     if (efc.fisico && pos !== 'GR') ef *= Math.pow(f.fis / f.pas, 0.35 * efc.fisico)
     // Marcado de perto: rende menos, conforme a qualidade do marcador.
@@ -544,7 +620,8 @@ export function avancarMinuto(mundo: Mundo, estado: EstadoJogo): EventoJogo[] {
   // A posse segura a bola conforme o passe de quem constrói; o direto e o contra-ataque entregam-na.
   const meioVs = (l: Lado) => {
     const est = estilo[l]
-    const pas = est === 'posse' ? passeConstrucao(campo[l]) : 1
+    // Relvado encharcado ou pesado: o passe curto prende na relva (quem joga direto sofre pouco).
+    const pas = est === 'posse' ? passeConstrucao(campo[l]) * efc.passe : 1
     let k = est === 'posse' ? 1.28 * clamp(Math.pow(pas, 2), 0.85, 1.15) : est === 'direto' ? 0.9 : est === 'contra' ? 0.78 : 1
     if (estado.escalacoes[outro(l)].plano?.marcacao === 'pressao') {
       if (est === 'direto') k *= 1.05
@@ -568,7 +645,7 @@ export function avancarMinuto(mundo: Mundo, estado: EstadoJogo): EventoJogo[] {
     const base = PASSES_MINUTO[estilo[lado] ?? 'misto']
     const lc = campo[lado].filter((c) => c.pos !== 'GR')
     const pas = lc.length ? lc.reduce((s, c) => s + c.f.pas, 0) / lc.length : 1
-    pa[idx(lado)] += quota * base * Math.pow(pas, 1.5)
+    pa[idx(lado)] += quota * base * Math.pow(pas * efc.passe, 1.5)
   }
   p.estat.passes = [Math.round(pa[0]), Math.round(pa[1])]
 
@@ -683,7 +760,7 @@ export function avancarMinuto(mundo: Mundo, estado: EstadoJogo): EventoJogo[] {
         fRem = Math.pow(remC.f.fis / md, 1.5) * (pasC ? pasC.f.pas ** 0.5 : 1)
         fOrig = (esquema === 'cruzar' ? 0.8 : 1.05) * (mcD === 'zona' || !mcD ? 0.9 : 1)
       } else if (esquema === 'curto') {
-        fOrig = 0.95 * (pasC ? pasC.f.pas ** 1.5 : 1) * (mcD === 'homem' ? 1.1 : 1)
+        fOrig = 0.95 * (pasC ? pasC.f.pas ** 1.5 : 1) * efc.passe * (mcD === 'homem' ? 1.1 : 1)
       } else if (esquema === 'entrada') {
         fOrig = 0.72 * remC.f.rem ** 1.2 * (mcD === 'zona' || !mcD ? 1.1 : 1)
       } else if (esquema === 'direto') {
@@ -696,14 +773,17 @@ export function avancarMinuto(mundo: Mundo, estado: EstadoJogo): EventoJogo[] {
         fOrig = 0.95
       } else if (origem === 'jogada' && estA === 'posse') {
         // Jogada trabalhada: com bom passe a ocasião aparece mais limpa.
-        fOrig = 1.06 * Math.pow(passeConstrucao(campo[atac]), 1.5)
+        fOrig = 1.06 * Math.pow(passeConstrucao(campo[atac]) * efc.passe, 1.5)
       } else if (origem === 'longe' && remC.inst === 'rematar') {
         // Quem tem ordem para rematar de longe e sabe rematar escolhe melhor o momento.
         fOrig = 0.5 * remC.f.rem ** 1.5
       }
-      // Tempo: bola molhada engana os guarda-redes nos remates de longe; o vento estraga remates e cruzamentos.
-      if (origem === 'longe' || esquema === 'direto') fOrig *= efc.longe
-      else if (esquema === 'area' || esquema === 'cruzar' || aerea) fOrig *= efc.cabeca
+      // Tempo: bola molhada engana os guarda-redes nos remates de longe; com o vento nas costas o remate
+      // de longe ganha força e os cruzamentos chegam; contra o vento morrem pelo caminho.
+      const vComVento = ladoComVento(direcaoVento(x.condicoes, p), parteMinuto(min, p.prolongamento))
+      const fv = !vComVento ? undefined : vComVento === atac ? VENTO_FAVOR : VENTO_CONTRA
+      if (origem === 'longe' || esquema === 'direto') fOrig *= efc.longe * (fv?.longe ?? 1)
+      else if (esquema === 'area' || esquema === 'cruzar' || aerea) fOrig *= efc.cabeca * (fv?.cabeca ?? 1)
       // Bloco baixo: a área está cheia de gente.
       if (origem === 'jogada' && estD === 'contra') fOrig *= 0.88
       const pGolo = clamp(CONVERSAO * fOrig * Math.pow(q, 0.8) * Math.pow((remC.ef * fRem + 1) / (grEf + 1), 0.6), 0.01, 0.85)
@@ -739,7 +819,11 @@ export function avancarMinuto(mundo: Mundo, estado: EstadoJogo): EventoJogo[] {
         const erroDef = !!defC && origem !== 'penalti' && rn.chance(0.12 * clamp((remC.ef + 1) / (defC.ef + 1), 0.7, 1.5))
         const erroGR = !!grC && origem !== 'penalti' && rn.chance((origem === 'longe' || esquema === 'direto' ? 0.18 : 0.04) * efc.erroGR)
         contarRemate(cs, lance, true, erroDef, erroGR)
-        evs.push({ minuto: min, tipo: 'golo', lado: atac, jogadorId: remC.j.id, outroId: pasC?.j.id, lance, texto: `${textoGolo(lance, remC.j.curto, pasC?.j.curto)} (${sigla(atac)})` })
+        // O tempo também entra no relato do golo.
+        const vComVento = ladoComVento(direcaoVento(x.condicoes, p), parteMinuto(min, p.prolongamento))
+        const cauda = origem === 'longe' && vComVento === atac ? ' O vento ajudou!'
+          : erroGR && (x.condicoes?.relvado === 'encharcado') ? ' A bola molhada escorregou das mãos do guarda-redes.' : ''
+        evs.push({ minuto: min, tipo: 'golo', lado: atac, jogadorId: remC.j.id, outroId: pasC?.j.id, lance, texto: `${textoGolo(lance, remC.j.curto, pasC?.j.curto)}${cauda} (${sigla(atac)})` })
         // Quem sofre e fica a perder por um (ou empatado) carrega logo à procura da resposta.
         const difDef = p.golos[1 - ia] - p.golos[ia]
         if (min >= 10 && min < 90 && (difDef === -1 || difDef === 0)) {
@@ -871,9 +955,11 @@ export function avancarMinuto(mundo: Mundo, estado: EstadoJogo): EventoJogo[] {
     }
     const vivos = cl.filter((c) => !estado.fora.includes(c.j.id))
     // Lesões: quem está cansado (ou voltou antes do tempo) arrisca mais. 1,15 é o risco médio de um onze normal.
-    const risco = vivos.reduce((s, c) => s + riscoLesao(c.j), 0) / Math.max(1, vivos.length)
+    // Pernas sem energia lesionam-se mais (sobretudo músculos): tirar quem está de rastos também protege.
+    const kEn = (c: EmCampo) => 1 + Math.max(0, ENERGIA_ESGOTADO + 10 - energiaDe(estado, c.j)) / 60
+    const risco = vivos.reduce((s, c) => s + riscoLesao(c.j) * kEn(c), 0) / Math.max(1, vivos.length)
     if (vivos.length && rng.chance(0.0017 * efc.lesoes * risco / 1.15)) {
-      const c = pesado(rng, vivos, (c) => riscoLesao(c.j) * c.f.fisLes)!
+      const c = pesado(rng, vivos, (c) => riscoLesao(c.j) * c.f.fisLes * kEn(c))!
       const les = sortearLesao(rng, c.j)
       const duracao = les.jogos
       x.lesionados.push(c.j.id)
@@ -920,6 +1006,11 @@ export function avancarMinuto(mundo: Mundo, estado: EstadoJogo): EventoJogo[] {
   }
 
   evs.push(...relatoEstilo(mundo, estado, min))
+  // Pernas: cada minuto gasta energia; o intervalo e as pausas para beber água devolvem um bocado.
+  gastarEnergia(mundo, estado)
+  evs.push(...relatoCondicoes(mundo, estado, min))
+  if (min === 45) recuperarEnergia(mundo, estado, 8)
+  evs.push(...cansacoDoMinuto(mundo, estado, min))
   if (min === 45) evs.push({ minuto: 45, tipo: 'intervalo', lado: 'casa', texto: `Intervalo: ${sigla('casa')} ${p.golos[0]}-${p.golos[1]} ${sigla('fora')}.` })
   if (min === 90) x.fimMinuto = 90 + rng.int(0, 4) + Math.min(3, Math.floor((x.queimados ?? 0) / 6))
   if (min >= 90 && min >= x.fimMinuto) {
@@ -939,6 +1030,95 @@ export function avancarMinuto(mundo: Mundo, estado: EstadoJogo): EventoJogo[] {
   x.rngNota = rn.state()
   p.eventos.push(...evs)
   return evs
+}
+
+/** Parte do jogo de um minuto (0 = 1.ª, 1 = 2.ª, 2 e 3 = prolongamento). */
+function parteMinuto(min: number, prol?: boolean): number {
+  if (min <= 45) return 0
+  if (min <= 90 || !prol) return 1
+  return min <= 105 ? 2 : 3
+}
+
+/** Minutos em que a IA olha para as pernas da equipa e troca quem está esgotado. */
+const MINUTOS_TROCA_CANSACO = [58, 63, 68, 73, 78, 83]
+/** Máximo de trocas por cansaço da IA por jogo (guarda sempre uma para lesões). */
+const MAX_TROCAS_CANSACO = 3
+
+/**
+ * Cansaço no minuto: o relato avisa quem está esgotado (uma vez por jogador, até dois por equipa)
+ * e os treinadores da IA trocam quem já não aguenta por um suplente que renda mais. Sem sorteios.
+ */
+function cansacoDoMinuto(mundo: Mundo, estado: EstadoJogo, min: number): EventoJogo[] {
+  const x = ex(estado)
+  const p = estado.partida
+  const evs: EventoJogo[] = []
+  const en = x.energia ?? {}
+  for (const lado of LADOS) {
+    const esc = estado.escalacoes[lado]
+    const vivos = esc.titulares.map((id, i) => ({ id, i, j: mundo.jogadores[id] }))
+      .filter((t) => t.j && !estado.fora.includes(t.id) && posicaoDoLugar(esc.formacao, t.i) !== 'GR')
+    // Relato: um esgotado novo por minuto e por equipa.
+    const esg = (x.esgotados ??= [])
+    const jaDados = esg.filter((e) => e.lado === lado).length
+    const novo = vivos.filter((t) => (en[t.id] ?? 100) < ENERGIA_ESGOTADO && !esg.some((e) => e.id === t.id)).sort((a, b) => (en[a.id] ?? 100) - (en[b.id] ?? 100))[0]
+    if (novo && jaDados < 2 && min < 88) {
+      esg.push({ id: novo.id, lado })
+      const nome = mundo.clubes[lado === 'casa' ? p.casaId : p.foraId]?.nome ?? ''
+      evs.push({ minuto: min, tipo: 'relato', lado, jogadorId: novo.id, texto: `${novo.j.curto} (${nome}) está esgotado: já não acompanha o jogo.` })
+    }
+    // A IA troca quem está de rastos (quem joga é o jogador: decide ele).
+    if (!x.autoSub[lado] || !MINUTOS_TROCA_CANSACO.includes(min) || estado.subs[lado] >= MAX_SUBS - 1) continue
+    const tc = (x.trocasCansaco ??= [0, 0])
+    if (tc[idx(lado)] >= MAX_TROCAS_CANSACO) continue
+    const cansado = vivos.filter((t) => (en[t.id] ?? 100) < ENERGIA_ESGOTADO + 8).sort((a, b) => (en[a.id] ?? 100) - (en[b.id] ?? 100))[0]
+    if (!cansado) continue
+    const pos = posicaoDoLugar(esc.formacao, cansado.i)
+    const agora = forcaNoLugar(cansado.j, pos) * fatorEnergia(en[cansado.id] ?? 100)
+    const cands = esc.suplentes.filter((id) => !estado.fora.includes(id) && mundo.jogadores[id] && mundo.jogadores[id].posicao !== 'GR')
+    const valor = (id: number) => forcaNoLugar(mundo.jogadores[id], pos) * fatorEnergia(energiaInicial(mundo.jogadores[id]))
+    const entra = cands.sort((a, b) => valor(b) - valor(a) || a - b)[0]
+    if (entra == null || valor(entra) < agora) continue
+    if (!substituir(mundo, estado, lado, cansado.id, entra)) continue
+    tc[idx(lado)]++
+    evs.push(p.eventos.pop()!)
+  }
+  return evs
+}
+
+/** Relato do tempo: como está o dia, quem tem o vento, pausas para beber água e o relvado a castigar o passe. */
+function relatoCondicoes(mundo: Mundo, estado: EstadoJogo, min: number): EventoJogo[] {
+  const x = ex(estado)
+  const c = x.condicoes
+  if (!c) return []
+  const p = estado.partida
+  const nome = (l: Lado) => mundo.clubes[l === 'casa' ? p.casaId : p.foraId]?.nome ?? ''
+  const out: EventoJogo[] = []
+  const linha = (texto: string, lado: Lado = 'casa') => out.push({ minuto: min, tipo: 'relato', lado, texto })
+  const vento = direcaoVento(c, p)
+  if (min === 1) {
+    const rel = NOME_RELVADO[c.relvado]
+    if (c.tempo === 'temporal') linha(`Chove torrencialmente: ${rel}, a bola vai parar nas poças.`)
+    else if (c.tempo === 'chuva') linha(`Joga-se à chuva, com ${rel}: a bola vai prender e o passe curto sofre.`)
+    else if (c.tempo === 'neve') linha(`Neve e ${rel}: cada passo custa e há perigo de lesões.`)
+    else if (c.tempo === 'calor') linha(`Calor de ${c.graus}°: vai ser um jogo de resistência${c.graus >= 30 ? ', com pausas para beber água' : ''}.`)
+    else if (c.tempo === 'nevoeiro') linha('Nevoeiro cerrado: de longe mal se vê a baliza.')
+    else if (vento) linha(`Vento forte: na 1.ª parte é ${nome(ladoComVento(vento, 0)!)} que o tem nas costas.`, ladoComVento(vento, 0))
+    else if (c.relvado === 'pesado' || c.relvado === 'gelado') linha(`Atenção ao ${rel}: o jogo vai ser mais físico.`)
+  }
+  if (vento && min === 46) {
+    const l = ladoComVento(vento, 1)!
+    linha(`Trocaram de campo: agora é ${nome(l)} que tem o vento a favor. Remates de longe a contar!`, l)
+  }
+  if (c.tempo === 'calor' && c.graus >= 30 && (min === 30 || min === 75)) {
+    recuperarEnergia(mundo, estado, 5)
+    linha(`Pausa para beber água (${c.graus}°): os jogadores recuperam o fôlego.`)
+  }
+  if (min === 60 && (c.relvado === 'pesado' || c.relvado === 'encharcado')) {
+    const l = LADOS.find((k) => estado.escalacoes[k].plano?.estilo === 'posse')
+    if (l) linha(`O ${NOME_RELVADO[c.relvado]} está a castigar o passe curto de ${nome(l)}: a bola não corre.`, l)
+    else linha(`O ${NOME_RELVADO[c.relvado]} pesa nas pernas: a partir de agora as substituições contam a dobrar.`)
+  }
+  return out
 }
 
 const TIPOS_PERIGO: Perigo['tipo'][] = ['corte', 'desarme', 'foradejogo', 'gr', 'pressao', 'livre']
@@ -1192,9 +1372,13 @@ export function substituir(mundo: Mundo, estado: EstadoJogo, lado: Lado, saiId: 
   estado.subs[lado]++
   const sai = mundo.jogadores[saiId]?.curto ?? '?'
   const entra = mundo.jogadores[entraId].curto
+  // Quem sai de rastos: o relato diz que a troca foi por cansaço.
+  const jSai = mundo.jogadores[saiId]
+  const eSai = jSai && !x.lesionados.includes(saiId) ? energiaDe(estado, jSai) : 100
+  const cans = eSai < ENERGIA_CANSADO ? ` (sem pernas, ${Math.round(eSai)}% de energia)` : ''
   estado.partida.eventos.push({
     minuto: estado.minuto, tipo: 'substituicao', lado, jogadorId: saiId, outroId: entraId,
-    texto: `Substituição: sai ${sai}, entra ${entra}.`,
+    texto: `Substituição: sai ${sai}${cans}, entra ${entra}.`,
   })
   return true
 }

@@ -133,16 +133,16 @@ export function useMonitor2D({ mundo, meu, casa, fora, semente, voltar }: {
   const campo = ({ repeticao, acabou, vel }: { repeticao: boolean; acabou: boolean; vel: number }) => (
     <>
       {avisoAVer && (
-        <Repeticao2D key={`aviso-${avisoAVer.minuto}`} cena={avisoAVer} mundo={mundo} casa={casa} fora={fora} tempo={condicoesDoJogo(mundo, meu).tempo}
+        <Repeticao2D key={`aviso-${avisoAVer.minuto}`} cena={avisoAVer} mundo={mundo} casa={casa} fora={fora} tempo={condicoesDoJogo(mundo, meu).tempo} cond={condicoesDoJogo(mundo, meu)}
           velocidade={vel > 1 ? 1.5 : 1} emDireto rotuloFim="Escolher quem bate"
           fim={() => setAviso((a) => (a ? { ...a, pronto: true } : a))} />
       )}
       {!avisoAVer && !(repeticao && rep) && amb && !acabou && (
-        <Repeticao2D cena={amb} mundo={mundo} casa={casa} fora={fora} autoFim={false} fim={() => {}} tempo={condicoesDoJogo(mundo, meu).tempo}
+        <Repeticao2D cena={amb} mundo={mundo} casa={casa} fora={fora} autoFim={false} fim={() => {}} tempo={condicoesDoJogo(mundo, meu).tempo} cond={condicoesDoJogo(mundo, meu)}
           velocidade={DURACAO_AMBIENTE / (MS_MINUTO / vel / 1000)} />
       )}
       {repeticao && rep && (
-        <Repeticao2D key={`${rep.minuto}-${rep.rematadorId}`} cena={rep} mundo={mundo} casa={casa} fora={fora} tempo={condicoesDoJogo(mundo, meu).tempo}
+        <Repeticao2D key={`${rep.minuto}-${rep.rematadorId}`} cena={rep} mundo={mundo} casa={casa} fora={fora} tempo={condicoesDoJogo(mundo, meu).tempo} cond={condicoesDoJogo(mundo, meu)}
           velocidade={vel > 1 ? 1.5 : 1} emDireto={esc.current != null} revelar={revelar}
           fim={() => { revelar(); setRep(null); const f = depoisRep.current; depoisRep.current = null; voltar(f) }} />
       )}
