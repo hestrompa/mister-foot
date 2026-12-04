@@ -8,6 +8,7 @@ import { custoStaffPorJornada } from './staff'
 import { rivalidade } from './rivalidades'
 import { fatorAdeptos } from './adeptos'
 import type { InjecaoEpoca } from './inicio-epoca'
+import { fatorPublicoMelhorias, manutencaoMelhorias, receitaMelhorias } from './estadio-melhorias'
 
 /** Parte das receitas fixas que chega por jornada quando a época teve dinheiro de arranque (ver inicio-epoca.ts). */
 const PARTE_JORNADA = 0.65
@@ -35,6 +36,8 @@ export interface Balanco {
   staff?: number
   /** Lugares inaugurados nesta jornada (obra acabada). */
   inaugurados?: number
+  /** Melhorias do estádio (bares, loja, camarotes) menos a sua manutenção. */
+  melhorias?: number
 }
 
 /** Quantos adeptos vão ao jogo em casa. Determinístico: depende da reputação, do adversário, da posição e do preço. */
@@ -51,6 +54,8 @@ export function publicoEsperado(casa: Clube, fora: Clube, posCasa: number, total
   procura *= rivalidade(casa, fora)?.publico ?? 1
   // Adeptos contentes enchem o estádio; furiosos ficam em casa.
   procura *= fatorAdeptos(casa)
+  // Ecrãs e iluminação novos trazem mais gente.
+  procura *= fatorPublicoMelhorias(casa)
   // Equipa nos lugares de cima enche mais; no fundo, menos.
   const frac = totalClubes > 1 ? posCasa / (totalClubes - 1) : 0.5
   procura *= 1.15 - 0.3 * frac
@@ -90,9 +95,11 @@ export function aplicarFinancas(mundo: Mundo, partidas: Partida[], tabelas: Linh
       const banco = cobrarPrestacao(c)
       const inaugurados = avancarObra(c)
       const estadio = Math.round(c.estadio.lugares * (MANUTENCAO_LUGAR[nivelDe(c) - 1] ?? 0.2))
-      const saldo = bilheteira + fixas - salarios - estadio - banco
-      c.dinheiro += bilheteira + fixas - salarios - estadio
+      const melhorias = (emCasa ? receitaMelhorias(c, publico) : 0) - manutencaoMelhorias(c)
+      const saldo = bilheteira + fixas - salarios - estadio - banco + melhorias
+      c.dinheiro += bilheteira + fixas - salarios - estadio + melhorias
       out[id] = { publico, bilheteira, fixas, salarios, estadio, saldo }
+      if (melhorias) out[id].melhorias = melhorias
       if (banco) out[id].banco = banco
       if (staff) out[id].staff = staff
       if (inaugurados) out[id].inaugurados = inaugurados

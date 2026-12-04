@@ -3,6 +3,15 @@ import { useState } from 'react'
 
 export const NOVIDADES: { data: string; itens: string[] }[] = [
   {
+    data: '04/12',
+    itens: [
+      'Orçamento da direção: em cada época a direção aprova uma verba para transferências (metade do que vendes volta para a verba) e um teto para a massa salarial. Passar os limites gasta a confiança jornada a jornada e conta na avaliação do fim da época; uma época boa aumenta a verba seguinte, uma má encolhe-a. Vês tudo no separador Clube e em Carreira.',
+      'Pedidos à direção, uma vez por época cada: mais verba para reforços (a direção põe dinheiro no clube), subir o teto salarial, apoio às obras do estádio (paga metade da próxima obra ou melhoria) e, com o lugar em risco, pedir mais tempo (5 jornadas sem despedimento). A hipótese de dizer que sim depende da confiança e da caixa; uma recusa custa 3 de confiança.',
+      'Melhorias do estádio, além dos lugares: bares e restauração, loja do clube (vende mais com os adeptos contentes), camarotes (pagam por jogo em casa) e ecrãs e iluminação (mais público e patrocinador maior). Três níveis cada, pagam-se em cerca de três épocas e têm manutenção.',
+      'Patrocinador principal com nome e uma terceira opção no arranque da época: contrato de 3 épocas com mais 15% garantidos, mas com corte de 40% se o clube descer de divisão.',
+    ],
+  },
+  {
     data: '03/12',
     itens: [
       'Dispensar jogadores: quem não se vende nem se empresta pode ser dispensado (rescisão de contrato), no Mercado em Vender ou em Contratos. Pagas uma indemnização de metade dos salários que faltam (menos se ele queria sair) e o jogador fica livre. Dispensar um titular, o craque ou o capitão deixa o balneário em baixo; os colegas da mesma posição ganham confiança. Quem dispensas não volta a assinar contigo nessa época.',

@@ -12,6 +12,7 @@ import { nomeDificuldade, parametros } from '../core/dificuldade'
 import { Emblema } from './Emblema'
 import { Forca } from './Plantel'
 import './carreira.css'
+import { PainelDirecao } from './Direcao'
 
 const AVAL: Record<Avaliacao, string> = { superado: 'Superado', cumprido: 'Cumprido', quase: 'Quase', falhado: 'Falhado' }
 
@@ -85,6 +86,8 @@ export function Carreira({ jogo, atualizar, mudouClube }: { jogo: Jogo; atualiza
         </ul>
         <p className="nota">A direção esperava o {o.esperado}.º lugar, pelas contas da força do plantel, dos salários e da reputação do clube.</p>
       </section>
+
+      <PainelDirecao jogo={jogo} atualizar={atualizar} />
 
       <div className="cartoes-info">
         <div className="cartao info">

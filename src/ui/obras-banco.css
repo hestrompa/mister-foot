@@ -28,3 +28,12 @@
 .aviso-investidor { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; border-color: var(--verde); } .aviso-investidor span { color: var(--texto-2); font-size: 14px; }
 .inicio-epoca .ie-escolha { margin-top: 10px; padding: 10px; border: 1px dashed var(--aviso); border-radius: 8px; } .inicio-epoca .ie-escolha p { margin: 0 0 8px; font-size: 0.88rem; }
 .aviso-tesouraria { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; border-color: var(--f-fraca); flex-wrap: wrap; }
+
+/* Orçamento da direção, pedidos e melhorias do estádio */
+.dir-pedidos { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.dir-pedidos li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 0; border-top: 1px solid var(--linha); }
+.dir-pedidos li > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.dir-pedidos .nota { font-size: 13px; }
+.dir-pedidos .botao { flex-shrink: 0; }
+.dir-nivel { color: var(--verde); letter-spacing: 2px; font-weight: 400; margin-left: 4px; }
+.ie-escolha .grupo-botoes { display: flex; flex-wrap: wrap; gap: 6px; }
