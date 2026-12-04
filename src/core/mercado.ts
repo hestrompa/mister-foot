@@ -1,5 +1,6 @@
 // Mercado de transferências: lista de jogadores à venda, compras, vendas, propostas da IA, leilões e janelas.
 // Tudo determinístico: cada sorteio usa createRng com uma semente derivada do mundo, da época e da jornada.
+import { registarTransferencia } from './orcamento'
 import { nivelDe, nivelDivisao } from './ligas'
 import { idadeReforma, registarReforma } from './carreira-jogador'
 import { fatorRenovacaoPers, personalidadeDe } from './personalidade'
@@ -363,6 +364,7 @@ export function transferir(jogo: JogoComMercado, jogadorId: number, paraId: numb
   para.plantel.push(jogadorId)
   de.dinheiro += valor
   para.dinheiro -= valor + comissaoEmpresario(valor, salario)
+  registarTransferencia(jogo, de.id, para.id, valor + comissaoEmpresario(valor, salario), valor)
   noticiar(st, { jornada: jogo.epoca.jornada, jogadorId, deId: de.id, paraId, valor, leilao, ...(tipo ? { tipo } : {}) })
   delete (j as ComClausula).clausula
   j.clubeId = paraId
