@@ -39,7 +39,8 @@ function jogar(estilo: Estilo | undefined, n: number): Soma {
 }
 
 describe('estilos de jogo', () => {
-  const N = 40
+  // 120 jogos por par: com 40, o ruído dos pontos (±0,15) já chegava ao limite de 0,25.
+  const N = 120
   const r = { misto: jogar(undefined, N), posse: jogar('posse', N), direto: jogar('direto', N), contra: jogar('contra', N) }
   const med = (s: Soma, k: keyof Soma) => s[k] / s.jogos
 

@@ -67,7 +67,8 @@ describe('tática', () => {
   it('nenhuma postura ganha sempre entre equipas iguais', () => {
     const ps: Postura[] = ['defensiva', 'equilibrada', 'ofensiva']
     for (const pb of ps) {
-      const r = ps.map((pa) => pontos(60, 60, pa, pb))
+      // 1500 jogos: com 500, o ruído (±0,06 por postura) somava-se até perto do limite.
+      const r = ps.map((pa) => pontos(60, 60, pa, pb, 1500))
       expect(Math.max(...r) - Math.min(...r)).toBeLessThan(0.2)
     }
   })

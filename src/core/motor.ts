@@ -137,7 +137,7 @@ const P_BARREIRA = 0.3
 const P_AMARELO_PENALTI = 0.3
 const P_VERMELHO_PENALTI = 0.03
 /** Falta tática a cortar um contra-ataque: sem ordem e com ordem do mister; amarelo quase sempre. */
-const P_FALTA_TATICA = 0.12
+const P_FALTA_TATICA = 0.1
 const P_FALTA_TATICA_ORDEM = 0.3
 const P_AMARELO_TATICA = 0.85
 /** Passe nas costas numa jogada corrida (no contra-ataque é sempre). */
@@ -762,7 +762,8 @@ export function avancarMinuto(mundo: Mundo, estado: EstadoJogo): EventoJogo[] {
     if (remC && costas) {
       const defsDEF = defensores.filter((c) => c.pos === 'DEF')
       const defQ = defsDEF.length ? defsDEF.reduce((s2, c) => s2 + c.f.def, 0) / defsDEF.length : 1
-      foraJogo = rng.chance(linhaD.foraJogo * clamp(1 / (fVel * fVel), 0.6, 1.4) * clamp(defQ, 0.85, 1.15))
+      // Quem joga ao contra-ataque (ou recuado, com um só homem na frente) treina as desmarcações: cai menos na armadilha.
+      foraJogo = rng.chance(linhaD.foraJogo * clamp(1 / (fVel * fVel), 0.6, 1.4) * clamp(defQ, 0.85, 1.15) * (estA === 'contra' ? 0.6 : pAtac === 'defensiva' ? 0.7 : 1))
       if (foraJogo) {
         const fj = (p.estat.foras ??= [0, 0]); fj[ia]++
         const ultimo = defsDEF.slice().sort((a, b) => b.f.def - a.f.def)[0] ?? defensores[0]
@@ -799,7 +800,7 @@ export function avancarMinuto(mundo: Mundo, estado: EstadoJogo): EventoJogo[] {
       const defC = faltaPen ? faltaPen.faltoso : remC.marcador ? defensores.find((c) => c.j === remC!.marcador)
         : pesado(rng, defensores, (c) => (c.pos === 'DEF' ? 3 : 1) * c.f.def)
       const grEf = sd.gr
-      let fOrig = origem === 'penalti' ? (personalidadeDe(remC.j) === 'frio' ? 7.7 : 7) : origem === 'longe' ? 0.45 : origem === 'contra' ? 1.35 : origem === 'livre' ? 0.7 : 1
+      let fOrig = origem === 'penalti' ? (personalidadeDe(remC.j) === 'frio' ? 7.7 : 7) : origem === 'longe' ? 0.45 : origem === 'contra' ? 1.5 : origem === 'livre' ? 0.7 : 1
       // Remate do rematador (e velocidade, no contra-ataque) contra o guarda-redes.
       let fRem = remC.f.rem80 * (origem === 'contra' ? remC.f.vel40 : 1)
       if (esquema === 'area' || esquema === 'cruzar') {
