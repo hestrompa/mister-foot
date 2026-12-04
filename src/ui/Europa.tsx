@@ -6,6 +6,7 @@ import type { Lado, Partida } from '../core/partida'
 import { definirAutoSub, iniciarJogo, notasDoJogo, type EstadoJogo } from '../core/motor'
 import { MelhorEmCampo, NotasEquipa } from './Nota'
 import { escolherBatedorPenalti } from '../core/motor'
+import { BotoesRevisao, fazerPedido } from './Revisao'
 import { depoisDoMinuto, novaRondaViva, passoRonda, rondaAcabou, saltarRonda, terminouVivo, type PausaVivo } from '../core/ao-vivo'
 import { useMonitor2D } from './Monitor2D'
 import { euros } from '../core/formato'
@@ -354,6 +355,8 @@ export function AoVivoEuropa({ jogo, guardar, continuar }: { jogo: JogoComEuropa
           <button className="botao" disabled={fase !== 'jogo'} onClick={() => setFase('pausa')}>Pausa</button>
           {mon.botaoModo}
         </div>
+        {!terminou(meu) && <BotoesRevisao estado={meu.e} lado={meuLado} ativo={fase === 'jogo' || fase === 'pausa' || fase === 'intervalo'}
+          pedir={(ev) => { if (fazerPedido(m, meu.e, meuLado, ev)) setTick((x) => x + 1) }} />}
         <SaltarJogo saltar={saltar} />
       </>}
       palco={mon.campo({ repeticao: fase === 'repeticao', acabou: terminou(meu), vel })}

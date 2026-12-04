@@ -35,7 +35,9 @@ describe('faltas, livres e penáltis', () => {
             if (l.barreira) barreira++
             // A falta está no relato do minuto anterior (quem a sofreu e quem a fez).
             const f = anterior.find((v) => v.tipo === 'relato' && v.outroId === l.falta?.faltosoId && v.jogadorId === l.falta?.sofreuId)
-            if (!f) livresSemFalta++
+            // Ou uma falta na área que o árbitro (ou o VAR) passou para livre à entrada da área, no próprio minuto.
+            const erroArb = evs.some((v) => v.tipo === 'var' || (v.tipo === 'relato' && /marca livre à entrada da área/.test(v.texto)))
+            if (!f && !erroArb) livresSemFalta++
           }
           if (l.origem === 'penalti' && !l.recarga) {
             pens++

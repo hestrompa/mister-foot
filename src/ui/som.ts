@@ -117,6 +117,42 @@ export function somOportunidade(): void {
   try { multidao(c, { vol: 0.22, sobe: 0.2, dura: 0.35, desce: 0.8, freq: 700, freqFim: 380 }) } catch { /* sem som */ }
 }
 
+/**
+ * VAR: o murmúrio da espera e a reação à decisão. `contente`: as bancadas gostam da decisão
+ * (festejo de alívio); senão, assobios (tom agudo a tremer por cima do ruído).
+ */
+export function somVar(contente: boolean): void {
+  const c = contexto()
+  if (!c) return
+  try {
+    multidao(c, { vol: 0.08, sobe: 0.3, dura: 1.0, desce: 0.4, freq: 450 })
+    if (contente) {
+      setTimeout(() => { try { multidao(c, { vol: 0.4, sobe: 0.2, dura: 1.4, desce: 1.2, freq: 900, freqFim: 650 }) } catch { /* sem som */ } }, 1500)
+      return
+    }
+    const t = c.currentTime + 1.5
+    for (let i = 0; i < 4; i++) {
+      const o = c.createOscillator()
+      o.type = 'sine'
+      o.frequency.setValueAtTime(2300 + i * 260, t)
+      const lfo = c.createOscillator()
+      lfo.frequency.value = 5 + i
+      const prof = c.createGain()
+      prof.gain.value = 90
+      lfo.connect(prof).connect(o.frequency)
+      const g = c.createGain()
+      g.gain.setValueAtTime(0.0001, t)
+      g.gain.exponentialRampToValueAtTime(0.025, t + 0.25 + i * 0.1)
+      g.gain.setValueAtTime(0.025, t + 1.6)
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 2.4)
+      o.connect(g).connect(c.destination)
+      o.start(t); lfo.start(t)
+      o.stop(t + 2.5); lfo.stop(t + 2.5)
+    }
+    multidao(c, { vol: 0.2, sobe: 0.3, dura: 1.2, desce: 1.0, freq: 600, freqFim: 400 })
+  } catch { /* sem som */ }
+}
+
 /** Ruído de fundo das bancadas enquanto o jogo corre. */
 export function publicoFundo(ligar: boolean): void {
   if (!ligar) { pararPublico(); return }

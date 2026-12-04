@@ -5,7 +5,7 @@ import { createRng } from './rng'
 import type { Mundo } from './types'
 import type { Partida } from './partida'
 
-export type PerfilArbitro = 'equilibrado' | 'rigoroso' | 'permissivo' | 'caseiro' | 'penaltis'
+export type PerfilArbitro = 'equilibrado' | 'rigoroso' | 'permissivo' | 'caseiro' | 'penaltis' | 'polemico'
 
 export interface Arbitro {
   nome: string
@@ -48,13 +48,15 @@ export interface EfeitosCondicoes {
   lesoes: number
   /** Erros dos guarda-redes (só para a nota). */
   erroGR: number
+  /** Faltas assinaladas: quem apita tudo corta o jogo (menos remates), quem deixa jogar dá a vantagem. */
+  faltas: number
   /** Passe certo: relvado pesado, encharcado ou gelado estraga o jogo de passe curto; o seco ajuda. */
   passe: number
   /** Ritmo das corridas no 2D (relvado pesado prende as pernas). */
   ritmo: number
 }
 
-export const NEUTRO: EfeitosCondicoes = { cartoes: [1, 1], penaltis: [1, 1], remate: 1, longe: 1, cabeca: 1, fisico: 0, cansaco: 1, lesoes: 1, erroGR: 1, passe: 1, ritmo: 1 }
+export const NEUTRO: EfeitosCondicoes = { cartoes: [1, 1], penaltis: [1, 1], remate: 1, longe: 1, cabeca: 1, fisico: 0, cansaco: 1, lesoes: 1, erroGR: 1, faltas: 1, passe: 1, ritmo: 1 }
 
 /** Árbitros do mundo: sempre os mesmos, cada um com a sua fama. */
 export const ARBITROS: readonly Arbitro[] = [
@@ -74,14 +76,22 @@ export const ARBITROS: readonly Arbitro[] = [
   { nome: 'Bruno Esteves', perfil: 'equilibrado' },
   { nome: 'Ricardo Tomé', perfil: 'permissivo' },
   { nome: 'Daniel Arruda', perfil: 'equilibrado' },
+  { nome: 'Gonçalo Sardinha', perfil: 'polemico' },
+  { nome: 'Rogério Calado', perfil: 'polemico' },
 ]
 
 export const FAMA_ARBITRO: Record<PerfilArbitro, string> = {
   equilibrado: 'equilibrado, deixa jogar e não inventa',
-  rigoroso: 'rigoroso, mostra muitos cartões',
-  permissivo: 'permissivo, deixa passar muita coisa',
+  rigoroso: 'apita tudo: muitas faltas e muitos cartões',
+  permissivo: 'deixa jogar: dá a lei da vantagem e guarda os cartões',
   caseiro: 'caseiro, costuma ajudar a equipa da casa',
   penaltis: 'atento à área, marca muitos penáltis',
+  polemico: 'polémico: erra muito, o VAR (e os bancos) têm trabalho',
+}
+
+/** Nome curto do perfil (para a linha do jogo e a antevisão). */
+export const NOME_PERFIL: Record<PerfilArbitro, string> = {
+  equilibrado: 'Equilibrado', rigoroso: 'Apita tudo', permissivo: 'Deixa jogar', caseiro: 'Caseiro', penaltis: 'Vê penáltis', polemico: 'Polémico',
 }
 
 export const NOME_TEMPO: Record<Tempo, string> = {
@@ -109,6 +119,9 @@ export function dicaCondicoes(c: Condicoes): string[] {
   if (c.arbitro.perfil === 'permissivo') out.push('Árbitro permissivo: dá para pressionar sem tantos cartões.')
   if (c.arbitro.perfil === 'caseiro') out.push('Árbitro caseiro: a equipa da casa leva menos cartões e ganha mais penáltis.')
   if (c.arbitro.perfil === 'penaltis') out.push('Árbitro atento à área: entrar na área compensa.')
+  if (c.arbitro.perfil === 'polemico') out.push('Árbitro polémico: guarda os pedidos de revisão para os lances que contam.')
+  if (c.arbitro.perfil === 'rigoroso') out.push('Apita tudo: muitas paragens, o jogo parte-se e há menos remates.')
+  if (c.arbitro.perfil === 'permissivo') out.push('Deixa jogar: mais vantagem e mais jogo corrido, mas as pernas sofrem.')
   return out
 }
 
@@ -200,16 +213,17 @@ export function efeitosDe(c: Condicoes | undefined): EfeitosCondicoes {
   if (!c) return NEUTRO
   const e: EfeitosCondicoes = { ...NEUTRO, cartoes: [1, 1], penaltis: [1, 1] }
   switch (c.arbitro.perfil) {
-    case 'rigoroso': e.cartoes = [1.4, 1.4]; e.penaltis = [1.1, 1.1]; break
-    case 'permissivo': e.cartoes = [0.65, 0.65]; e.penaltis = [0.8, 0.8]; break
+    case 'rigoroso': e.cartoes = [1.4, 1.4]; e.penaltis = [1.1, 1.1]; e.faltas = 1.3; e.remate = 0.97; break
+    case 'permissivo': e.cartoes = [0.65, 0.65]; e.penaltis = [0.8, 0.8]; e.faltas = 0.72; e.remate = 1.03; e.lesoes = 1.15; break
+    case 'polemico': e.cartoes = [1.15, 1.15]; e.faltas = 1.1; break
     case 'caseiro': e.cartoes = [0.8, 1.3]; e.penaltis = [1.4, 0.7]; break
     case 'penaltis': e.penaltis = [1.6, 1.6]; break
   }
   switch (c.relvado) {
-    case 'pesado': e.fisico = 0.4; e.remate = 0.96; e.cansaco = 1.25; e.passe = 0.93; e.ritmo = 0.93; break
-    case 'encharcado': e.fisico = 0.7; e.remate = 0.92; e.cansaco = 1.4; e.longe = 1.35; e.erroGR = 2; e.passe = 0.84; e.ritmo = 0.86; e.lesoes = 1.15; break
-    case 'seco': e.fisico = -0.25; e.remate = 1.03; e.passe = 1.015; e.ritmo = 1.03; break
-    case 'gelado': e.remate = 0.94; e.lesoes = 1.5; e.erroGR = 1.5; e.passe = 0.92; e.ritmo = 0.92; break
+    case 'pesado': e.fisico = 0.4; e.remate *= 0.96; e.cansaco = 1.25; e.passe = 0.93; e.ritmo = 0.93; break
+    case 'encharcado': e.fisico = 0.7; e.remate *= 0.92; e.cansaco = 1.4; e.longe = 1.35; e.erroGR = 2; e.passe = 0.84; e.ritmo = 0.86; e.lesoes *= 1.15; break
+    case 'seco': e.fisico = -0.25; e.remate *= 1.03; e.passe = 1.015; e.ritmo = 1.03; break
+    case 'gelado': e.remate *= 0.94; e.lesoes *= 1.5; e.erroGR = 1.5; e.passe = 0.92; e.ritmo = 0.92; break
   }
   // Vento: o efeito nos remates de longe depende de quem o tem nas costas (ver ladoComVento); aqui só o passe.
   if (c.tempo === 'vento') e.passe *= 0.95

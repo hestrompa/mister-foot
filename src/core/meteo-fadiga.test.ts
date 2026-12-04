@@ -118,7 +118,7 @@ describe('meteorologia e relvado no jogo', () => {
     expect(ladoComVento(0, 0)).toBeUndefined()
     const m = gerarMundo(5)
     let favor = 0, contra = 0
-    for (let i = 0; i < 160; i++) {
+    for (let i = 0; i < 480; i++) {
       const e = novo(m, 300 + i, COND('vento', 'bom', 15, 1))
       ate(m, e, 200)
       for (const ev of e.partida.eventos) {
@@ -127,6 +127,7 @@ describe('meteorologia e relvado no jogo', () => {
         else contra++
       }
     }
+    // 480 jogos: com 160 havia só uns 20 golos de longe e o acaso decidia o rácio.
     expect(favor).toBeGreaterThan(contra * 1.4)
   })
 

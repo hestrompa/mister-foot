@@ -3,6 +3,7 @@ import type { Clube, Mundo } from '../core/types'
 import type { Lado } from '../core/partida'
 import type { Condicoes, Relvado, Tempo } from '../core/condicoes'
 import { bolaEm, caricasEm, COMPRIMENTO, LARGURA, POSTES, RAIO, T_MACAS, TEXTO_FESTA, type AcaoRep, type CenaRepeticao } from '../core/repeticao'
+import { NOME_MOTIVO } from '../core/var'
 import './repeticao.css'
 
 /** Margem à volta do campo (m): relva, placas e bancada. */
@@ -210,6 +211,8 @@ export function Repeticao2D({ cena, mundo, casa, fora, fim, rotuloFim = 'Continu
   const [marco, setMarco] = useState(emDireto ? 0 : 2)
   const marcoRef = useRef(marco)
   const [camara, setCamara] = useState<Camara>(lerCamara)
+  /** VAR no fim da repetição: 0 ainda não, 1 a verificar (imagem parada), 2 decidido. */
+  const [varFase, setVarFase] = useState<0 | 1 | 2>(0)
   /** Câmara lenta no lance todo (não só no remate). */
   const [lentaTudo, setLentaTudo] = useState(lerLenta)
   const lentaRef = useRef(lentaTudo)
@@ -476,6 +479,36 @@ export function Repeticao2D({ cena, mundo, casa, fora, fim, rotuloFim = 'Continu
     /** Segunda vista do golo, atrás da baliza e em câmara lenta. */
     let angulo = false
     let tFimAngulo = 0
+    // VAR: depois do lance a imagem volta ao passe e pára (linhas do fora de jogo, ou o lance da falta).
+    const vr = cena.var
+    let varIni = -1, varFeito = false
+    const DUR_VAR = 4.8
+    const tLinha = (() => {
+      if (!vr) return 0
+      const iP = cena.passadorId != null ? cena.caricas.findIndex((c) => c.id === cena.passadorId) : -1
+      if (iP >= 0) {
+        for (let tt = cena.tRemate; tt >= 0; tt -= 0.05) {
+          const b = bolaEm(cena, tt), q = caricasEm(cena, tt)[iP]
+          if (Math.hypot(b.x - q[0], b.y - q[1]) < 1.6) return tt
+        }
+      }
+      return Math.max(0, cena.tRemate - (vr.motivo === 'foradejogo' ? 0.8 : 0.35))
+    })()
+    const acabar = () => {
+      if (vr && !varFeito) {
+        varFeito = true
+        varIni = performance.now()
+        t = tLinha
+        angulo = false
+        cam = null
+        setVarFase(1)
+        return
+      }
+      t = cena.duracao
+      parado = true
+      setAcabou(true)
+    }
+    setVarFase(0)
     const alvoCamara = (b: { x: number; y: number }) => {
       if (angulo) {
         // Atrás da baliza: a baliza fica em cima, perto.
@@ -785,16 +818,95 @@ export function Repeticao2D({ cena, mundo, casa, fora, fim, rotuloFim = 'Continu
         ctx.fillText('GOLO!', cv.width / 2, cv.height / 2)
         ctx.restore()
       }
+      // VAR: imagem parada no passe, as linhas (ou o lance) e a decisão.
+      if (vr && varIni >= 0) {
+        const s = (performance.now() - varIni) / 1000
+        const fs = Math.max(12 * dpr, Math.min(cv.width * 0.035, 26 * dpr))
+        ctx.save()
+        ctx.fillStyle = 'rgba(8,18,48,0.32)'
+        ctx.fillRect(0, 0, cv.width, cv.height)
+        const yAt = iR >= 0 ? ps[iR][1] : LARGURA / 2
+        const xAt0 = iR >= 0 ? ps[iR][0] : COMPRIMENTO - 11
+        const linha = (x: number, cor: string) => {
+          const a = P(x, -1), b = P(x, LARGURA + 1)
+          ctx.strokeStyle = cor
+          ctx.lineWidth = Math.max(2, 2.2 * dpr)
+          ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke()
+        }
+        const anel = (x: number, y: number, cor: string, txt: string) => {
+          const c = P(x, y)
+          const r = Math.max(10 * dpr, RAIO * 2.2 * esc * (cam?.z ?? 1))
+          ctx.strokeStyle = cor
+          ctx.lineWidth = Math.max(2, 2.5 * dpr)
+          ctx.beginPath(); ctx.arc(c.x, c.y, r, 0, Math.PI * 2); ctx.stroke()
+          ctx.font = `800 ${Math.round(fs * 0.8)}px system-ui, sans-serif`
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
+          ctx.lineWidth = Math.max(2, fs * 0.15); ctx.strokeStyle = '#0a0e14'; ctx.fillStyle = cor
+          ctx.strokeText(txt, c.x, c.y - r - fs * 0.6)
+          ctx.fillText(txt, c.x, c.y - r - fs * 0.6)
+        }
+        if (vr.motivo === 'foradejogo') {
+          // Penúltimo defensor (o guarda-redes costuma ser o último) e o avançado no momento do passe.
+          const xs = cena.caricas.map((c, i) => (c.lado !== atac ? ps[i][0] : -1)).filter((v) => v >= 0).sort((a, b) => b - a)
+          const xDef = xs[1] ?? xs[0] ?? COMPRIMENTO - 11
+          const m = vr.margem ?? 0
+          const xAt = m > 0 ? Math.max(xAt0, xDef + Math.max(0.35, m * 0.03)) : Math.min(xAt0, xDef - Math.max(0.3, -m * 0.03))
+          if (s > 0.5) linha(xDef, '#4fc3f7')
+          if (s > 1.2) {
+            const cor = m > 0 ? '#ff5252' : '#69f0ae'
+            linha(xAt, cor)
+            anel(xAt, yAt, cor, `${Math.abs(m)} cm`)
+          }
+        } else if (s > 0.6) {
+          anel(xAt0, yAt, '#ffd54f', vr.motivo === 'falta' ? 'Falta?' : vr.motivo === 'mao' ? 'Mão?' : `${NOME_MOTIVO[vr.motivo]}?`)
+        }
+        // Caixa do VAR em cima; a decisão no fim.
+        const titulo = vr.pedido ? 'REVISÃO PEDIDA' : 'VAR'
+        const sub = s < 2.6 ? `A verificar: ${NOME_MOTIVO[vr.motivo]}...` : vr.decisao === 'anulado' ? `Decisão: ${NOME_MOTIVO[vr.motivo]}` : 'Decisão: lance legal'
+        ctx.font = `900 ${Math.round(fs)}px system-ui, sans-serif`
+        const tw = Math.max(ctx.measureText(titulo).width, (ctx.font = `700 ${Math.round(fs * 0.7)}px system-ui, sans-serif`, ctx.measureText(sub).width))
+        const bx = fs * 0.6, by = fs * 0.6, bw = tw + fs * 1.4, bh = fs * 2.3
+        ctx.fillStyle = 'rgba(10,14,22,0.88)'
+        ctx.fillRect(bx, by, bw, bh)
+        ctx.fillStyle = '#3d7bff'
+        ctx.fillRect(bx, by, fs * 0.25, bh)
+        ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillStyle = '#fff'
+        ctx.font = `900 ${Math.round(fs)}px system-ui, sans-serif`
+        ctx.fillText(titulo, bx + fs * 0.6, by + fs * 0.25)
+        ctx.font = `700 ${Math.round(fs * 0.7)}px system-ui, sans-serif`
+        ctx.fillStyle = '#c9d4e3'
+        ctx.fillText(sub, bx + fs * 0.6, by + fs * 1.35)
+        if (s > 2.6) {
+          const f = Math.min(1, (s - 2.6) / 0.3)
+          const txt = vr.decisao === 'anulado' ? 'GOLO ANULADO' : 'GOLO VALIDADO'
+          ctx.globalAlpha = f
+          ctx.font = `900 ${Math.round(Math.min(cv.width * 0.1, cv.height * 0.15))}px system-ui, sans-serif`
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
+          ctx.lineWidth = Math.max(3, cv.height * 0.012)
+          ctx.strokeStyle = '#0a0e14'
+          ctx.fillStyle = vr.decisao === 'anulado' ? '#ff5252' : '#69f0ae'
+          ctx.strokeText(txt, cv.width / 2, cv.height / 2)
+          ctx.fillText(txt, cv.width / 2, cv.height / 2)
+        }
+        ctx.restore()
+      }
     }
     const passo = (agora: number) => {
       const dtR = Math.min(0.05, (agora - ultimo) / 1000)
       ultimo = agora
       // Câmara lenta no remate (não no campo ao vivo) e na segunda vista do golo.
+      if (varIni >= 0) {
+        ultimo = agora
+        if ((agora - varIni) / 1000 >= DUR_VAR) { varIni = -1; setVarFase(2); revelarRef.current?.(); acabar() }
+        desenhar()
+        if (!parado) raf = requestAnimationFrame(passo)
+        return
+      }
       const lenta = !cena.ambiente && (angulo || (t > cena.tRemate - 0.35 && t < cena.tFim + 0.25)) ? (angulo ? 0.4 : 0.5) : 1
       dtDesenho = parado ? 0 : dtR * velocidade * lenta * (lentaRef.current && !cena.ambiente && (!direto || marcoRef.current === 2) ? 0.45 : 1)
       if (!parado) {
         t += dtDesenho
-        if (angulo && t >= tFimAngulo) { t = cena.duracao; angulo = false; cam = null; parado = true; setAcabou(true) }
+        if (angulo && t >= tFimAngulo) { angulo = false; cam = null; acabar() }
         else if (golo && !angulo && t >= cena.duracao && tFimAngulo === 0) {
           // Golo: volta atrás e mostra outra vez, de trás da baliza.
           angulo = true
@@ -808,9 +920,9 @@ export function Repeticao2D({ cena, mundo, casa, fora, fim, rotuloFim = 'Continu
         if (m > marcoRef.current) {
           marcoRef.current = m
           setMarco(m)
-          if (m === 2) revelarRef.current?.()
+          if (m === 2 && !vr) revelarRef.current?.()
         }
-        if (!angulo && !parado && t >= cena.duracao) { t = cena.duracao; parado = true; setAcabou(true) }
+        if (!angulo && !parado && varIni < 0 && t >= cena.duracao) acabar()
       }
       desenhar()
       if (!parado) raf = requestAnimationFrame(passo)
@@ -837,7 +949,7 @@ export function Repeticao2D({ cena, mundo, casa, fora, fim, rotuloFim = 'Continu
     livre: `Livre perigoso para o ${lado.nome}...`, longe: `O ${lado.nome} arrisca de longe...`, penalti: `O ${lado.nome} entra na área...`,
   }
   const tipo = cena.incidente ? TIPO_INCIDENTE[cena.incidente.tipo] : cena.origem === 'penalti' && marco === 0 ? 'Jogada' : ORIGEM[cena.origem]
-  const texto = marco === 2 ? cena.texto : cena.origem === 'penalti' && marco === 1 ? `Penálti para o ${lado.nome}!` : TEASER[cena.origem]
+  const texto = cena.var && marco === 2 && varFase < 2 ? (varFase === 1 ? 'O VAR está a ver o lance...' : 'Golo! Mas o lance vai ser verificado...') : marco === 2 ? cena.texto : cena.origem === 'penalti' && marco === 1 ? `Penálti para o ${lado.nome}!` : TEASER[cena.origem]
   if (cena.ambiente) {
     return (
       <div className="cartao campo-vivo" data-testid="campo-vivo">

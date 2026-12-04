@@ -95,6 +95,19 @@ export function contarRemate(c: Contas, lance: Lance, clara: boolean, erroDef: b
   }
 }
 
+/** Desfaz o que `contarRemate` deu a um golo que acabou anulado (VAR ou pedido de revisão). */
+export function descontarGolo(c: Contas, lance: Lance): void {
+  const r = c[lance.rematadorId]
+  const pas = lance.passadorId != null ? c[lance.passadorId] : undefined
+  const gr = lance.guardaRedesId != null ? c[lance.guardaRedesId] : undefined
+  const df = lance.defensorId != null ? c[lance.defensorId] : undefined
+  const pen = lance.origem === 'penalti'
+  if (r) { r.g = Math.max(0, r.g - 1); r.p -= GOLO[r.pos] * (pen ? 0.55 : lance.origem === 'longe' || lance.esquema === 'direto' ? 1.15 : 1) }
+  if (pas) { pas.a = Math.max(0, pas.a - 1); pas.p -= ASSIST }
+  if (gr && pen) gr.p -= GOLO_CONTRA.GR * 0.7
+  if (df && !pen) df.p += 0.22
+}
+
 export function contarDesarme(x: ContaJogo | undefined): void {
   if (!x) return
   x.des++
