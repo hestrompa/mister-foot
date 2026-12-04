@@ -52,6 +52,10 @@ export interface Lance {
   estilo?: Estilo
   /** Recarga: antes deste remate houve outro (de `rematadorId`, servido por `passadorId`) que o guarda-redes defendeu para a frente ou bateu no poste. */
   recarga?: { rematadorId: number; desfecho: 'defesa' | 'poste'; passadorId?: number }
+  /** Livre direto que bateu na barreira. */
+  barreira?: boolean
+  /** A falta que deu o livre ou o penálti: quem a fez e quem a sofreu. */
+  falta?: { faltosoId: number; sofreuId: number }
 }
 
 export type TipoEvento =
@@ -92,6 +96,9 @@ export interface EstatJogo {
   passes?: [number, number]
   /** Remates nascidos de contra-ataques. Jogos antigos não têm. */
   contras?: [number, number]
+  /** Faltas cometidas e foras de jogo (de quem ataca). Jogos antigos não têm. */
+  faltas?: [number, number]
+  foras?: [number, number]
 }
 
 export interface Partida {

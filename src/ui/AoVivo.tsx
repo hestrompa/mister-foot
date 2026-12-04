@@ -7,11 +7,12 @@ import type { Jogo } from '../core/types'
 import { FORMACOES, type EventoJogo, type Formacao, type Lado, type LinhaTabela, type Partida, type Postura } from '../core/partida'
 import { escalarIA } from '../core/tatica'
 import { efeitoDecisao, registarDecisao } from '../core/decisoes'
-import { estilosDoJogo, mudarEstilo, avancarComPenalti, batedorPenaltiAuto, escolherBatedorPenalti, avancarMinuto, cartoesDoJogo, condicoesDoJogo, mudarOrdem, ordemDe, definirAutoSub, lancesDoMinuto, mudarFormacao, notasDoJogo, posseDoMinuto, iniciarJogo, mudarPostura, mudarMarcacao, mudarPosicoes, reporPosicoes, substituir, type EstadoJogo } from '../core/motor'
+import { estilosDoJogo, mudarEstilo, avancarComPenalti, batedorPenaltiAuto, escolherBatedorPenalti, avancarMinuto, cartoesDoJogo, condicoesDoJogo, mudarOrdem, ordemDe, definirAutoSub, lancesDoMinuto, mudarFormacao, notasDoJogo, posseDoMinuto, iniciarJogo, mudarPostura, mudarMarcacao, mudarLinha, mudarFaltaTatica, mudarPosicoes, reporPosicoes, substituir, type EstadoJogo } from '../core/motor'
 import { formacaoPredefinida } from '../core/posicoes'
 import { CampoTatico } from './CampoTatico'
 import { Cartao, MelhorEmCampo, Nota, NotasEquipa } from './Nota'
-import { BolasParadasVivo, EscolhaEstilo, EscolhaMarcacao, InstrucoesIndividuais } from './PlanoJogo'
+import { BolasParadasVivo, EscolhaEstilo, EscolhaLinha, EscolhaMarcacao, InstrucoesIndividuais } from './PlanoJogo'
+import { NOME_LINHA } from '../core/plano'
 import { NOME_ESTILO } from '../core/plano'
 import { concluirJornada, indisponiveisDe, partidasDaJornada, tabela } from '../core/epoca'
 import { Emblema } from './Emblema'
@@ -172,7 +173,8 @@ export function AoVivo({ jogo, guardar, continuar }: { jogo: Jogo; guardar: () =
         }
         evs = r.evs
         const pg = lancesDoMinuto(e).perigo
-        if (pg) perigos.current.push({ depois: e.partida.eventos.length, minuto: e.minuto, lado: pg.lado, texto: pg.texto })
+        // A falta perto da área já fica no relato (evento): o perigo só serve ao 2D.
+        if (pg && pg.tipo !== 'falta') perigos.current.push({ depois: e.partida.eventos.length, minuto: e.minuto, lado: pg.lado, texto: pg.texto })
       } else evs = avancarMinuto(mundo, e)
       for (const ev of evs) {
         if (ev.tipo === 'fim') feitos.current.add(e.partida.id)
@@ -349,6 +351,8 @@ export function AoVivo({ jogo, guardar, continuar }: { jogo: Jogo; guardar: () =
         {mp.estat.passes && <Estat t="Passes" a={`${mp.estat.passes[0]}`} b={`${mp.estat.passes[1]}`} pa={mp.estat.passes[0]} pb={mp.estat.passes[1]} />}
         {(mp.estat.contras?.[0] || mp.estat.contras?.[1]) ? <Estat t="Contra-ataques" a={`${mp.estat.contras![0]}`} b={`${mp.estat.contras![1]}`} pa={mp.estat.contras![0]} pb={mp.estat.contras![1]} /> : null}
         <Estat t="Remates" a={`${mp.estat.remates[0]} (${mp.estat.rematesBaliza[0]})`} b={`${mp.estat.remates[1]} (${mp.estat.rematesBaliza[1]})`} pa={mp.estat.remates[0]} pb={mp.estat.remates[1]} />
+        {mp.estat.faltas && <Estat t="Faltas" a={`${mp.estat.faltas[0]}`} b={`${mp.estat.faltas[1]}`} pa={mp.estat.faltas[0]} pb={mp.estat.faltas[1]} />}
+        {(mp.estat.foras?.[0] || mp.estat.foras?.[1]) ? <Estat t="Foras de jogo" a={`${mp.estat.foras![0]}`} b={`${mp.estat.foras![1]}`} pa={mp.estat.foras![0]} pb={mp.estat.foras![1]} /> : null}
       </div>
     </div>
   )
@@ -526,6 +530,9 @@ export function PainelSubs({ jogo, estado, lado, fase, lesionado, retomar, atual
       </div>
       <EscolhaEstilo valor={esc.plano?.estilo} mudar={(st) => { mudarEstilo(mundo, estado, lado, st); registarDecisao(estado, lado, `estilo ${NOME_ESTILO[st ?? 'misto'].toLowerCase()}`); atualizar() }} />
       <EscolhaMarcacao valor={esc.plano?.marcacao ?? 'zona'} mudar={(m) => { mudarMarcacao(estado, lado, m); registarDecisao(estado, lado, m === 'pressao' ? 'pressão alta' : m === 'homem' ? 'marcação ao homem' : 'marcação à zona'); atualizar() }} />
+      <EscolhaLinha valor={esc.plano?.linha} faltaTatica={!!esc.plano?.faltaTatica}
+        mudar={(l) => { mudarLinha(estado, lado, l); registarDecisao(estado, lado, `linha ${NOME_LINHA[l].toLowerCase()}`); atualizar() }}
+        mudarFalta={(v) => { mudarFaltaTatica(estado, lado, v); registarDecisao(estado, lado, v ? 'faltas táticas' : 'sem faltas táticas'); atualizar() }} />
       <BolasParadasVivo jogo={jogo} esc={esc} mudar={(p, t) => { esc.plano = p; registarDecisao(estado, lado, t); atualizar() }} />
       <InstrucoesIndividuais jogo={jogo} esc={esc} escAdv={estado.escalacoes[lado === 'casa' ? 'fora' : 'casa']}
         set={(p, t) => { esc.plano = p; registarDecisao(estado, lado, t); atualizar() }} />

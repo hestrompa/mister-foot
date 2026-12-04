@@ -13,6 +13,8 @@ export type EsquemaLivre = 'direto' | 'cruzar'
 export type Instrucao = 'subir' | 'segurar' | 'rematar' | 'marcar'
 /** Estilo de jogo com bola. Sem estilo, a equipa mistura um pouco de tudo. A pressão alta é uma marcação. */
 export type Estilo = 'posse' | 'direto' | 'contra'
+/** Altura da linha defensiva (ausente = média). */
+export type LinhaDefensiva = 'alta' | 'media' | 'baixa'
 
 export interface PlanoJogo {
   /** Como a equipa joga com bola (ausente = misto). */
@@ -20,6 +22,10 @@ export interface PlanoJogo {
   marcacao?: Marcacao
   canto?: EsquemaCanto
   livre?: EsquemaLivre
+  /** Linha defensiva: alta (armadilha do fora de jogo, espaço nas costas) ou baixa (área cheia, mais remates de fora). Ausente = média. */
+  linha?: LinhaDefensiva
+  /** Cortar os contra-ataques com falta (mais amarelos, menos contra-ataques sofridos). */
+  faltaTatica?: boolean
   /** Quem bate livres diretos e penáltis (se estiver em campo). */
   batedor?: number
   /** Instruções individuais por id de jogador (sem entrada = jogo normal). */
@@ -34,6 +40,14 @@ export const DICA_MARCACAO: Record<Marcacao, string> = {
   homem: 'Cada defesa cola a um avançado. Rende com bons defensores; sofre com avançados mais rápidos do que os teus centrais.',
   pressao: 'Recuperar a bola lá à frente: mais bola e mais remates, mas cansa e deixa espaço nas costas. Pede velocidade e físico.',
 }
+export const LINHAS: LinhaDefensiva[] = ['baixa', 'media', 'alta']
+export const NOME_LINHA: Record<LinhaDefensiva, string> = { baixa: 'Baixa', media: 'Média', alta: 'Alta' }
+export const DICA_LINHA: Record<LinhaDefensiva, string> = {
+  baixa: 'Defesas junto à área: quase não há bolas nas costas nem foras de jogo, mas o adversário remata mais de fora e ganha mais livres à entrada da área.',
+  media: 'Linha equilibrada: nem muito espaço nas costas, nem a área cheia.',
+  alta: 'Defesas subidos: o bloco fica curto e a armadilha do fora de jogo apanha muitos avançados. Contra avançados rápidos, a bola nas costas é um perigo (pede centrais rápidos).',
+}
+export const DICA_FALTA_TATICA = 'Quando o adversário sai em contra-ataque, alguém faz falta para o travar: sofre menos contra-ataques, mas vê mais amarelos.'
 export const ESTILOS: Estilo[] = ['posse', 'direto', 'contra']
 export const NOME_ESTILO: Record<Estilo | 'misto', string> = { misto: 'Misto', posse: 'Posse de bola', direto: 'Jogo direto', contra: 'Contra-ataque' }
 export const DICA_ESTILO: Record<Estilo | 'misto', string> = {
@@ -166,7 +180,15 @@ export function planoIA(mundo: Mundo, esc: Escalacao, escAdv: Escalacao | undefi
   const estilo = estiloIA(defs, meds, avs, esc.postura)
   // Bloco baixo e pressão alta não combinam: quem espera atrás marca à zona.
   if (estilo === 'contra' && marcacao === 'pressao') marcacao = 'zona'
-  const plano: PlanoJogo = { ...(estilo ? { estilo } : {}), marcacao, canto, livre, ...(bat ? { batedor: bat.id } : {}) }
+  // Linha: bloco baixo para quem espera atrás ou tem centrais lentos contra avançados rápidos;
+  // linha alta para quem pressiona com centrais tão rápidos como os avançados deles.
+  let linha: LinhaDefensiva | undefined
+  if (estilo === 'contra' || velAvAdv - velDef >= 5) linha = 'baixa'
+  else if (marcacao === 'pressao' && velDef >= velAvAdv - 1) linha = 'alta'
+  const plano: PlanoJogo = {
+    ...(estilo ? { estilo } : {}), marcacao, canto, livre, ...(bat ? { batedor: bat.id } : {}),
+    ...(linha ? { linha } : {}), ...(linha === 'alta' ? { faltaTatica: true } : {}),
+  }
   // Quem joga à defesa contra um craque põe o médio mais defensivo a marcá-lo.
   if (escAdv && esc.postura === 'defensiva') {
     const craque = escAdv.titulares.map((id) => mundo.jogadores[id]).find((j) => j?.craque && j.posicao !== 'GR' && j.posicao !== 'DEF')

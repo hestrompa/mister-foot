@@ -298,9 +298,9 @@ describe('variedade dos lances 2D', () => {
 
 describe('minutos de perigo sem remate e cantos ensaiados no 2D', () => {
   const base = { minuto: 30, posturas: { casa: 'equilibrada', fora: 'equilibrada' } as const }
-  const TIPOS: Perigo['tipo'][] = ['corte', 'desarme', 'foradejogo', 'gr', 'pressao', 'livre']
+  const TIPOS: Perigo['tipo'][] = ['corte', 'desarme', 'foradejogo', 'gr', 'pressao', 'livre', 'falta']
   const ACAO: Record<Perigo['tipo'], AcaoRep['tipo'][]> = {
-    corte: ['corte', 'cabeca'], desarme: ['desarme'], foradejogo: ['foradejogo'], gr: ['agarra'], pressao: ['pressao'], livre: ['livre'],
+    corte: ['corte', 'cabeca'], desarme: ['desarme'], foradejogo: ['foradejogo'], gr: ['agarra'], pressao: ['pressao'], livre: ['livre'], falta: ['falta'],
   }
   it('cada tipo encena a sua ação, continua do minuto anterior e não tem saltos', () => {
     let c = criarAmbiente({ ...base, emCampo, posse: 'casa', semente: 3 })

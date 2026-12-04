@@ -4,7 +4,7 @@ import type { Jogo } from '../core/types'
 import type { Escalacao } from '../core/partida'
 import { atributo } from '../core/atributos'
 import {
-  comInstrucao, DICA_ESTILO, ESTILOS, NOME_ESTILO, type Estilo, DICA_CANTO, DICA_INSTRUCAO, DICA_MARCACAO, NOME_CANTO, NOME_INSTRUCAO, NOME_LIVRE, NOME_MARCACAO,
+  comInstrucao, DICA_FALTA_TATICA, DICA_LINHA, LINHAS, NOME_LINHA, type LinhaDefensiva, DICA_ESTILO, ESTILOS, NOME_ESTILO, type Estilo, DICA_CANTO, DICA_INSTRUCAO, DICA_MARCACAO, NOME_CANTO, NOME_INSTRUCAO, NOME_LIVRE, NOME_MARCACAO,
   type EsquemaCanto, type EsquemaLivre, type Instrucao, type Marcacao, type PlanoJogo,
 } from '../core/plano'
 import './plano.css'
@@ -43,6 +43,24 @@ export function EscolhaMarcacao({ valor, mudar }: { valor: Marcacao; mudar: (m: 
   )
 }
 
+/** Linha defensiva e faltas táticas (pré-jogo e ao vivo). undefined = média. */
+export function EscolhaLinha({ valor, faltaTatica, mudar, mudarFalta }: { valor: LinhaDefensiva | undefined; faltaTatica: boolean; mudar: (l: LinhaDefensiva) => void; mudarFalta: (v: boolean) => void }) {
+  const atual = valor ?? 'media'
+  return (
+    <div className="campo" data-testid="linha-defensiva">Linha defensiva
+      <div className="grupo-botoes">
+        {LINHAS.map((l) => (
+          <button key={l} className={`botao ${atual === l ? 'ativo' : ''}`} onClick={() => mudar(l)}>{NOME_LINHA[l]}</button>
+        ))}
+        <button className={`botao ${faltaTatica ? 'ativo' : ''}`} data-testid="falta-tatica" onClick={() => mudarFalta(!faltaTatica)}>
+          {faltaTatica ? 'Faltas táticas: sim' : 'Faltas táticas: não'}
+        </button>
+      </div>
+      <span className="plano-dica">{DICA_LINHA[atual]}{faltaTatica ? ` ${DICA_FALTA_TATICA}` : ''}</span>
+    </div>
+  )
+}
+
 export function PlanoJogoCartao({ jogo, mudar, escAdv }: { jogo: Jogo; mudar: (e: Escalacao) => void; escAdv?: Escalacao }) {
   const { mundo } = jogo
   const esc = jogo.escalacao
@@ -57,6 +75,9 @@ export function PlanoJogoCartao({ jogo, mudar, escAdv }: { jogo: Jogo; mudar: (e
       <h3 className="sub-tit">Plano de jogo</h3>
       <EscolhaEstilo valor={plano.estilo} mudar={(e) => { const p = { ...plano }; if (e) p.estilo = e; else delete p.estilo; set(p) }} />
       <EscolhaMarcacao valor={plano.marcacao ?? 'zona'} mudar={(m) => set({ ...plano, marcacao: m })} />
+      <EscolhaLinha valor={plano.linha} faltaTatica={!!plano.faltaTatica}
+        mudar={(l) => { const p = { ...plano }; if (l === 'media') delete p.linha; else p.linha = l; set(p) }}
+        mudarFalta={(v) => { const p = { ...plano }; if (v) p.faltaTatica = true; else delete p.faltaTatica; set(p) }} />
       <div className="campo">Cantos
         <div className="grupo-botoes">
           {CANTOS.map((c) => (

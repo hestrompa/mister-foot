@@ -94,6 +94,8 @@ export function Ficha({ f, voltar }: { f: FichaJogo; voltar: () => void }) {
             {linha('Remates', s.remates)}
             {linha('À baliza', s.rematesBaliza)}
             {linha('Cantos', s.cantos)}
+            {s.faltas && linha('Faltas', s.faltas)}
+            {s.foras && linha('Foras de jogo', s.foras)}
             {linha('Amarelos', s.amarelos)}
             {linha('Vermelhos', s.vermelhos)}
           </tbody></table>

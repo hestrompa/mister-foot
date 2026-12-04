@@ -10,7 +10,7 @@ import { fatorFisico, riscoLesao, sortearLesao } from './lesoes'
 import { fatorFaltaPers, personalidadeDe } from './personalidade'
 import { atributo, fatores, notaNaPosicao, type FatoresMotor } from './atributos'
 import { fatorForaDaPosicao } from './polivalencia'
-import { EFEITO_INSTRUCAO, fatorMarcado, NOME_ESTILO, TEXTO_ESTILO, type Estilo, type Instrucao, type Marcacao, type PlanoJogo } from './plano'
+import { EFEITO_INSTRUCAO, fatorMarcado, NOME_ESTILO, TEXTO_ESTILO, type Estilo, type Instrucao, type LinhaDefensiva, type Marcacao, type PlanoJogo } from './plano'
 import { condicoesDe, efeitosDe, type Condicoes } from './condicoes'
 import { calcularNotas, contarCartao, contarDesarme, contarPerda, contarRemate, novaConta, type ContaJogo, type Contas } from './notas'
 
@@ -82,12 +82,14 @@ interface Extra {
   porCima?: Lado
   /** Recargas (bola que sobra de uma defesa ou do poste), por lado. */
   recargas?: [number, number]
+  /** Livre ganho perto da área no minuto anterior, por bater: frontal (remate direto ou cruzamento) ou lateral (cruzamento). */
+  livrePendente?: { lado: Lado; zona: 'frontal' | 'lateral'; faltosoId: number; sofreuId: number; corredor: -1 | 0 | 1 }
 }
 
 /** Jogada de perigo que não acaba em remate. Gerada à parte (não mexe no gerador do jogo nem no resultado). */
 export interface Perigo {
   lado: Lado
-  tipo: 'corte' | 'desarme' | 'foradejogo' | 'gr' | 'pressao' | 'livre'
+  tipo: 'corte' | 'desarme' | 'foradejogo' | 'gr' | 'pressao' | 'livre' | 'falta'
   atacanteId: number
   defensorId?: number
   /** Batedor do livre (bola parada ensaiada). */
@@ -121,6 +123,35 @@ const P_SOBRA_DEFESA = 0.16
 const P_SOBRA_POSTE = 0.4
 const P_ALIVIO_RECARGA = 0.35
 const CONVERSAO_RECARGA = 0.3
+/** Faltas por equipa e por minuto (antes da marcação e de quem corre atrás da bola), e o que cada uma dá. */
+const P_FALTA = 0.125
+const P_CARTAO_FALTA = 0.13
+const P_VERMELHO_FALTA = 0.0025
+/** Falta de quem defende: à entrada da área (livre frontal) ou junto à área, de lado (livre para cruzar). */
+const P_LIVRE_FRONTAL = 0.15
+const P_LIVRE_LATERAL = 0.11
+/** Livre cruzado que chega a uma cabeça; livre direto que bate na barreira (dividido pelo remate do batedor). */
+const P_LIVRE_CABECA = 0.42
+const P_BARREIRA = 0.3
+/** Penálti: amarelo / vermelho para quem o faz (anula uma ocasião clara). */
+const P_AMARELO_PENALTI = 0.3
+const P_VERMELHO_PENALTI = 0.03
+/** Falta tática a cortar um contra-ataque: sem ordem e com ordem do mister; amarelo quase sempre. */
+const P_FALTA_TATICA = 0.12
+const P_FALTA_TATICA_ORDEM = 0.3
+const P_AMARELO_TATICA = 0.85
+/** Passe nas costas numa jogada corrida (no contra-ataque é sempre). */
+const P_PASSE_COSTAS = 0.3
+/**
+ * Linha defensiva de quem defende: contra-ataques e bolas nas costas sofridos, armadilha do fora de jogo,
+ * quanto vale a bola nas costas que passa, remates de fora sofridos, livres perto da área, penáltis e meio-campo.
+ */
+export const LINHA: Record<LinhaDefensiva, { costas: number; foraJogo: number; isolado: number; longe: number; perigo: number; pen: number; meio: number }> = {
+  alta: { costas: 1.3, foraJogo: 0.26, isolado: 1.3, longe: 0.9, perigo: 0.85, pen: 0.9, meio: 1.02 },
+  media: { costas: 1, foraJogo: 0.12, isolado: 1, longe: 1, perigo: 1, pen: 1, meio: 1 },
+  baixa: { costas: 0.55, foraJogo: 0.04, isolado: 0.85, longe: 1.2, perigo: 1.2, pen: 1.1, meio: 0.98 },
+}
+const linhaDe = (pl?: PlanoJogo) => LINHA[pl?.linha ?? 'media']
 const RELATO_POR_CIMA = [
   'encosta o adversário lá atrás.',
   'a bola anda sempre perto da área deles.',
@@ -523,6 +554,8 @@ export function avancarMinuto(mundo: Mundo, estado: EstadoJogo): EventoJogo[] {
 
   const campo = { casa: emCampo(mundo, estado, 'casa'), fora: emCampo(mundo, estado, 'fora') }
   const set = { casa: setores(mundo, estado, 'casa', campo.casa), fora: setores(mundo, estado, 'fora', campo.fora) }
+  // Linha alta: o bloco fica curto e o meio-campo ganha; linha baixa: a equipa parte-se e o meio perde.
+  for (const l of LADOS) set[l] = { ...set[l], meio: set[l].meio * linhaDe(estado.escalacoes[l].plano).meio }
   // Nota: minutos e posição de quem está em campo; o gerador da nota é separado do do jogo.
   const cs = (x.contas ??= {})
   const rn = rngLeve(x.rngNota ?? (((estado.rng ^ 0x5bd1e995) >>> 0) || 1))
@@ -536,6 +569,27 @@ export function avancarMinuto(mundo: Mundo, estado: EstadoJogo): EventoJogo[] {
   }
   const conta = (c: EmCampo | undefined): ContaJogo | undefined => (c ? cs[c.j.id] : undefined)
   let houveRemate = false
+  /** O motor já pôs um lance sem remate para o 2D (fora de jogo, livre aliviado): o perigo decorativo não o tapa. */
+  let perigoMotor = false
+  /** Cartão a um jogador em campo: amarelo (o segundo expulsa) ou vermelho direto. */
+  const darCartao = (lado: Lado, c: EmCampo, tipo: 'amarelo' | 'vermelho', motivo = '') => {
+    const il = idx(lado), id = c.j.id
+    if (estado.fora.includes(id)) return
+    if (tipo === 'amarelo') x.amarelosJogo[id] = (x.amarelosJogo[id] ?? 0) + 1
+    if (tipo === 'amarelo') p.estat.amarelos[il]++
+    if (tipo === 'amarelo' && x.amarelosJogo[id] < 2) {
+      contarCartao(cs[id], 'amarelo')
+      evs.push({ minuto: min, tipo: 'amarelo', lado, jogadorId: id, texto: `Amarelo para ${c.j.curto}${motivo} (${sigla(lado)}).` })
+      return
+    }
+    p.estat.vermelhos[il]++
+    x.expulsos.push(id)
+    estado.fora.push(id)
+    contarCartao(cs[id], tipo === 'amarelo' ? 'segundo' : 'direto')
+    evs.push({ minuto: min, tipo: 'vermelho', lado, jogadorId: id, texto: tipo === 'amarelo' ? `Segundo amarelo para ${c.j.curto}${motivo}. Expulso! (${sigla(lado)})` : `Vermelho direto para ${c.j.curto}${motivo}! (${sigla(lado)})` })
+    const r = reagirExpulsao(mundo, estado, lado, c)
+    if (r) evs.push(...r)
+  }
 
   // Posse: decide o meio-campo.
   // Estilo contra marcação: a bola longa salta por cima da pressão alta; quem joga em posse com
@@ -576,7 +630,10 @@ export function avancarMinuto(mundo: Mundo, estado: EstadoJogo): EventoJogo[] {
   // Um canto ganho no minuto anterior bate-se agora: a bola é de quem o ganhou.
   const cp = min === 46 ? undefined : x.cantoPendente
   x.cantoPendente = undefined
-  const atac: Lado = cp ?? (rng.chance(posseCasa) ? 'casa' : 'fora')
+  // Um livre ganho perto da área no minuto anterior também se bate agora.
+  const lp = min === 46 || cp ? undefined : x.livrePendente
+  x.livrePendente = undefined
+  const atac: Lado = cp ?? lp?.lado ?? (rng.chance(posseCasa) ? 'casa' : 'fora')
   x.posseMinuto = atac
   x.remateMinuto = undefined
   x.cantoMinuto = undefined
@@ -586,6 +643,7 @@ export function avancarMinuto(mundo: Mundo, estado: EstadoJogo): EventoJogo[] {
   const def = outro(atac)
   const sa = set[atac], sd = set[def]
   const plA = estado.escalacoes[atac].plano, plD = estado.escalacoes[def].plano
+  const linhaD = linhaDe(plD)
   const mcA = plA?.marcacao, mcD = plD?.marcacao
   // Avançados rápidos contra centrais lentos: mais contra-ataques e, contra marcação individual, menos defesa.
   const fVel = clamp(velMedia(campo[atac], 'AV') / velMedia(campo[def], 'DEF'), 0.7, 1.4)
@@ -604,15 +662,40 @@ export function avancarMinuto(mundo: Mundo, estado: EstadoJogo): EventoJogo[] {
     * (1 + PESO_IMPETO_REMATE * impetoDe(x, atac))
   // O canto: dá remate se alguém ganha a bola no ar (físico de quem ataca contra o de quem defende).
   let cantoRemate = false
+  const top = (cs2: EmCampo[]) => {
+    const v = cs2.filter((c) => c.pos !== 'GR').map((c) => c.f.fis).sort((a, b) => b - a).slice(0, 3)
+    return v.length ? v.reduce((s2, y) => s2 + y, 0) / v.length : 1
+  }
   if (cp) {
-    const top = (cs2: EmCampo[]) => {
-      const v = cs2.filter((c) => c.pos !== 'GR').map((c) => c.f.fis).sort((a, b) => b - a).slice(0, 3)
-      return v.length ? v.reduce((s2, y) => s2 + y, 0) / v.length : 1
-    }
     cantoRemate = rng.chance(clamp(P_CANTO_REMATE * Math.pow(top(campo[atac]) / top(campo[def]), 1.5) * efc.cabeca, 0.15, 0.6))
     if (!cantoRemate) x.cantoMinuto = atac
   }
-  if (cantoRemate || (!cp && rng.chance(clamp(TAXA_REMATE * fRemate * efc.remate * Math.pow(q, 0.5), 0.05, 0.6)))) {
+  // O livre: o batedor do plano (senão o melhor remate, no frontal, ou o melhor passe, no lateral).
+  // Frontal com remate direto vai sempre à baliza (ou à barreira); cruzado só dá remate se alguém ganhar no ar.
+  let livreRemate = false
+  let livreEsq: Lance['esquema'] | undefined
+  let livreBat: EmCampo | undefined
+  if (lp) {
+    const at = campo[atac].filter((c) => c.pos !== 'GR')
+    livreBat = (plA?.batedor != null ? at.find((c) => c.j.id === plA.batedor) : undefined)
+      ?? at.slice().sort((a, b) => (lp.zona === 'frontal' ? b.f.rem - a.f.rem : b.f.pas - a.f.pas))[0]
+    livreEsq = lp.zona === 'lateral' ? 'cruzar' : plA?.livre ?? (livreBat && livreBat.f.rem >= top(campo[atac]) ? 'direto' : 'cruzar')
+    livreRemate = livreEsq === 'direto' ? !!livreBat
+      : rng.chance(clamp(P_LIVRE_CABECA * Math.pow(top(campo[atac]) / top(campo[def]), 1.5) * efc.cabeca * (livreBat ? livreBat.f.pas ** 0.5 : 1), 0.15, 0.65))
+    if (!livreRemate && livreBat) {
+      // Livre aliviado: o melhor no ar deles corta (só relato e 2D).
+      const dfs = campo[def].filter((c) => c.pos !== 'GR')
+      const cort = dfs.slice().sort((a, b) => b.f.fis - a.f.fis)[0]
+      const alvo = at.filter((c) => c !== livreBat).sort((a, b) => b.f.fis - a.f.fis)[0] ?? livreBat
+      const B = livreBat.j.curto, D = cort?.j.curto ?? 'a defesa'
+      perigoMotor = true
+      x.perigoMinuto = {
+        lado: atac, tipo: 'livre', atacanteId: alvo.j.id, ...(cort ? { defensorId: cort.j.id } : {}), batedorId: livreBat.j.id, esquema: livreEsq,
+        corredor: lp.corredor, texto: lp.zona === 'lateral' ? `Livre lateral de ${B} para a área, ${D} alivia de cabeça.` : `Livre à entrada da área (${sigla(atac)}): ${B} cruza e ${D} afasta.`,
+      }
+    }
+  }
+  if (cantoRemate || livreRemate || (!cp && !lp && rng.chance(clamp(TAXA_REMATE * fRemate * efc.remate * Math.pow(q, 0.5), 0.05, 0.6)))) {
     // Contra-ataques: aparecem mais contra quem sobe as linhas (e pressiona alto) e para quem espera atrás.
     const pa = pAtac, pd = estado.escalacoes[def].postura
     const pContra = 0.13 * fVel * (pd === 'ofensiva' ? 1.7 : pd === 'defensiva' ? 0.5 : 1) * (pa === 'defensiva' ? 1.35 : pa === 'ofensiva' ? 0.8 : 1)
@@ -620,22 +703,27 @@ export function avancarMinuto(mundo: Mundo, estado: EstadoJogo): EventoJogo[] {
       * fatorExposto(x, def, min, p.golos[1 - ia] - p.golos[ia])
       // Quem joga ao contra-ataque vive disto; quem tem a bola em posse deixa espaço nas costas ao perdê-la.
       * (estA === 'contra' ? 3 : estA === 'direto' ? 1.15 : estA === 'posse' ? 0.6 : 1) * (estD === 'posse' ? 1.2 : 1)
+      // Linha alta: mais espaço nas costas (e mais ainda contra avançados rápidos); linha baixa: quase nenhum.
+      * linhaD.costas * (plD?.linha === 'alta' ? fVel * fVel * (estA === 'direto' ? 1.2 : 1) : 1)
     const r = rng.next()
-    // O árbitro decide quantos penáltis marca (e a quem).
-    const pPen = 0.03 * efc.penaltis[ia]
+    // O penálti nasce de uma falta na área: mais com marcação individual, linha baixa (muita gente na área),
+    // defesas faltosos e avançados mais rápidos do que eles. O árbitro decide quantos marca.
+    const defsD = campo[def].filter((c) => c.pos === 'DEF' || c.pos === 'MED')
+    const faltososD = defsD.length ? defsD.reduce((s2, c) => s2 + fatorFaltaPers(c.j), 0) / defsD.length : 1
+    const pPen = 0.03 * efc.penaltis[ia] * linhaD.pen * (mcD === 'homem' ? 1.15 : 1) * faltososD * clamp(Math.pow(fVel, 0.5), 0.85, 1.2)
     const pC = Math.min(0.55, pContra)
-    // Os cantos já não saem daqui: só os ganhos em campo (minuto anterior) acabam em remate de canto.
-    let origem: Lance['origem'] = cantoRemate ? 'canto' : r < pPen ? 'penalti' : r < 0.11 ? 'livre' : r < 0.11 + pC ? 'contra' : r < 0.25 + pC ? 'longe' : 'jogada'
+    // Os cantos e os livres já não saem daqui: só os ganhos em campo (minuto anterior) acabam em remate.
+    let origem: Lance['origem'] = cantoRemate ? 'canto' : livreRemate ? 'livre' : r < pPen ? 'penalti' : r < pPen + pC ? 'contra' : r < pPen + pC + 0.14 * linhaD.longe ? 'longe' : 'jogada'
     // Contra um bloco baixo há pouco espaço na área: mais remates de fora.
     if (origem === 'jogada' && estD === 'contra' && rng.chance(0.2)) origem = 'longe'
     // Jogo direto: muitas jogadas acabam numa bola longa ou num cruzamento para a cabeça de alguém.
     const aerea = origem === 'jogada' && estA === 'direto' && rng.chance(0.4)
     const atacantes = campo[atac].filter((c) => c.pos !== 'GR')
     const defensores = campo[def].filter((c) => c.pos !== 'GR')
-    const batedor = plA?.batedor != null ? atacantes.find((c) => c.j.id === plA.batedor) : undefined
+    const batedor = origem === 'livre' ? livreBat : plA?.batedor != null ? atacantes.find((c) => c.j.id === plA.batedor) : undefined
     let esquema: Lance['esquema']
     if (origem === 'canto') esquema = plA?.canto
-    else if (origem === 'livre') esquema = plA?.livre
+    else if (origem === 'livre') esquema = livreEsq
     // Peso de cada jogador como rematador: a posição, a força, o remate e a instrução individual.
     const pesoRem = (c: EmCampo, longe: boolean) => PESO_REMATE[c.pos] * Math.pow(c.ef, 0.6) * c.f.rem150
       * (c.inst ? EFEITO_INSTRUCAO[c.inst].remate : 1) * (longe && c.inst === 'rematar' ? 2 : 1) * (c.marcador ? 0.6 : 1)
@@ -643,7 +731,12 @@ export function avancarMinuto(mundo: Mundo, estado: EstadoJogo): EventoJogo[] {
     // Bolas paradas pelo ar: ganha quem tem mais físico (os centrais sobem à área).
     const pesoCabeca = (c: EmCampo) => PESO_CABECA[c.pos] * Math.pow(c.ef, 0.6) * c.f.fis ** 2.5 * (c.marcador ? 0.6 : 1)
     let remC: EmCampo | undefined
+    let faltaPen: { faltoso: EmCampo; sofreu: EmCampo } | undefined
     if (origem === 'penalti') {
+      // Quem faz a falta (defesas faltosos e lentos) e quem a sofre (avançados rápidos).
+      const faltoso = pesado(rng, defensores, (c) => PESO_FALTA[c.pos] * fatorFaltaPers(c.j) * (2.2 - c.f.vel))
+      const sofreu = pesado(rng, atacantes, (c) => PESO_REMATE[c.pos] * c.f.vel ** 2)
+      if (faltoso && sofreu) faltaPen = { faltoso, sofreu }
       x.penaltiMinuto = atac
       const escolhido = x.batedorPenalti != null ? atacantes.find((c) => c.j.id === x.batedorPenalti) : undefined
       x.batedorPenalti = undefined
@@ -661,7 +754,40 @@ export function avancarMinuto(mundo: Mundo, estado: EstadoJogo): EventoJogo[] {
     }
     // Instrução de rematar de longe: na jogada corrida, metade das vezes tenta de fora.
     if (remC && origem === 'jogada' && remC.inst === 'rematar' && rng.chance(0.5)) origem = 'longe'
-    if (remC) {
+    // Bola nas costas (sempre no contra-ataque, às vezes na jogada): a armadilha do fora de jogo pode apanhar
+    // o avançado (mais com linha alta e bons defesas, menos contra avançados rápidos); se não apanha, ele vai isolado.
+    const costas = !!remC && (origem === 'contra' || (origem === 'jogada' && !aerea && rng.chance(P_PASSE_COSTAS * Math.min(1, linhaD.costas))))
+    let foraJogo = false
+    let tatica = false
+    if (remC && costas) {
+      const defsDEF = defensores.filter((c) => c.pos === 'DEF')
+      const defQ = defsDEF.length ? defsDEF.reduce((s2, c) => s2 + c.f.def, 0) / defsDEF.length : 1
+      foraJogo = rng.chance(linhaD.foraJogo * clamp(1 / (fVel * fVel), 0.6, 1.4) * clamp(defQ, 0.85, 1.15))
+      if (foraJogo) {
+        const fj = (p.estat.foras ??= [0, 0]); fj[ia]++
+        const ultimo = defsDEF.slice().sort((a, b) => b.f.def - a.f.def)[0] ?? defensores[0]
+        const A = remC.j.curto
+        const txt = plD?.linha === 'alta'
+          ? [`A linha alta de ${sigla(def)} sobe no tempo certo: ${A} em fora de jogo.`, `Armadilha do fora de jogo! ${A} fica sozinho, mas a bandeirola já está no ar.`]
+          : [`${A} isola-se, mas a bandeirola sobe: fora de jogo.`, `${A} parte em velocidade, apanhado em fora de jogo por um passo.`]
+        perigoMotor = true
+        x.perigoMinuto = { lado: atac, tipo: 'foradejogo', atacanteId: remC.j.id, ...(ultimo ? { defensorId: ultimo.j.id } : {}), corredor: rng.int(-1, 1) as -1 | 0 | 1, texto: txt[rng.int(0, txt.length - 1)] }
+      }
+    }
+    // Falta tática: quem defende corta o contra-ataque com falta (com ordem do mister, muito mais; a ganhar no fim, também).
+    if (remC && origem === 'contra' && !foraJogo) {
+      const dif = p.golos[1 - ia] - p.golos[ia]
+      const pTat = (plD?.faltaTatica ? P_FALTA_TATICA_ORDEM : P_FALTA_TATICA) * (min >= 75 && dif > 0 ? 1.4 : 1)
+      const cands = defensores.filter((c) => c.pos !== 'AV' && !x.amarelosJogo[c.j.id])
+      if (cands.length && rng.chance(pTat)) {
+        tatica = true
+        const f = pesado(rng, cands, (c) => (c.pos === 'MED' ? 2 : 1.5) * fatorFaltaPers(c.j))!
+        const fl = (p.estat.faltas ??= [0, 0]); fl[idx(def)]++
+        evs.push({ minuto: min, tipo: 'relato', lado: def, jogadorId: f.j.id, outroId: remC.j.id, texto: `Falta tática de ${f.j.curto} a travar o contra-ataque de ${remC.j.curto}.` })
+        if (rng.chance(P_AMARELO_TATICA * efc.cartoes[idx(def)])) darCartao(def, f, 'amarelo', ' por travar o contra-ataque')
+      }
+    }
+    if (remC && !foraJogo && !tatica) {
       let pasC: EmCampo | undefined
       if (origem === 'penalti' || (origem === 'livre' && esquema !== 'cruzar')) pasC = undefined
       else if (esquema === 'cruzar' || esquema === 'area' || esquema === 'curto' || aerea) {
@@ -670,7 +796,7 @@ export function avancarMinuto(mundo: Mundo, estado: EstadoJogo): EventoJogo[] {
           : pesado(rng, atacantes.filter((c) => c !== remC), (c) => PESO_PASSE[c.pos] * c.ef * c.f.pas ** 3)
       } else pasC = pesado(rng, atacantes.filter((c) => c !== remC), (c) => PESO_PASSE[c.pos] * c.ef * c.f.pas150)
       const grC = campo[def].find((c) => c.pos === 'GR')
-      const defC = remC.marcador ? defensores.find((c) => c.j === remC!.marcador)
+      const defC = faltaPen ? faltaPen.faltoso : remC.marcador ? defensores.find((c) => c.j === remC!.marcador)
         : pesado(rng, defensores, (c) => (c.pos === 'DEF' ? 3 : 1) * c.f.def)
       const grEf = sd.gr
       let fOrig = origem === 'penalti' ? (personalidadeDe(remC.j) === 'frio' ? 7.7 : 7) : origem === 'longe' ? 0.45 : origem === 'contra' ? 1.35 : origem === 'livre' ? 0.7 : 1
@@ -706,10 +832,17 @@ export function avancarMinuto(mundo: Mundo, estado: EstadoJogo): EventoJogo[] {
       else if (esquema === 'area' || esquema === 'cruzar' || aerea) fOrig *= efc.cabeca
       // Bloco baixo: a área está cheia de gente.
       if (origem === 'jogada' && estD === 'contra') fOrig *= 0.88
+      // Bola nas costas que passa a linha: contra uma linha alta vai isolado; contra uma baixa há sempre alguém.
+      if (costas) fOrig *= linhaD.isolado * (plD?.linha === 'alta' ? clamp(fVel, 0.85, 1.25) : 1)
+      else if (origem === 'jogada') fOrig *= plD?.linha === 'baixa' ? 0.96 : 1
+      // Livre direto: ou bate na barreira, ou vai por cima dela.
+      if (origem === 'livre' && esquema === 'direto') fOrig = 0.85 * remC.f.rem ** 1.2
       const pGolo = clamp(CONVERSAO * fOrig * Math.pow(q, 0.8) * Math.pow((remC.ef * fRem + 1) / (grEf + 1), 0.6), 0.01, 0.85)
       const rr = rng.next()
+      const naBarreira = origem === 'livre' && esquema === 'direto' && rng.chance(clamp(P_BARREIRA / Math.pow(remC.f.rem, 1.2), 0.12, 0.45))
       let desfecho: Lance['desfecho']
-      if (rr < pGolo) desfecho = 'golo'
+      if (naBarreira) desfecho = 'fora'
+      else if (rr < pGolo) desfecho = 'golo'
       else if (rr < pGolo + (1 - pGolo) * 0.24) desfecho = 'defesa'
       else if (rr < pGolo + (1 - pGolo) * 0.27) desfecho = 'poste'
       else desfecho = 'fora'
@@ -724,6 +857,8 @@ export function avancarMinuto(mundo: Mundo, estado: EstadoJogo): EventoJogo[] {
         ...(grC ? { guardaRedesId: grC.j.id } : {}),
         ...(esquema && (origem === 'canto' || origem === 'livre') ? { esquema } : {}),
         ...(remC.marcador ? { marcadorId: remC.marcador.id } : {}),
+        ...(naBarreira ? { barreira: true } : {}),
+        ...(faltaPen ? { falta: { faltosoId: faltaPen.faltoso.j.id, sofreuId: faltaPen.sofreu.j.id } } : origem === 'livre' && lp ? { falta: { faltosoId: lp.faltosoId, sofreuId: lp.sofreuId } } : {}),
         ...(aerea ? { estilo: 'direto' as const } : origem === 'contra' && estA === 'contra' ? { estilo: 'contra' as const } : origem === 'jogada' && estA === 'posse' ? { estilo: 'posse' as const } : {}),
       }
       if (origem === 'contra') { const ct = (p.estat.contras ??= [0, 0]); ct[ia]++ }
@@ -794,7 +929,14 @@ export function avancarMinuto(mundo: Mundo, estado: EstadoJogo): EventoJogo[] {
         }
       }
     }
-  } else if (!cp && rng.chance(0.02)) {
+    // Penálti: quem o fez pode ver amarelo (ou vermelho, se não foi à bola).
+    if (faltaPen) {
+      const fl = (p.estat.faltas ??= [0, 0]); fl[idx(def)]++
+      const rc = rng.next()
+      if (rc < P_VERMELHO_PENALTI * efc.cartoes[idx(def)]) darCartao(def, faltaPen.faltoso, 'vermelho', ' na falta do penálti')
+      else if (rc < (P_VERMELHO_PENALTI + P_AMARELO_PENALTI) * efc.cartoes[idx(def)]) darCartao(def, faltaPen.faltoso, 'amarelo', ' na falta do penálti')
+    }
+  } else if (!cp && !lp && rng.chance(0.02)) {
     p.estat.cantos[ia]++
     x.cantoPendente = atac
   }
@@ -814,12 +956,13 @@ export function avancarMinuto(mundo: Mundo, estado: EstadoJogo): EventoJogo[] {
   }
   if (x.cantoMinuto === atac && plA?.canto) x.cantoEsquema = plA.canto
   // Perigo sem remate: um gerador à parte, feito do estado antes do minuto (não mexe no resultado).
-  if (!houveRemate && !x.cantoMinuto) {
+  if (!houveRemate && !x.cantoMinuto && !perigoMotor) {
     const rv = rngLeve(((rngAntes ^ 0x27d4eb2f) + min * 0x9e3779b1) >>> 0 || 1)
     const kPost = pAtac === 'ofensiva' ? 1.15 : pAtac === 'defensiva' ? 0.85 : 1
     const kOrdem = x.ordem?.[atac] === 'abafar' ? 1.25 : x.ordem?.[atac] === 'queimar' ? 0.6 : 1
     if (rv.chance(clamp(0.4 * kPost * kOrdem * Math.pow(q, 0.5), 0.15, 0.6))) {
-      x.perigoMinuto = gerarPerigo(rv, atac, campo[atac], campo[def], plA, mcD, estado.escalacoes[def].postura, fVel, sigla(atac))
+      x.perigoMinuto = gerarPerigo(rv, atac, campo[atac], campo[def], plA, mcD, estado.escalacoes[def].postura, fVel, sigla(atac), plD?.linha)
+      if (x.perigoMinuto?.tipo === 'foradejogo') { const fj = (p.estat.foras ??= [0, 0]); fj[ia]++ }
     }
   }
   // Nota: o que o motor não conta (passes, desarmes, perdas de bola) sai do gerador da nota.
@@ -841,33 +984,36 @@ export function avancarMinuto(mundo: Mundo, estado: EstadoJogo): EventoJogo[] {
     const quota = lado === 'casa' ? posseCasa : 1 - posseCasa
     const dl = p.golos[il] - p.golos[1 - il]
     const kFalta = clamp(0.55 + 0.9 * (1 - quota), 0.7, 1.3) * (min >= 70 && dl < 0 ? 1.15 : 1)
-    if (rng.chance(0.0195 * kFalta * efc.cartoes[il] * (mcl === 'homem' ? 1.2 : mcl === 'pressao' ? 1.15 : 1))) {
+    // Faltas: cada uma pode dar cartão; a de quem defende perto da área dá um livre perigoso (batido no minuto seguinte).
+    if (rng.chance(P_FALTA * kFalta * (mcl === 'homem' ? 1.2 : mcl === 'pressao' ? 1.15 : 1))) {
       // Quem já tem amarelo joga com cuidado: arrisca muito menos a falta.
       const c = pesado(rng, cl, (c) => PESO_FALTA[c.pos] * fatorFaltaPers(c.j) * (x.amarelosJogo[c.j.id] ? 0.3 : 1))!
-      const id = c.j.id
-      x.amarelosJogo[id] = (x.amarelosJogo[id] ?? 0) + 1
-      p.estat.amarelos[il]++
-      if (x.amarelosJogo[id] >= 2) {
-        p.estat.vermelhos[il]++
-        x.expulsos.push(id)
-        estado.fora.push(id)
-        contarCartao(cs[id], 'segundo')
-        evs.push({ minuto: min, tipo: 'vermelho', lado, jogadorId: id, texto: `Segundo amarelo para ${c.j.curto}. Expulso! (${sigla(lado)})` })
-        const r = reagirExpulsao(mundo, estado, lado, c)
-        if (r) evs.push(...r)
-      } else {
-        contarCartao(cs[id], 'amarelo')
-        evs.push({ minuto: min, tipo: 'amarelo', lado, jogadorId: id, texto: `Amarelo para ${c.j.curto} (${sigla(lado)}).` })
+      const fl = (p.estat.faltas ??= [0, 0]); fl[il]++
+      let zona: 'frontal' | 'lateral' | undefined
+      if (lado === def && !x.cantoPendente && !x.livrePendente && min !== 45 && min < 90) {
+        // Linha baixa defende junto à área: as faltas caem mais perto dela. Quem ataca melhor ganha mais livres.
+        const pFr = P_LIVRE_FRONTAL * linhaDe(estado.escalacoes[lado].plano).perigo * clamp(Math.pow(q, 0.3), 0.85, 1.2)
+        const rz = rng.next()
+        zona = rz < pFr ? 'frontal' : rz < pFr + P_LIVRE_LATERAL ? 'lateral' : undefined
       }
-    } else if (rng.chance(0.0004 * efc.cartoes[il])) {
-      const c = pesado(rng, cl, (c) => PESO_FALTA[c.pos] * fatorFaltaPers(c.j))!
-      p.estat.vermelhos[il]++
-      x.expulsos.push(c.j.id)
-      estado.fora.push(c.j.id)
-      contarCartao(cs[c.j.id], 'direto')
-      evs.push({ minuto: min, tipo: 'vermelho', lado, jogadorId: c.j.id, texto: `Vermelho direto para ${c.j.curto}! (${sigla(lado)})` })
-      const r = reagirExpulsao(mundo, estado, lado, c)
-      if (r) evs.push(...r)
+      const rc = rng.next()
+      const kC = efc.cartoes[il] * (zona === 'frontal' ? 1.3 : 1)
+      if (rc < P_CARTAO_FALTA * kC) darCartao(lado, c, 'amarelo')
+      else if (rc < (P_CARTAO_FALTA + P_VERMELHO_FALTA) * kC) darCartao(lado, c, 'vermelho')
+      if (zona) {
+        const vit = pesado(rng, campo[atac].filter((v) => v.pos !== 'GR' && !estado.fora.includes(v.j.id)), (v) => PESO_REMATE[v.pos] * v.f.vel)
+        if (vit) {
+          const corredor = (zona === 'lateral' ? (rng.chance(0.5) ? -1 : 1) : rng.int(-1, 1)) as -1 | 0 | 1
+          x.livrePendente = { lado: atac, zona, faltosoId: c.j.id, sofreuId: vit.j.id, corredor }
+          const F = c.j.curto, V = vit.j.curto
+          const texto = zona === 'frontal'
+            ? `Falta de ${F} sobre ${V} à entrada da área: livre perigoso para ${sigla(atac)}.`
+            : `${F} derruba ${V} junto à área, na ala: livre para cruzar (${sigla(atac)}).`
+          evs.push({ minuto: min, tipo: 'relato', lado: atac, jogadorId: vit.j.id, outroId: c.j.id, texto })
+          // No 2D: a falta (se o minuto não tem outro lance para mostrar).
+          if (!houveRemate && !x.cantoMinuto && !perigoMotor) x.perigoMinuto = { lado: atac, tipo: 'falta', atacanteId: vit.j.id, defensorId: c.j.id, corredor, texto }
+        }
+      }
     }
     const vivos = cl.filter((c) => !estado.fora.includes(c.j.id))
     // Lesões: quem está cansado (ou voltou antes do tempo) arrisca mais. 1,15 é o risco médio de um onze normal.
@@ -944,7 +1090,7 @@ export function avancarMinuto(mundo: Mundo, estado: EstadoJogo): EventoJogo[] {
 const TIPOS_PERIGO: Perigo['tipo'][] = ['corte', 'desarme', 'foradejogo', 'gr', 'pressao', 'livre']
 
 /** Escolhe e descreve uma jogada de perigo sem remate (só relato e 2D). */
-function gerarPerigo(rv: Rng, atac: Lado, at: EmCampo[], df: EmCampo[], plA: PlanoJogo | undefined, mcD: Marcacao | undefined, postD: Postura, fVel: number, sigla: string): Perigo | undefined {
+function gerarPerigo(rv: Rng, atac: Lado, at: EmCampo[], df: EmCampo[], plA: PlanoJogo | undefined, mcD: Marcacao | undefined, postD: Postura, fVel: number, sigla: string, linhaD?: LinhaDefensiva): Perigo | undefined {
   const atacantes = at.filter((c) => c.pos !== 'GR')
   const defensores = df.filter((c) => c.pos !== 'GR')
   const gr = df.find((c) => c.pos === 'GR')
@@ -954,10 +1100,13 @@ function gerarPerigo(rv: Rng, atac: Lado, at: EmCampo[], df: EmCampo[], plA: Pla
   const pesos: Record<Perigo['tipo'], number> = {
     corte: 3 * (mcD === 'zona' || !mcD ? 1.2 : 1),
     desarme: 2.2 * (mcD === 'homem' ? 1.3 : 1),
-    foradejogo: 1.4 * fVel * (subida ? 1.7 : 1),
+    // Fora de jogo: a linha alta apanha muitos; a baixa quase nenhum.
+    foradejogo: 1.4 * fVel * (subida ? 1.4 : 1) * (linhaD === 'alta' ? 2 : linhaD === 'baixa' ? 0.3 : 1),
     gr: gr ? 1.4 : 0,
     pressao: mcD === 'pressao' ? 2.6 : 0.5,
-    livre: 1.1,
+    // Os livres perto da área nascem das faltas do motor (ver avancarMinuto): aqui já não se inventam.
+    livre: 0,
+    falta: 0,
   }
   const tipo = pesado(rv, TIPOS_PERIGO, (t) => pesos[t])!
   const pesoAt = (c: EmCampo) => PESO_REMATE[c.pos] * Math.pow(c.ef, 0.6) * (tipo === 'foradejogo' ? c.f.vel ** 2 : c.f.rem)
@@ -1212,11 +1361,12 @@ export function mudarPostura(estado: EstadoJogo, lado: Lado, postura: Postura): 
 }
 
 /** Estilo e pressão alta de cada lado, para o campo 2D ao vivo. */
-export function estilosDoJogo(estado: EstadoJogo): { estilos: Partial<Record<Lado, Estilo>>; pressao: Partial<Record<Lado, boolean>> } {
+export function estilosDoJogo(estado: EstadoJogo): { estilos: Partial<Record<Lado, Estilo>>; pressao: Partial<Record<Lado, boolean>>; linhas: Partial<Record<Lado, LinhaDefensiva>> } {
   const e = estado.escalacoes
   return {
     estilos: { casa: e.casa.plano?.estilo, fora: e.fora.plano?.estilo },
     pressao: { casa: e.casa.plano?.marcacao === 'pressao', fora: e.fora.plano?.marcacao === 'pressao' },
+    linhas: { casa: e.casa.plano?.linha, fora: e.fora.plano?.linha },
   }
 }
 
@@ -1244,6 +1394,30 @@ export function mudarMarcacao(estado: EstadoJogo, lado: Lado, marcacao: Marcacao
     minuto: estado.minuto, tipo: 'postura', lado,
     texto: `${lado === 'casa' ? 'A equipa da casa' : 'A equipa visitante'} ${TEXTO_MARCACAO[marcacao]}.`,
   })
+}
+
+const TEXTO_LINHA: Record<LinhaDefensiva, string> = { alta: 'sobe a linha defensiva: armadilha do fora de jogo', media: 'volta a defender com a linha no meio', baixa: 'baixa a linha e defende junto à área' }
+
+/** Muda a altura da linha defensiva a meio do jogo. Fica no relato. */
+export function mudarLinha(estado: EstadoJogo, lado: Lado, linha: LinhaDefensiva): void {
+  const esc = estado.escalacoes[lado]
+  if ((esc.plano?.linha ?? 'media') === linha || estado.partida.jogada) return
+  const plano = { ...(esc.plano ?? {}) }
+  if (linha === 'media') delete plano.linha
+  else plano.linha = linha
+  esc.plano = plano
+  estado.partida.eventos.push({ minuto: estado.minuto, tipo: 'postura', lado, texto: `${lado === 'casa' ? 'A equipa da casa' : 'A equipa visitante'} ${TEXTO_LINHA[linha]}.` })
+}
+
+/** Liga ou desliga as faltas táticas (cortar contra-ataques com falta). */
+export function mudarFaltaTatica(estado: EstadoJogo, lado: Lado, sim: boolean): void {
+  const esc = estado.escalacoes[lado]
+  if (!!esc.plano?.faltaTatica === sim || estado.partida.jogada) return
+  const plano = { ...(esc.plano ?? {}) }
+  if (sim) plano.faltaTatica = true
+  else delete plano.faltaTatica
+  esc.plano = plano
+  estado.partida.eventos.push({ minuto: estado.minuto, tipo: 'postura', lado, texto: `${lado === 'casa' ? 'A equipa da casa' : 'A equipa visitante'} ${sim ? 'passa a cortar os contra-ataques com falta.' : 'deixa de fazer faltas táticas.'}` })
 }
 
 /**

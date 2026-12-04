@@ -59,6 +59,8 @@ export interface CenaRepeticao {
   espelhar: boolean
   /** Minuto de jogo normal (sem lance) do campo ao vivo. */
   ambiente?: boolean
+  /** Minuto ao vivo: desenhar a linha do último defesa de `lado` (linha alta ou baixa, ou num fora de jogo). */
+  linhaDefesa?: { lado: Lado; linha: 'alta' | 'media' | 'baixa' }
   /** Festejo do golo: como e a partir de quando. */
   festa?: { tipo: TipoFesta; t: number }
   /** Cartão ou lesão encenado: quem, e o instante do cartão (ou de ficar no chão). */
@@ -937,6 +939,8 @@ export interface MinutoAmbiente {
   prol?: boolean
   /** Ímpeto do jogo (-1 a 1, positivo = casa por cima): quem está por cima joga mais subido. */
   dominio?: number
+  /** Linha defensiva de cada lado (ausente = média). */
+  linhas?: Partial<Record<Lado, 'alta' | 'media' | 'baixa'>>
   semente: number
 }
 
@@ -999,7 +1003,11 @@ export function criarAmbiente(m: MinutoAmbiente): CenaRepeticao {
         const k = c.pos === 'DEF' ? [8, 0.32] : c.pos === 'MED' ? [16, 0.42] : [30, 0.48]
         // Sem bola: o contra-ataque recua o bloco todo e fecha o meio; a pressão alta sobe as linhas.
         const bloco = est === 'contra' ? (c.pos === 'AV' ? -7 : -9) : m.pressao?.[c.lado] ? (c.pos === 'DEF' ? 7 : 10) : 0
-        xp = k[0] + bx * k[1] + sobe * 0.6 + bloco
+        // Linha defensiva: alta sobe os defesas (e os médios atrás deles), baixa encosta-os à área.
+        const ln = m.linhas?.[c.lado]
+        const altura = ln === 'alta' ? (c.pos === 'DEF' ? 9 : c.pos === 'MED' ? 5 : 2) : ln === 'baixa' ? (c.pos === 'DEF' ? -6 : c.pos === 'MED' ? -5 : -3) : 0
+        xp = k[0] + bx * k[1] + sobe * 0.6 + bloco + altura
+        if (ln === 'baixa' && c.pos === 'DEF') xp = Math.max(xp, 11)
         y = c.by * 0.7 + b.y * 0.3
         if (est === 'contra') y = 34 + (y - 34) * 0.8
       }
@@ -1385,7 +1393,7 @@ export function criarAmbiente(m: MinutoAmbiente): CenaRepeticao {
         } })
       } else {
         // Cruzamento da ala para a área (corte do defesa ou saída do guarda-redes) ou desarme na entrada da área.
-        if (pg.tipo === 'desarme' && Dd) {
+        if ((pg.tipo === 'desarme' || pg.tipo === 'falta') && Dd) {
           const R0 = { x: campoX(posse, 80 + r() * 4), y: lerp(yc, 34, 0.6) }
           if (dist(b0, R0) > 12 || dist(P(A), R0) > 3) {
             colocar((c) => (c === A ? { x: R0.x - dir(posse) * 0.8, y: R0.y } : alvoBloco(c, R0, posse)))
@@ -1399,6 +1407,14 @@ export function criarAmbiente(m: MinutoAmbiente): CenaRepeticao {
           const tD = 0.95 + r() * 0.2
           agenda.push({ t: 0.6, f: () => { conduz = { x: campoX(posse, 92), y: lerp(R0.y, 34, 0.5) }; decide = 99; vai.set(Dd, { p: { x: campoX(posse, 89), y: lerp(R0.y, 34, 0.5) }, ate: tD, corre: true }) } })
           agenda.push({ t: tD, f: () => {
+            if (pg.tipo === 'falta') {
+              // Falta: o defesa chega tarde e derruba-o; o árbitro apita e a bola fica onde está (livre).
+              acoes.push({ tipo: 'falta', t: tD, autorId: Dd.id, vitimaId: A.id, de: { ...P(Dd) }, ate: { ...P(A) } })
+              const B = { x: bAtual.x, y: bAtual.y }
+              dono = undefined; voo = undefined; parada = B
+              vai.set(A, { p: { ...P(A) }, ate: 9 })
+              return
+            }
             acoes.push({ tipo: 'desarme', t: tD, autorId: Dd.id, vitimaId: A.id, de: { ...P(Dd) }, ate: { ...P(A) } })
             dono = undefined; aliviar({ x: bAtual.x, y: bAtual.y }, tD, Dd)
           } })
@@ -1563,6 +1579,11 @@ export function criarAmbiente(m: MinutoAmbiente): CenaRepeticao {
     quadros.push(pos.map((p) => [Math.round(p.x * 100) / 100, Math.round(p.y * 100) / 100]))
   }
   // Quem fica com a bola no fim (para o minuto seguinte e para o nome no desenho).
+  // A linha de quem defende desenha-se no 2D: sempre num fora de jogo, e quando a linha é alta ou baixa.
+  const defendeL = outroLado(posse)
+  const lnD = m.linhas?.[defendeL]
+  const linhaVista: CenaRepeticao['linhaDefesa'] = modo === 'perigo' && m.perigo?.tipo === 'foradejogo' ? { lado: defendeL, linha: lnD ?? 'media' }
+    : lnD === 'alta' || lnD === 'baixa' ? { lado: defendeL, linha: lnD } : undefined
   const bFim = bola[bola.length - 1]
   const comFim = dono ?? (voo?.para) ?? maisPerto(daEquipa(posse), bFim)[0]
   return {
@@ -1571,6 +1592,7 @@ export function criarAmbiente(m: MinutoAmbiente): CenaRepeticao {
     tRemate: D + 1, tFim: D + 1,
     duracao: D, dt: DT, caricas: todos.map(({ id, lado, num, pos, am }) => ({ id, lado, num, pos, ...(am ? { am } : {}) })),
     quadros, bola, acoes, cortes, espelhar: parteDoJogo(m.minuto, m.prol) % 2 === 1, ambiente: true, ...(m.prol ? { prol: true } : {}),
+    ...(linhaVista ? { linhaDefesa: linhaVista } : {}),
   }
 }
 

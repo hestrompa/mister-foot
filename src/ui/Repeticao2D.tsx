@@ -506,7 +506,33 @@ export function Repeticao2D({ cena, mundo, casa, fora, fim, rotuloFim = 'Continu
           const mx = de.x + (ate.x - de.x) * f, my = de.y + (ate.y - de.y) * f
           carica(mx, my, '#f4f4f4', '#c62828', '+', false, 0, f < 1 ? 5 : 0)
         }
-      }      // Primeiro os de trás, a bola por cima.
+      }
+      // Linha defensiva: tracejado no último defesa (sem o guarda-redes) de quem defende.
+      if (cena.linhaDefesa) {
+        const ld = cena.linhaDefesa
+        let lx: number | undefined
+        cena.caricas.forEach((c, i) => {
+          if (c.lado !== ld.lado || c.pos === 'GR') return
+          const x = ps[i][0]
+          if (lx === undefined || (ld.lado === 'casa' ? x < lx : x > lx)) lx = x
+        })
+        if (lx !== undefined) {
+          ctx.save()
+          ctx.strokeStyle = ld.linha === 'alta' ? 'rgba(255,224,102,0.7)' : ld.linha === 'baixa' ? 'rgba(143,227,255,0.65)' : 'rgba(255,255,255,0.55)'
+          ctx.lineWidth = Math.max(1, 0.18 * esc)
+          ctx.setLineDash([0.9 * esc, 0.7 * esc])
+          ctx.beginPath(); ctx.moveTo(X(lx), Y(0)); ctx.lineTo(X(lx), Y(LARGURA)); ctx.stroke()
+          ctx.setLineDash([])
+          if (ld.linha !== 'media') {
+            ctx.font = `700 ${Math.max(9, Math.round(1.5 * esc))}px system-ui, sans-serif`
+            ctx.fillStyle = ctx.strokeStyle
+            ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'
+            ctx.fillText(ld.linha === 'alta' ? 'LINHA ALTA' : 'LINHA BAIXA', X(lx), Y(esp ? LARGURA : 0) - 2 * dpr)
+          }
+          ctx.restore()
+        }
+      }
+      // Primeiro os de trás, a bola por cima.
       cena.caricas.forEach((c, i) => {
         const [x, y] = ps[i]
         const gr = c.pos === 'GR'
