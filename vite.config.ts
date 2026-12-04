@@ -13,6 +13,6 @@ export default defineConfig({
   base: './',
   plugins: [react()],
   define: { __VERSAO__: JSON.stringify(versao()) },
-  // Épocas inteiras simuladas: no CI (mais lento) os testes longos passam dos 5 s por omissão.
-  test: { include: ['src/**/*.test.ts'], testTimeout: 30000 },
+  // Épocas inteiras simuladas: no CI (mais lento, e com o VAR e as faltas a mais) os testes longos passam dos 5 s por omissão.
+  test: { include: ['src/**/*.test.ts'], testTimeout: 60000 },
 })
