@@ -2,12 +2,13 @@ import { euros } from '../core/formato'
 import { atributo } from '../core/atributos'
 import { personalidadeDe } from '../core/personalidade'
 import { useEffect, useRef, useState } from 'react'
-import { apito, gravarSom, publicoFundo, somGolo, somLigado, somOportunidade } from './som'
+import { apito, gravarSom, publicoFundo, somGolo, somLigado, somOportunidade, somVar } from './som'
+import { BotoesRevisao, fazerPedido } from './Revisao'
 import type { Jogo } from '../core/types'
 import { FORMACOES, type EventoJogo, type Formacao, type Lado, type LinhaTabela, type Partida, type Postura } from '../core/partida'
 import { escalarIA } from '../core/tatica'
 import { efeitoDecisao, registarDecisao } from '../core/decisoes'
-import { estilosDoJogo, mudarEstilo, avancarComPenalti, batedorPenaltiAuto, escolherBatedorPenalti, avancarMinuto, cartoesDoJogo, condicoesDoJogo, mudarOrdem, ordemDe, definirAutoSub, lancesDoMinuto, mudarFormacao, notasDoJogo, posseDoMinuto, iniciarJogo, mudarPostura, mudarMarcacao, mudarPosicoes, reporPosicoes, substituir, type EstadoJogo } from '../core/motor'
+import { estilosDoJogo, mudarEstilo, avancarComPenalti, batedorPenaltiAuto, escolherBatedorPenalti, avancarMinuto, cartoesDoJogo, condicoesDoJogo, mudarOrdem, ordemDe, definirAutoSub, lancesDoMinuto, mudarFormacao, notasDoJogo, posseDoMinuto, iniciarJogo, mudarPostura, mudarMarcacao, mudarPosicoes, reporPosicoes, substituir, jogoComVar, pedidosRestantes, type EstadoJogo } from '../core/motor'
 import { formacaoPredefinida } from '../core/posicoes'
 import { CampoTatico } from './CampoTatico'
 import { Cartao, MelhorEmCampo, Nota, NotasEquipa } from './Nota'
@@ -17,7 +18,7 @@ import { concluirJornada, indisponiveisDe, partidasDaJornada, tabela } from '../
 import { Emblema } from './Emblema'
 import { POSTURAS } from './PreJogo'
 import { SaltarJogo, sementeJornada, sorteJogo, TabelaLiga } from './comum'
-import { cenaDepoisDoAviso, cenaPenaltiAssinalado, criarAmbiente, criarIncidente, criarRepeticao, DURACAO_AMBIENTE, emCampoDe, fimEmCampo, type CenaRepeticao } from '../core/repeticao'
+import { cenaDepoisDoAviso, cenaPenaltiAssinalado, criarAmbiente, criarIncidente, criarRepeticao, DURACAO_AMBIENTE, emCampoDe, fimEmCampo, varDaCena, type CenaRepeticao } from '../core/repeticao'
 import { Repeticao2D } from './Repeticao2D'
 import { LayoutVivo } from './LayoutVivo'
 import { LinhaCondicoes } from './Condicoes'
@@ -141,7 +142,7 @@ export function AoVivo({ jogo, guardar, continuar }: { jogo: Jogo; guardar: () =
     const x = escondido.current
     if (!x) return
     escondido.current = null
-    if (!saltando.current) { if (x.golo) somGolo(x.ev.lado === meuLado); else somOportunidade() }
+    if (!saltando.current) { if (x.golo) somGolo(x.ev.lado === meuLado); else if (x.ev.tipo === 'var') somVar(x.ev.lado !== meuLado); else somOportunidade() }
     if (x.golo) {
       meu.partida.golos[x.ev.lado === 'casa' ? 0 : 1]++
       flash.current[meu.partida.id] = tickRef.current
@@ -182,14 +183,14 @@ export function AoVivo({ jogo, guardar, continuar }: { jogo: Jogo; guardar: () =
           if (cena) (outrasCenas.current[e.partida.id] ??= []).push(cena)
         }
         if (e === meu) {
-          if ((ev.tipo === 'golo' || ev.tipo === 'oportunidade') && ev.lance) {
+          if ((ev.tipo === 'golo' || ev.tipo === 'oportunidade' || ev.tipo === 'var') && ev.lance) {
             let cena = criarRepeticao(ev, emCampoDe(mundo, e), (sementeJornada(jogo, 500 + ev.minuto, sorte) ^ (ev.jogadorId ?? 0)) >>> 0)
             // Nos melhores momentos o penálti vê-se inteiro; em direto, depois do aviso, começa na marca.
             if (cena) cenas.current.push(cena)
             if (cena && posAviso.current && ev.lance.origem === 'penalti') { cena = cenaDepoisDoAviso(cena); posAviso.current = false }
             if (cena) {
               const m = modoRepRef.current
-              if (!saltando.current && (m === 'tudo' || (m === 'golos' && ev.tipo === 'golo'))) {
+              if (!saltando.current && (m === 'tudo' || (m === 'golos' && (ev.tipo === 'golo' || ev.tipo === 'var')))) {
                 repPend.current = cena
                 // Em direto: esconder o desfecho até a jogada acabar.
                 if (ev.tipo === 'golo') {
@@ -203,6 +204,7 @@ export function AoVivo({ jogo, guardar, continuar }: { jogo: Jogo; guardar: () =
           if (!saltando.current && escondido.current?.ev !== ev) {
             if (ev.tipo === 'golo') somGolo(ev.lado === meuLado)
             else if (ev.tipo === 'oportunidade') somOportunidade()
+            else if (ev.tipo === 'var') { if (ev.lance) somVar(ev.lado !== meuLado); else apito([0.15, 0.15]) }
             else if (ev.tipo === 'amarelo' || ev.tipo === 'vermelho') apito([0.22])
             else if (ev.tipo === 'intervalo') apito([0.3, 0.8])
             else if (ev.tipo === 'fim') apito([0.3, 0.3, 0.9])
@@ -296,6 +298,26 @@ export function AoVivo({ jogo, guardar, continuar }: { jogo: Jogo; guardar: () =
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fase, vel])
 
+  /** Pedido de revisão do mister: num golo vê-se outra vez o lance, com o VAR no fim. */
+  const rever = (ev: EventoJogo) => {
+    const a = fazerPedido(mundo, meu, meuLado, ev)
+    if (!a) return
+    registarDecisao(meu, meuLado, 'pedido de revisão')
+    const cena = ev.lance ? cenas.current.find((c) => c.minuto === ev.minuto && c.rematadorId === ev.lance!.rematadorId && c.desfecho === 'golo') : undefined
+    const vr = varDaCena(ev)
+    if (cena && vr && modoRepRef.current !== 'nada') {
+      cena.var = vr
+      cena.texto = a.texto
+      aoVar.current = () => somVar(!!ev.rev?.mudou)
+      depoisRep.current = fase === 'jogo' ? null : fase
+      setRep({ ...cena })
+      setRepJogo(meu.partida)
+      setFase('repeticao')
+    } else if (ev.lance) somVar(!!ev.rev?.mudou)
+    setTick((t) => t + 1)
+  }
+  const aoVar = useRef<(() => void) | null>(null)
+
   const saltar = () => {
     let guarda = 0
     saltando.current = true
@@ -336,7 +358,7 @@ export function AoVivo({ jogo, guardar, continuar }: { jogo: Jogo; guardar: () =
         <div className="mj-golos">{mp.golos[0]}<span>-</span>{mp.golos[1]}</div>
         <div className="mj-eq"><Emblema clube={fora} tamanho={40} /><span>{fora.nome}</span></div>
       </div>
-      <LinhaCondicoes c={cond} />
+      <LinhaCondicoes c={cond} comVar={jogoComVar(meu)} pedidos={pedidosRestantes(meu, meuLado)} />
       <div className="mj-estat">
         {mp.jogada && <Estat t="Posse" a={`${mp.estat.posse[0]}%`} b={`${mp.estat.posse[1]}%`} pa={mp.estat.posse[0]} pb={mp.estat.posse[1]} />}
         {/* Ímpeto: quem está por cima agora (nasce dos remates e cantos seguidos e esquece-se depressa). */}
@@ -384,6 +406,7 @@ export function AoVivo({ jogo, guardar, continuar }: { jogo: Jogo; guardar: () =
           })}
         </div>
       )}
+      {!terminou(meu) && <BotoesRevisao estado={meu} lado={meuLado} ativo={fase === 'jogo' || fase === 'pausa' || fase === 'intervalo'} pedir={rever} />}
       {/* Com o painel da equipa aberto (pausa, intervalo, lesão) a linha já aparece lá dentro. */}
       {!terminou(meu) && !painelAberto && <EfeitoDecisaoLinha estado={meu} lado={meuLado} />}
       <SaltarJogo saltar={saltar} />
@@ -406,7 +429,7 @@ export function AoVivo({ jogo, guardar, continuar }: { jogo: Jogo; guardar: () =
         <Repeticao2D key={`${rep.minuto}-${rep.rematadorId}`} cena={rep} mundo={mundo} tempo={condicoesDe(repJogo ?? mp, mundo).tempo}
           casa={mundo.clubes[(repJogo ?? mp).casaId]} fora={mundo.clubes[(repJogo ?? mp).foraId]} velocidade={vel > 1 ? 1.5 : 1}
           outroJogo={repJogo != null && repJogo.id !== mp.id ? `${mundo.clubes[repJogo.casaId].sigla} ${repJogo.golos[0]}-${repJogo.golos[1]} ${mundo.clubes[repJogo.foraId].sigla}` : undefined}
-          emDireto={escondido.current != null && repJogo?.id === mp.id} revelar={revelar}
+          emDireto={escondido.current != null && repJogo?.id === mp.id} revelar={() => { revelar(); aoVar.current?.(); aoVar.current = null }}
           fim={() => { revelar(); setRep(null); setFase(depoisRep.current ?? 'jogo'); depoisRep.current = null }} />
       )}
     </>

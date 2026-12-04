@@ -6,3 +6,12 @@
 .cond-cartao p { margin: 3px 0; }
 .cond-icone { display: inline-block; width: 1.4em; }
 .cond-dicas { margin: 6px 0 0; padding-left: 18px; font-size: 0.85rem; opacity: 0.9; }
+.cond-arb.perfil-polemico { color: #ff8a80; }
+.cond-arb.perfil-permissivo { color: #9cd67a; }
+.cond-var { padding: 0 6px; border-radius: 4px; background: rgba(61, 123, 255, 0.18); color: #9bbcff; font-weight: 700; }
+/* VAR e pedidos de revisão no relato e nos controlos do jogo ao vivo. */
+.ev-var { color: #9bbcff; font-weight: 600; }
+.controlos.revisao { align-items: center; }
+.rev-titulo { font-size: 0.8rem; color: var(--texto-2); margin-right: 4px; }
+.botao.botao-var { border-color: #3d7bff; color: #9bbcff; }
+.botao.botao-var:not(:disabled):hover { background: rgba(61, 123, 255, 0.18); }

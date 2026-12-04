@@ -10,6 +10,7 @@ import { escalarIA } from '../core/tatica'
 import { indisponiveisDe } from '../core/epoca'
 import { minhaPartida } from './comum'
 import { CartaoCondicoes } from './Condicoes'
+import { temVar } from '../core/var'
 import { condicoesDe } from '../core/condicoes'
 import './antevisao.css'
 import './plano.css'
@@ -109,7 +110,7 @@ export function Antevisao({ jogo, partida, indispAdv, aplicar }: { jogo: Jogo; p
       <Duelo titulo="A tua defesa contra o ataque deles" meu={eu.defesa} deles={ele.ataque} dica="Decide quanto perigo vais sofrer." />
       {conselho && <p className="nota">{conselho}</p>}
       {conselhoEstilo && <p className="nota">{conselhoEstilo}</p>}
-      <CartaoCondicoes c={condicoesDe(p, mundo)} />
+      <CartaoCondicoes c={condicoesDe(p, mundo)} comVar={temVar(p, mundo)} />
       <RelatorioOlheiro jogo={jogo} escAdv={escAdv} aplicar={aplicar} />
     </div>
   )

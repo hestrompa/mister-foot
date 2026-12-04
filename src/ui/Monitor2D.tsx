@@ -70,12 +70,12 @@ export function useMonitor2D({ mundo, meu, casa, fora, semente, voltar }: {
   const aoEvento = (e: EstadoJogo, ev: EventoJogo) => {
     if (e !== meu) return
     // Todos os golos, ocasiões e expulsões ficam guardados para os melhores momentos (também depois de Saltar).
-    if ((ev.tipo === 'golo' || ev.tipo === 'oportunidade') && ev.lance) {
+    if ((ev.tipo === 'golo' || ev.tipo === 'oportunidade' || ev.tipo === 'var') && ev.lance) {
       let cena = criarRepeticao(ev, emCampo(), (semente(500 + ev.minuto) ^ (ev.jogadorId ?? 0)) >>> 0)
       if (cena) todas.current.push(cena)
       if (cena && posAviso.current && ev.lance.origem === 'penalti') { cena = cenaDepoisDoAviso(cena); posAviso.current = false }
       const m = modoRepRef.current
-      if (cena && !saltando.current && !esc.current && (m === 'tudo' || (m === 'golos' && ev.tipo === 'golo'))) {
+      if (cena && !saltando.current && !esc.current && (m === 'tudo' || (m === 'golos' && (ev.tipo === 'golo' || ev.tipo === 'var')))) {
         repPend.current = cena
         esc.current = { ev, golo: ev.tipo === 'golo' }
       }
