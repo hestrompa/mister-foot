@@ -8,6 +8,7 @@ import { posicoesDe } from './posicoes'
 import type { Escalacao, EventoJogo, Lado, Lance } from './partida'
 import type { Mundo, Posicao } from './types'
 import { atributosDe, type Atributos } from './atributos'
+import type { MotivoVar } from './var'
 
 export const COMPRIMENTO = 105
 export const LARGURA = 68
@@ -67,6 +68,26 @@ export interface CenaRepeticao {
   prol?: boolean
   /** Instante (s) onde o desenho começa (penálti já assinalado: começa na marcação). */
   inicio?: number
+  /** VAR: no fim, a imagem pára no momento do passe (linhas do fora de jogo) e sai a decisão. */
+  var?: CenaVar
+}
+
+/** O que o VAR mostra no fim da repetição. */
+export interface CenaVar {
+  decisao: 'anulado' | 'validado'
+  motivo: MotivoVar
+  /** Fora de jogo: centímetros (positivo = adiantado). */
+  margem?: number
+  /** Revisão pedida pelo banco (não pelo VAR sozinho). */
+  pedido?: boolean
+}
+
+/** Decisão do VAR a mostrar na repetição de um golo (anulado ou validado depois de ver), se houve. */
+export function varDaCena(ev: EventoJogo): CenaVar | undefined {
+  const r = ev.rev
+  if (!r || !r.quem || (r.caso !== 'golo' && r.caso !== 'penalti')) return undefined
+  if (ev.tipo !== 'var' && ev.tipo !== 'golo') return undefined
+  return { decisao: ev.tipo === 'var' ? 'anulado' : 'validado', motivo: r.motivo, ...(r.margem != null ? { margem: r.margem } : {}), ...(r.quem === 'pedido' ? { pedido: true } : {}) }
 }
 
 /** Festejos: corrida à bandeirola, deslizar de joelhos, para os adeptos, para o banco, ou monte de jogadores. */
@@ -265,7 +286,9 @@ export function criarRepeticao(ev: EventoJogo, emCampo: Record<Lado, EmCampoRep>
   const duracao = Math.round((g.tFim + extra) * 10) / 10
   const quadros = simular(rng, g, la, ld, rem, pas, gr, duracao, l.desfecho)
 
+  const vr = varDaCena(ev)
   return {
+    ...(vr ? { var: vr } : {}),
     minuto: ev.minuto, atacante: atac, origem: l.origem, desfecho: l.desfecho, texto: ev.texto,
     rematadorId: rem.id, ...(pas ? { passadorId: pas.id } : {}),
     tRemate: g.tRemate, tFim: g.tFim, duracao, dt: DT,

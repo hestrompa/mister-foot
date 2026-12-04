@@ -1,6 +1,7 @@
 // Contrato comum do M1: tipos de jogo, eventos e época.
 // motor.ts e epoca.ts implementam as funções declaradas nos seus ficheiros;
 // a UI só usa o que está aqui e as funções exportadas por esses dois ficheiros.
+import type { Revisao } from './var'
 import type { Estilo, PlanoJogo } from './plano'
 
 /** Formação "D-M-A". As do menu estão em FORMACOES; outras nascem a arrastar jogadores (ver posicoes.ts). */
@@ -59,6 +60,8 @@ export type TipoEvento =
   | 'intervalo' | 'fim' | 'postura'
   /** Linha de relato sobre o jogo (estilos, padrões); não mexe em nada. */
   | 'relato'
+  /** VAR e pedidos de revisão: um golo anulado (o evento do golo passa a 'var') ou o anúncio de uma revisão. */
+  | 'var'
 
 export interface EventoJogo {
   minuto: number
@@ -78,6 +81,8 @@ export interface EventoJogo {
   texto: string
   /** Minuto do prolongamento (91 a 120 da taça), não dos descontos da 2.ª parte. */
   prol?: true
+  /** Verdade do lance para o VAR e para os pedidos de revisão (ver var.ts). Jogos antigos não têm. */
+  rev?: Revisao
 }
 
 export interface EstatJogo {
@@ -92,6 +97,8 @@ export interface EstatJogo {
   passes?: [number, number]
   /** Remates nascidos de contra-ataques. Jogos antigos não têm. */
   contras?: [number, number]
+  /** Faltas assinaladas (casa, fora): dependem do árbitro e de quem corre atrás da bola. Jogos antigos não têm. */
+  faltas?: [number, number]
 }
 
 export interface Partida {

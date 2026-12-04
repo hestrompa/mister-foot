@@ -78,8 +78,9 @@ describe('condições do jogo (árbitro e tempo)', () => {
   it('o relvado encharcado dá mais golos de longe', () => {
     const m = gerarMundo(5)
     const molhado: Condicoes = { ...arb('equilibrado'), tempo: 'temporal', relvado: 'encharcado' }
-    const seco = jogar(m, 250, arb('equilibrado'))
-    const chuva = jogar(m, 250, molhado)
+    // 700 jogos: são poucos golos de longe por jogo e 250 jogos davam um empate por acaso.
+    const seco = jogar(m, 700, arb('equilibrado'))
+    const chuva = jogar(m, 700, molhado)
     expect(chuva.longe).toBeGreaterThan(seco.longe)
   })
 })

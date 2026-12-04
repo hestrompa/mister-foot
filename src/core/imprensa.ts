@@ -12,6 +12,8 @@ import { mudarMoral, mudarMoralJogador } from './balneario'
 import { rivalidade } from './rivalidades'
 import { humorDe, mudarHumor, nivelHumor, NOME_HUMOR, type NivelHumor } from './adeptos'
 import { fecharEpocaRecordes, processarJornada, serieDe, textoRecorde, type RecordeBatido } from './recordes'
+import { polemicasDoJogo } from './var'
+import { condicoesDe } from './condicoes'
 
 export type TipoNoticia = 'meu' | 'liga' | 'derbi' | 'recorde' | 'imprensa' | 'direcao' | 'epoca' | 'adeptos'
 
@@ -603,6 +605,20 @@ function reagirDirecao(jogo: Jogo, st: EstadoImprensa, o: OpcaoConferencia) {
   }
 }
 
+/** Polémicas de arbitragem do meu jogo da jornada: VAR, pedidos de revisão e erros que as imagens mostram. */
+function noticiarVar(jogo: Jogo, st: EstadoImprensa, jn: number): void {
+  const p = minhaDaJornada(jogo, jn)
+  if (!p?.jogada) return
+  const { mundo } = jogo
+  const meuLado = p.casaId === jogo.clubeId ? 'casa' : 'fora'
+  const meu = mundo.clubes[jogo.clubeId], adv = mundo.clubes[meuLado === 'casa' ? p.foraId : p.casaId]
+  if (!meu || !adv) return
+  for (const n of polemicasDoJogo(p, meuLado, { meu: meu.nome, adv: adv.nome, arbitro: condicoesDe(p, mundo).arbitro.nome })) {
+    publicar(st, { ano: jogo.epoca.ano, jornada: jn, tipo: 'meu', titulo: n.titulo, texto: n.texto })
+    if (n.humor) mudarHumor(meu, n.humor)
+  }
+}
+
 /** Declarações polémicas da época atual. */
 export function polemicasEpoca(jogo: Jogo): number {
   const p = (jogo as JogoComImprensa).imprensa?.polemicas
@@ -629,6 +645,7 @@ export function avancarImprensa(jogo: Jogo): void {
     const todas = epoca.calendario.flatMap((div) => div[jn - 1] ?? [])
     const batidos = processarJornada(jogo, todas, epoca.ano)
     noticiarJornada(jogo, st, jn, batidos)
+    noticiarVar(jogo, st, jn)
   }
   if (epocaTerminada(epoca)) {
     const batidos = fecharEpocaRecordes(jogo, epoca)

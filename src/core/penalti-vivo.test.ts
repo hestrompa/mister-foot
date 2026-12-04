@@ -32,7 +32,7 @@ describe('penálti ao vivo', () => {
           escolherBatedorPenalti(e, esc)
           const r2 = avancarComPenalti(m, e, 'casa')
           expect(r2.penalti).toBe(false)
-          const quem = e.partida.eventos.filter((ev) => ev.minuto === e.minuto && ev.lado === 'casa' && (ev.tipo === 'golo' || ev.tipo === 'oportunidade'))
+          const quem = e.partida.eventos.filter((ev) => ev.minuto === e.minuto && ev.lado === 'casa' && (ev.tipo === 'golo' || ev.tipo === 'oportunidade' || (ev.tipo === 'var' && !!ev.lance)))
           expect(quem.map((ev) => ev.jogadorId)).toContain(esc)
         }
         if (!terminou(ref)) avancarMinuto(m, ref)

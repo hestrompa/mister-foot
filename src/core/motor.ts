@@ -12,7 +12,8 @@ import { atributo, fatores, notaNaPosicao, type FatoresMotor } from './atributos
 import { fatorForaDaPosicao } from './polivalencia'
 import { EFEITO_INSTRUCAO, fatorMarcado, NOME_ESTILO, TEXTO_ESTILO, type Estilo, type Instrucao, type Marcacao, type PlanoJogo } from './plano'
 import { condicoesDe, efeitosDe, type Condicoes } from './condicoes'
-import { calcularNotas, contarCartao, contarDesarme, contarPerda, contarRemate, novaConta, type ContaJogo, type Contas } from './notas'
+import { calcularNotas, contarCartao, contarDesarme, contarPerda, contarRemate, descontarGolo, novaConta, type ContaJogo, type Contas } from './notas'
+import { fatorErro, pedidosIniciais, revisavelPor, sortearRevisao, temVar, textoGoloAnulado, textoGoloValidado, verificacaoVisivel, type Revisao } from './var'
 
 /** Estado interno de um jogo a decorrer. Serializável (sem funções). */
 export interface EstadoJogo {
@@ -82,6 +83,18 @@ interface Extra {
   porCima?: Lado
   /** Recargas (bola que sobra de uma defesa ou do poste), por lado. */
   recargas?: [number, number]
+  /** Jogo com VAR (jogos gravados antes não têm: sem VAR). */
+  var?: boolean
+  /** Gerador do VAR e dos pedidos de revisão: à parte do jogo. */
+  rngVar?: number
+  /** Pedidos de revisão que cada treinador ainda tem (casa, fora). */
+  pedidos?: [number, number]
+  /** Penálti dado depois de um pedido de revisão: bate-se no minuto seguinte. */
+  penaltiPendente?: Lado
+  /** Faltas assinaladas com frações (casa, fora). */
+  faltasAcum?: [number, number]
+  /** Revisões do VAR e pedidos (cada uma dá desconto). */
+  revisoes?: number
 }
 
 /** Jogada de perigo que não acaba em remate. Gerada à parte (não mexe no gerador do jogo nem no resultado). */
@@ -106,7 +119,8 @@ const LADOS: Lado[] = ['casa', 'fora']
 /** Probabilidade base de uma jogada de ataque acabar em remate, por minuto. */
 const TAXA_REMATE = 0.29
 /** Probabilidade base de golo por remate numa jogada equilibrada. */
-const CONVERSAO = 0.116
+// (0.116 antes do VAR: ~4% dos golos eram irregulares e agora o VAR ou os pedidos de revisão anulam-nos.)
+const CONVERSAO = 0.1205
 /** Ímpeto: quanto fica de um minuto para o outro, o ruído por minuto, e o empurrão de cada remate e canto. */
 const DECAI_IMPETO = 0.86
 const RUIDO_IMPETO = 0.22
@@ -139,6 +153,101 @@ function idx(l: Lado): 0 | 1 {
 
 function outro(l: Lado): Lado {
   return l === 'casa' ? 'fora' : 'casa'
+}
+
+/** Faltas por minuto de cada equipa (à volta de 12 por jogo). */
+const FALTAS_MINUTO = 0.13
+/** Amarelos que o VAR passa a vermelho; pedidos de penálti sem nada (por minuto sem remate). */
+const P_AMARELO_ERA_VERMELHO = 0.012
+const P_PEDIDO_FALSO = 0.011
+
+function fatorErroVar(x: Extra, caso: Parameters<typeof fatorErro>[1], aFavorCasa: boolean): number {
+  return fatorErro(x.condicoes?.arbitro.perfil, caso, aFavorCasa)
+}
+
+/** Ids em campo agora (titulares que não saíram). */
+function idsEmCampo(estado: EstadoJogo, lado: Lado): number[] {
+  return estado.escalacoes[lado].titulares.filter((id) => !estado.fora.includes(id))
+}
+
+/** Tira do marcador um golo já contado (VAR ou pedido de revisão): o evento passa a 'var'. */
+function desfazerGolo(estado: EstadoJogo, ev: EventoJogo): void {
+  const p = estado.partida, x = ex(estado), ia = idx(ev.lado)
+  p.golos[ia] = Math.max(0, p.golos[ia] - 1)
+  const cs = x.contas ?? {}
+  for (const id of idsEmCampo(estado, ev.lado)) if (cs[id]) cs[id].gf = Math.max(0, cs[id].gf - 1)
+  for (const id of idsEmCampo(estado, outro(ev.lado))) if (cs[id]) cs[id].gc = Math.max(0, cs[id].gc - 1)
+  if (ev.lance) descontarGolo(cs, ev.lance)
+  if (x.reacao?.lado === outro(ev.lado)) x.reacao = undefined
+  ev.tipo = 'var'
+}
+
+/** Pedidos de revisão que um treinador ainda tem neste jogo. */
+export function pedidosRestantes(estado: EstadoJogo, lado: Lado): number {
+  const x = ex(estado)
+  return x.pedidos ? x.pedidos[idx(lado)] : pedidosIniciais(!!x.var)
+}
+
+/** O jogo tem VAR? */
+export function jogoComVar(estado: EstadoJogo): boolean {
+  return !!ex(estado).var
+}
+
+/** Lances que este lado pode mandar rever agora (golos sofridos, vermelhos seus e penáltis pedidos, nos últimos minutos). */
+export function lancesParaRever(estado: EstadoJogo, lado: Lado): EventoJogo[] {
+  const p = estado.partida
+  if (p.jogada || pedidosRestantes(estado, lado) <= 0) return []
+  return p.eventos.filter((ev) => revisavelPor(ev, lado, estado.minuto)
+    && !(ev.rev?.caso === 'pedido' && p.eventos.some((v) => v.tipo === 'golo' && v.lado === lado && v.minuto === ev.minuto)))
+}
+
+/** O treinador pede revisão de um lance: o árbitro vê as imagens. Devolve o anúncio (já no relato) ou null. */
+export function pedirRevisao(mundo: Mundo, estado: EstadoJogo, lado: Lado, ev: EventoJogo): EventoJogo | null {
+  if (!lancesParaRever(estado, lado).includes(ev)) return null
+  const a = aplicarRevisao(mundo, estado, ev, lado)
+  estado.partida.eventos.push(a)
+  return a
+}
+
+function aplicarRevisao(mundo: Mundo, estado: EstadoJogo, ev: EventoJogo, lado: Lado): EventoJogo {
+  const x = ex(estado), p = estado.partida, r = ev.rev!
+  const il = idx(lado)
+  const ini = pedidosIniciais(!!x.var)
+  const ped = (x.pedidos ??= [ini, ini])
+  r.quem = 'pedido'
+  r.pediu = lado
+  r.mudou = r.erro
+  x.revisoes = (x.revisoes ?? 0) + 1
+  // Pedido certo não se gasta; errado, gasta-se.
+  if (!r.erro) ped[il] = Math.max(0, ped[il] - 1)
+  const nome = mundo.clubes[lado === 'casa' ? p.casaId : p.foraId]?.nome ?? ''
+  const curto = (id?: number) => (id != null ? mundo.jogadores[id]?.curto ?? '' : '')
+  let texto = `O treinador do ${nome} pede revisão e o árbitro vai ver as imagens. `
+  if (!r.erro) {
+    const resta = ped[il]
+    texto += `${r.caso === 'pedido' ? 'Não há penálti' : r.caso === 'vermelho' ? 'O vermelho mantém-se' : 'O golo conta'}: decisão mantida. ${resta ? `Fica com ${resta} pedido${resta > 1 ? 's' : ''}.` : 'Já não tem pedidos.'}`
+  } else if (r.caso === 'golo' || r.caso === 'penalti') {
+    desfazerGolo(estado, ev)
+    ev.texto = `${ev.texto} Anulado depois do pedido de revisão.`
+    texto += textoGoloAnulado(r, curto(ev.jogadorId), ev.lado === 'casa')
+  } else if (r.caso === 'vermelho') {
+    const id = ev.jogadorId!
+    estado.fora = estado.fora.filter((f) => f !== id)
+    x.expulsos = x.expulsos.filter((f) => f !== id)
+    x.amarelosJogo[id] = 1
+    const ie = idx(ev.lado)
+    p.estat.vermelhos[ie] = Math.max(0, p.estat.vermelhos[ie] - 1)
+    p.estat.amarelos[ie]++
+    const k = x.contas?.[id]
+    if (k) { k.vm = Math.max(0, k.vm - 1); k.am++; k.p += 1.7 }
+    ev.tipo = 'amarelo'
+    ev.texto = `Amarelo para ${curto(id)} (o vermelho foi revisto e passou a amarelo).`
+    texto += `Afinal é só amarelo: ${curto(id)} volta ao jogo!`
+  } else {
+    x.penaltiPendente = ev.lado
+    texto += `As imagens mostram falta sobre ${curto(ev.jogadorId) || 'o avançado'} dentro da área: penálti!`
+  }
+  return { minuto: estado.minuto, tipo: 'var', lado, texto, ...(p.prolongamento ? { prol: true as const } : {}) }
 }
 
 /** Posição do lugar `i` na formação (0 = GR, depois DEF, MED, AV). */
@@ -216,6 +325,8 @@ export function iniciarJogo(mundo: Mundo, partida: Partida, casa: Escalacao, for
     contas: {},
     rngNota: ((semente ^ 0x5bd1e995) >>> 0) || 1,
     condicoes: condicoesDe(partida, mundo),
+    var: temVar(partida, mundo),
+    rngVar: ((semente ^ 0x1b873593) >>> 0) || 1,
   }
   return {
     partida: { ...partida, golos: [0, 0], eventos: [], estat: estatVazia(), jogada: false, porque: undefined, onzes: [copia(casa), copia(fora)] },
@@ -536,6 +647,42 @@ export function avancarMinuto(mundo: Mundo, estado: EstadoJogo): EventoJogo[] {
   }
   const conta = (c: EmCampo | undefined): ContaJogo | undefined => (c ? cs[c.j.id] : undefined)
   let houveRemate = false
+  // VAR: gerador à parte (não mexe nos lances), perfil do árbitro e o golo visto (ou anulado) pelo VAR.
+  const rvar = rngLeve(x.rngVar ?? (((estado.rng ^ 0x1b873593) >>> 0) || 1))
+  const perfilArb = x.condicoes?.arbitro.perfil
+  const nomeClube = (l: Lado) => mundo.clubes[l === 'casa' ? p.casaId : p.foraId]?.nome ?? sigla(l)
+  const verGolo = (ev: EventoJogo, revPen: Revisao | undefined): boolean => {
+    const l = ev.lance!
+    if (l.origem === 'penalti' && !revPen) return true
+    const rev = l.origem === 'penalti' ? { ...revPen! } : sortearRevisao(rvar, 'golo', perfilArb, ev.lado === 'casa', l.origem)
+    ev.rev = rev
+    if (!x.var) return true
+    if (rev.erro && rev.clara) {
+      rev.quem = 'var'
+      rev.mudou = true
+      desfazerGolo(estado, ev)
+      ev.texto = `${ev.texto} ${textoGoloAnulado(rev, mundo.jogadores[ev.jogadorId ?? -1]?.curto ?? '', ev.lado === 'casa')}`
+      x.revisoes = (x.revisoes ?? 0) + 1
+      return false
+    }
+    if (verificacaoVisivel(rev, rvar)) {
+      rev.quem = 'var'
+      rev.mudou = false
+      ev.texto += textoGoloValidado(rev)
+      x.revisoes = (x.revisoes ?? 0) + 1
+    }
+    return true
+  }
+  const vermelhoDireto = (c: EmCampo, lado: Lado, texto: string, rev?: Revisao) => {
+    const il = idx(lado)
+    p.estat.vermelhos[il]++
+    x.expulsos.push(c.j.id)
+    estado.fora.push(c.j.id)
+    contarCartao(cs[c.j.id], 'direto')
+    evs.push({ minuto: min, tipo: 'vermelho', lado, jogadorId: c.j.id, texto, ...(rev ? { rev } : {}) })
+    const r = reagirExpulsao(mundo, estado, lado, c)
+    if (r) evs.push(...r)
+  }
 
   // Posse: decide o meio-campo.
   // Estilo contra marcação: a bola longa salta por cima da pressão alta; quem joga em posse com
@@ -574,9 +721,12 @@ export function avancarMinuto(mundo: Mundo, estado: EstadoJogo): EventoJogo[] {
 
   // Jogada de ataque deste minuto.
   // Um canto ganho no minuto anterior bate-se agora: a bola é de quem o ganhou.
-  const cp = min === 46 ? undefined : x.cantoPendente
+  // Um penálti dado por revisão (pedido do banco) bate-se já, antes de tudo.
+  const pp = x.penaltiPendente
+  x.penaltiPendente = undefined
+  const cp = min === 46 || pp ? undefined : x.cantoPendente
   x.cantoPendente = undefined
-  const atac: Lado = cp ?? (rng.chance(posseCasa) ? 'casa' : 'fora')
+  const atac: Lado = pp ?? cp ?? (rng.chance(posseCasa) ? 'casa' : 'fora')
   x.posseMinuto = atac
   x.remateMinuto = undefined
   x.cantoMinuto = undefined
@@ -612,7 +762,7 @@ export function avancarMinuto(mundo: Mundo, estado: EstadoJogo): EventoJogo[] {
     cantoRemate = rng.chance(clamp(P_CANTO_REMATE * Math.pow(top(campo[atac]) / top(campo[def]), 1.5) * efc.cabeca, 0.15, 0.6))
     if (!cantoRemate) x.cantoMinuto = atac
   }
-  if (cantoRemate || (!cp && rng.chance(clamp(TAXA_REMATE * fRemate * efc.remate * Math.pow(q, 0.5), 0.05, 0.6)))) {
+  if (pp || cantoRemate || (!cp && rng.chance(clamp(TAXA_REMATE * fRemate * efc.remate * Math.pow(q, 0.5), 0.05, 0.6)))) {
     // Contra-ataques: aparecem mais contra quem sobe as linhas (e pressiona alto) e para quem espera atrás.
     const pa = pAtac, pd = estado.escalacoes[def].postura
     const pContra = 0.13 * fVel * (pd === 'ofensiva' ? 1.7 : pd === 'defensiva' ? 0.5 : 1) * (pa === 'defensiva' ? 1.35 : pa === 'ofensiva' ? 0.8 : 1)
@@ -625,7 +775,10 @@ export function avancarMinuto(mundo: Mundo, estado: EstadoJogo): EventoJogo[] {
     const pPen = 0.03 * efc.penaltis[ia]
     const pC = Math.min(0.55, pContra)
     // Os cantos já não saem daqui: só os ganhos em campo (minuto anterior) acabam em remate de canto.
-    let origem: Lance['origem'] = cantoRemate ? 'canto' : r < pPen ? 'penalti' : r < 0.11 ? 'livre' : r < 0.11 + pC ? 'contra' : r < 0.25 + pC ? 'longe' : 'jogada'
+    // Penálti que o árbitro não viu (falta na área dada como livre à entrada): o VAR corrige; sem VAR fica o livre.
+    const pFalha = 0.0035 * fatorErroVar(x, 'pedido', atac === 'fora')
+    const falhado = !pp && !cantoRemate && r >= pPen && r < pPen + pFalha
+    let origem: Lance['origem'] = pp ? 'penalti' : cantoRemate ? 'canto' : r < pPen || (falhado && x.var) ? 'penalti' : r < 0.11 ? 'livre' : r < 0.11 + pC ? 'contra' : r < 0.25 + pC ? 'longe' : 'jogada'
     // Contra um bloco baixo há pouco espaço na área: mais remates de fora.
     if (origem === 'jogada' && estD === 'contra' && rng.chance(0.2)) origem = 'longe'
     // Jogo direto: muitas jogadas acabam numa bola longa ou num cruzamento para a cabeça de alguém.
@@ -643,7 +796,36 @@ export function avancarMinuto(mundo: Mundo, estado: EstadoJogo): EventoJogo[] {
     // Bolas paradas pelo ar: ganha quem tem mais físico (os centrais sobem à área).
     const pesoCabeca = (c: EmCampo) => PESO_CABECA[c.pos] * Math.pow(c.ef, 0.6) * c.f.fis ** 2.5 * (c.marcador ? 0.6 : 1)
     let remC: EmCampo | undefined
-    if (origem === 'penalti') {
+    // VAR no penálti: o árbitro foi ver e afinal não era (simulação, fora da área, sem falta).
+    let penRev: Revisao | undefined
+    let penAnulado = false
+    if (origem === 'penalti' && !pp && !falhado) {
+      penRev = sortearRevisao(rvar, 'penalti', perfilArb, atac === 'casa')
+      if (x.var && penRev.erro && penRev.clara) {
+        penRev.quem = 'var'
+        penRev.mudou = true
+        const vit = pesado(rvar, campo[atac].filter((c) => c.pos !== 'GR'), (c) => (c.pos === 'AV' ? 3 : c.pos === 'MED' ? 1.5 : 0.5))
+        let txt = `O VAR chama o árbitro ao monitor e o penálti para o ${nomeClube(atac)} cai: ${penRev.motivo === 'simulacao' ? `${vit?.j.curto ?? 'o avançado'} atirou-se para o chão` : penRev.motivo === 'foradaarea' ? 'a falta foi fora da área, livre' : 'não houve falta'}.`
+        if (penRev.motivo === 'simulacao' && vit && !x.amarelosJogo[vit.j.id]) {
+          x.amarelosJogo[vit.j.id] = 1
+          p.estat.amarelos[ia]++
+          contarCartao(cs[vit.j.id], 'amarelo')
+          txt += ` Amarelo para ${vit.j.curto} por simulação.`
+          evs.push({ minuto: min, tipo: 'var', lado: atac, texto: txt, rev: penRev })
+          evs.push({ minuto: min, tipo: 'amarelo', lado: atac, jogadorId: vit.j.id, texto: `Amarelo para ${vit.j.curto} por simulação (${sigla(atac)}).` })
+        } else evs.push({ minuto: min, tipo: 'var', lado: atac, texto: `${txt} ${atac === 'casa' ? 'Assobios nas bancadas.' : 'O estádio aplaude o VAR.'}`, rev: penRev })
+        if (penRev.motivo === 'foradaarea') origem = 'livre'
+        else penAnulado = true
+        penRev = undefined
+      }
+    }
+    if (origem === 'penalti' && falhado && x.var) {
+      const vit = pesado(rvar, campo[atac].filter((c) => c.pos !== 'GR'), (c) => (c.pos === 'AV' ? 3 : c.pos === 'MED' ? 1.5 : 0.5))
+      evs.push({ minuto: min, tipo: 'var', lado: atac, texto: `O árbitro manda seguir, mas o VAR chama-o ao monitor: falta sobre ${vit?.j.curto ?? 'o avançado'} dentro da área. Penálti para o ${nomeClube(atac)}!`, rev: { caso: 'pedido', motivo: 'contacto', erro: true, clara: true, quem: 'var', mudou: true } })
+    }
+    if (penAnulado) {
+      // Sem remate: o lance acaba na decisão do VAR.
+    } else if (origem === 'penalti') {
       x.penaltiMinuto = atac
       const escolhido = x.batedorPenalti != null ? atacantes.find((c) => c.j.id === x.batedorPenalti) : undefined
       x.batedorPenalti = undefined
@@ -661,7 +843,11 @@ export function avancarMinuto(mundo: Mundo, estado: EstadoJogo): EventoJogo[] {
     }
     // Instrução de rematar de longe: na jogada corrida, metade das vezes tenta de fora.
     if (remC && origem === 'jogada' && remC.inst === 'rematar' && rng.chance(0.5)) origem = 'longe'
-    if (remC) {
+    if (falhado && !x.var && remC) {
+      const vit = pesado(rvar, campo[atac].filter((c) => c.pos !== 'GR'), (c) => (c.pos === 'AV' ? 3 : c.pos === 'MED' ? 1.5 : 0.5)) ?? remC
+      evs.push({ minuto: min, tipo: 'relato', lado: atac, jogadorId: vit.j.id, texto: `Falta sobre ${vit.j.curto} e o árbitro marca livre à entrada da área. Os jogadores do ${nomeClube(atac)} juram que foi dentro!`, rev: { caso: 'pedido', motivo: 'contacto', erro: true, clara: rvar.chance(0.7) } })
+    }
+    if (remC && !penAnulado) {
       let pasC: EmCampo | undefined
       if (origem === 'penalti' || (origem === 'livre' && esquema !== 'cruzar')) pasC = undefined
       else if (esquema === 'cruzar' || esquema === 'area' || esquema === 'curto' || aerea) {
@@ -739,13 +925,15 @@ export function avancarMinuto(mundo: Mundo, estado: EstadoJogo): EventoJogo[] {
         const erroDef = !!defC && origem !== 'penalti' && rn.chance(0.12 * clamp((remC.ef + 1) / (defC.ef + 1), 0.7, 1.5))
         const erroGR = !!grC && origem !== 'penalti' && rn.chance((origem === 'longe' || esquema === 'direto' ? 0.18 : 0.04) * efc.erroGR)
         contarRemate(cs, lance, true, erroDef, erroGR)
-        evs.push({ minuto: min, tipo: 'golo', lado: atac, jogadorId: remC.j.id, outroId: pasC?.j.id, lance, texto: `${textoGolo(lance, remC.j.curto, pasC?.j.curto)} (${sigla(atac)})` })
+        const evG: EventoJogo = { minuto: min, tipo: 'golo', lado: atac, jogadorId: remC.j.id, outroId: pasC?.j.id, lance, texto: `${textoGolo(lance, remC.j.curto, pasC?.j.curto)} (${sigla(atac)})` }
+        evs.push(evG)
+        const vale = verGolo(evG, penRev)
         // Quem sofre e fica a perder por um (ou empatado) carrega logo à procura da resposta.
         const difDef = p.golos[1 - ia] - p.golos[ia]
-        if (min >= 10 && min < 90 && (difDef === -1 || difDef === 0)) {
+        if (vale && min >= 10 && min < 90 && (difDef === -1 || difDef === 0)) {
           x.reacao = { lado: def, ate: min + DURACAO_REACAO }
           evs.push({ minuto: min, tipo: 'postura', lado: def, texto: `${mundo.clubes[def === 'casa' ? p.casaId : p.foraId]?.nome ?? sigla(def)} ${difDef === 0 ? 'sofre o empate e responde logo: carrega à procura de voltar à frente.' : 'reage ao golo e carrega à procura do empate.'}` })
-        } else if (x.reacao?.lado === atac) x.reacao = undefined
+        } else if (vale && x.reacao?.lado === atac) x.reacao = undefined
       } else {
         // A bola que sobra: a defesa para a frente ou o poste deixam a bola viva na área. Quem chega primeiro
         // (velocidade e faro de golo) recarga; a defesa deles pode chegar antes e aliviar.
@@ -773,12 +961,14 @@ export function avancarMinuto(mundo: Mundo, estado: EstadoJogo): EventoJogo[] {
             for (const c of campo[atac]) cs[c.j.id].gf++
             for (const c of campo[def]) cs[c.j.id].gc++
             contarRemate(cs, l2, true, false, false)
-            evs.push({ minuto: min, tipo: 'golo', lado: atac, jogadorId: recC.j.id, lance: l2, texto: `${txt} (${sigla(atac)})` })
+            const evG2: EventoJogo = { minuto: min, tipo: 'golo', lado: atac, jogadorId: recC.j.id, lance: l2, texto: `${txt} (${sigla(atac)})` }
+            evs.push(evG2)
+            const vale2 = verGolo(evG2, penRev)
             const difDef = p.golos[1 - ia] - p.golos[ia]
-            if (min >= 10 && min < 90 && (difDef === -1 || difDef === 0)) {
+            if (vale2 && min >= 10 && min < 90 && (difDef === -1 || difDef === 0)) {
               x.reacao = { lado: def, ate: min + DURACAO_REACAO }
               evs.push({ minuto: min, tipo: 'postura', lado: def, texto: `${mundo.clubes[def === 'casa' ? p.casaId : p.foraId]?.nome ?? sigla(def)} ${difDef === 0 ? 'sofre o empate e responde logo: carrega à procura de voltar à frente.' : 'reage ao golo e carrega à procura do empate.'}` })
-            } else if (x.reacao?.lado === atac) x.reacao = undefined
+            } else if (vale2 && x.reacao?.lado === atac) x.reacao = undefined
           } else {
             contarRemate(cs, l2, true, false, false)
             evs.push({ minuto: min, tipo: 'oportunidade', lado: atac, jogadorId: recC.j.id, outroId: remC.j.id, lance: l2, texto: txt })
@@ -841,6 +1031,10 @@ export function avancarMinuto(mundo: Mundo, estado: EstadoJogo): EventoJogo[] {
     const quota = lado === 'casa' ? posseCasa : 1 - posseCasa
     const dl = p.golos[il] - p.golos[1 - il]
     const kFalta = clamp(0.55 + 0.9 * (1 - quota), 0.7, 1.3) * (min >= 70 && dl < 0 ? 1.15 : 1)
+    // Faltas assinaladas: o árbitro que apita tudo vê mais, o que deixa jogar dá a vantagem.
+    const fa = (x.faltasAcum ??= [0, 0])
+    fa[il] += FALTAS_MINUTO * kFalta * efc.faltas * (mcl === 'homem' ? 1.15 : mcl === 'pressao' ? 1.1 : 1)
+    p.estat.faltas = [Math.round(fa[0]), Math.round(fa[1])]
     if (rng.chance(0.0195 * kFalta * efc.cartoes[il] * (mcl === 'homem' ? 1.2 : mcl === 'pressao' ? 1.15 : 1))) {
       // Quem já tem amarelo joga com cuidado: arrisca muito menos a falta.
       const c = pesado(rng, cl, (c) => PESO_FALTA[c.pos] * fatorFaltaPers(c.j) * (x.amarelosJogo[c.j.id] ? 0.3 : 1))!
@@ -855,19 +1049,32 @@ export function avancarMinuto(mundo: Mundo, estado: EstadoJogo): EventoJogo[] {
         evs.push({ minuto: min, tipo: 'vermelho', lado, jogadorId: id, texto: `Segundo amarelo para ${c.j.curto}. Expulso! (${sigla(lado)})` })
         const r = reagirExpulsao(mundo, estado, lado, c)
         if (r) evs.push(...r)
+      } else if (x.var && rvar.chance(P_AMARELO_ERA_VERMELHO * fatorErroVar(x, 'amarelo', lado === 'fora'))) {
+        // O VAR chama o árbitro: a entrada era para vermelho.
+        delete x.amarelosJogo[id]
+        p.estat.amarelos[il]--
+        x.revisoes = (x.revisoes ?? 0) + 1
+        vermelhoDireto(c, lado, `Amarelo para ${c.j.curto}... mas o VAR chama o árbitro ao monitor: entrada violenta, vermelho direto! (${sigla(lado)})`,
+          { caso: 'amarelo', motivo: 'entrada', erro: true, clara: true, quem: 'var', mudou: true })
       } else {
         contarCartao(cs[id], 'amarelo')
         evs.push({ minuto: min, tipo: 'amarelo', lado, jogadorId: id, texto: `Amarelo para ${c.j.curto} (${sigla(lado)}).` })
       }
     } else if (rng.chance(0.0004 * efc.cartoes[il])) {
-      const c = pesado(rng, cl, (c) => PESO_FALTA[c.pos] * fatorFaltaPers(c.j))!
-      p.estat.vermelhos[il]++
-      x.expulsos.push(c.j.id)
-      estado.fora.push(c.j.id)
-      contarCartao(cs[c.j.id], 'direto')
-      evs.push({ minuto: min, tipo: 'vermelho', lado, jogadorId: c.j.id, texto: `Vermelho direto para ${c.j.curto}! (${sigla(lado)})` })
-      const r = reagirExpulsao(mundo, estado, lado, c)
-      if (r) evs.push(...r)
+      // Quem já tem amarelo não arrisca a entrada para vermelho (e o cartão ficaria a meio entre direto e segundo amarelo).
+      const c = pesado(rng, cl, (c) => PESO_FALTA[c.pos] * fatorFaltaPers(c.j) * (x.amarelosJogo[c.j.id] ? 0 : 1)) ?? cl[0]
+      const id = c.j.id
+      const rev = sortearRevisao(rvar, 'vermelho', perfilArb, lado === 'fora')
+      if (x.var && rev.erro && rev.clara && !x.amarelosJogo[id]) {
+        // O árbitro revê no monitor: era só para amarelo.
+        rev.quem = 'var'
+        rev.mudou = true
+        x.revisoes = (x.revisoes ?? 0) + 1
+        x.amarelosJogo[id] = 1
+        p.estat.amarelos[il]++
+        contarCartao(cs[id], 'amarelo')
+        evs.push({ minuto: min, tipo: 'amarelo', lado, jogadorId: id, rev, texto: `Vermelho para ${c.j.curto}? O árbitro vai ao monitor e muda para amarelo (${sigla(lado)}).` })
+      } else vermelhoDireto(c, lado, `Vermelho direto para ${c.j.curto}! (${sigla(lado)})`, x.amarelosJogo[id] ? undefined : rev)
     }
     const vivos = cl.filter((c) => !estado.fora.includes(c.j.id))
     // Lesões: quem está cansado (ou voltou antes do tempo) arrisca mais. 1,15 é o risco médio de um onze normal.
@@ -919,9 +1126,35 @@ export function avancarMinuto(mundo: Mundo, estado: EstadoJogo): EventoJogo[] {
     }
   }
 
+  // Pedidos de penálti que não eram nada (sem VAR: o banco pode pedir revisão; com VAR: o VAR espreita).
+  if (!houveRemate && rvar.chance(P_PEDIDO_FALSO)) {
+    const vit = pesado(rvar, campo[atac].filter((c) => c.pos === 'AV' || c.pos === 'MED'), (c) => (c.pos === 'AV' ? 3 : 1))
+    if (vit) {
+      const rev: Revisao = { caso: 'pedido', motivo: 'contacto', erro: false, clara: true }
+      if (!x.var) evs.push({ minuto: min, tipo: 'relato', lado: atac, jogadorId: vit.j.id, rev, texto: `${vit.j.curto} cai na área e pede penálti. O árbitro manda jogar.` })
+      else if (rvar.chance(0.4)) {
+        rev.quem = 'var'
+        rev.mudou = false
+        x.revisoes = (x.revisoes ?? 0) + 1
+        evs.push({ minuto: min, tipo: 'var', lado: atac, jogadorId: vit.j.id, rev, texto: `${vit.j.curto} cai na área. O VAR verifica um possível penálti: nada a assinalar, o jogo segue.` })
+      }
+    }
+  }
+  // Os treinadores da IA pedem revisão quando acham que o árbitro errou (e às vezes por desespero).
+  for (const lado of LADOS) {
+    if (!x.autoSub[lado] || pedidosRestantes(estado, lado) <= 0) continue
+    for (const ev of evs.slice()) {
+      if (!revisavelPor(ev, lado, min)) continue
+      if (ev.rev!.caso === 'pedido' && evs.some((v) => v.tipo === 'golo' && v.lado === lado)) continue
+      if (!rvar.chance(ev.rev!.erro ? 0.55 : 0.07)) continue
+      evs.push(aplicarRevisao(mundo, estado, ev, lado))
+      break
+    }
+  }
+  x.rngVar = rvar.state()
   evs.push(...relatoEstilo(mundo, estado, min))
   if (min === 45) evs.push({ minuto: 45, tipo: 'intervalo', lado: 'casa', texto: `Intervalo: ${sigla('casa')} ${p.golos[0]}-${p.golos[1]} ${sigla('fora')}.` })
-  if (min === 90) x.fimMinuto = 90 + rng.int(0, 4) + Math.min(3, Math.floor((x.queimados ?? 0) / 6))
+  if (min === 90) x.fimMinuto = 90 + rng.int(0, 4) + Math.min(3, Math.floor((x.queimados ?? 0) / 6)) + Math.min(2, Math.floor((x.revisoes ?? 0) / 2))
   if (min >= 90 && min >= x.fimMinuto) {
     const pc = Math.round((100 * x.posseAcum) / min)
     p.estat.posse = [pc, 100 - pc]
