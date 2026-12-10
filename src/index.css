@@ -501,3 +501,35 @@ html { background: var(--fundo); }
 .en-laranja .energia-barra > span { background: #ffb347; }
 .en-vermelho .energia-barra > span { background: #ff5a4e; }
 .en-vermelho .energia-num { color: #ff5a4e; opacity: 1; font-weight: 700; }
+
+/* ---- Acabamento da UI (revisão 2026-12-10) ---- */
+/* Teclado: anel de foco visível em tudo o que se carrega (só com teclado, não com o rato). */
+:focus-visible { outline: 2px solid var(--verde); outline-offset: 2px; }
+.separadores button:focus-visible { outline-offset: -3px; border-radius: 6px; }
+/* Menos movimento para quem o pediu no sistema. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
+/* Listas dirigíveis por defeito: todos os selects com o mesmo aspeto dos campos. */
+select { background: var(--fundo); color: var(--texto); border: 1px solid var(--linha); border-radius: 8px; padding: 6px 8px; font: inherit; }
+select:hover { border-color: var(--verde-escuro); }
+/* Botões: resposta ao rato e ao toque. */
+.botao { transition: border-color 0.15s, background-color 0.15s, filter 0.15s; }
+.botao:not(:disabled):not(.principal):hover { border-color: var(--verde-escuro); }
+.botao:not(:disabled):active { transform: translateY(1px); }
+.separadores button { transition: color 0.15s, border-color 0.15s; }
+.separadores button:not(.ativo):hover { color: var(--texto); }
+/* Onze e banco: nota e força numa linha, o nome fica com o resto do espaço. */
+.linha-jog .direita { display: inline-flex; align-items: center; gap: 6px; flex: none; white-space: nowrap; }
+.linha-jog .nome-jogador { flex: 1 1 auto; }
+@media (min-width: 1000px) and (min-height: 600px) { .sep-jogo .linha-jog .forca-barra { display: none; } }
+/* Cartões do clube: grelha certa (4 + 4) em vez de 7 + 1 sozinho. */
+@media (min-width: 1100px) { .shell[data-sep="clube"] .cartoes-info { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (min-width: 1700px) { .shell[data-sep="clube"] .cartoes-info { grid-template-columns: repeat(8, minmax(0, 1fr)); } }
+/* Separadores no telemóvel: sombra na ponta para mostrar que há mais à direita. */
+@media (max-width: 1100px) {
+  .principal-nav { mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); scroll-padding-inline: 24px; scrollbar-width: none; }
+  .principal-nav::-webkit-scrollbar { display: none; }
+}
+/* Números alinhados em marcadores e tabelas. */
+.mj-golos, .info-v, .topo-dinheiro { font-variant-numeric: tabular-nums; }

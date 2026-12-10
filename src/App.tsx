@@ -468,9 +468,9 @@ function Principal({ jogo, sair, atualizar }: { jogo: Jogo; sair: () => void; at
   return (
     <div className="ecra jogo shell" data-sep={sep}>
       {cabecalho}
-      <nav className="separadores principal-nav">
+      <nav className="separadores principal-nav" aria-label="Separadores do clube">
         {([['jogo', 'Jogo'], ['plantel', 'Plantel'], ['balneario', conflitosPendentes(jogo) ? `Balneário (${conflitosPendentes(jogo)})` : 'Balneário'], ['staff', descobertasNovas(jogo.mundo, jogo.clubeId) ? `Staff (${descobertasNovas(jogo.mundo, jogo.clubeId)})` : 'Staff'], ['mercado', `Mercado${propostasPendentes(jogo) ? ` (${propostasPendentes(jogo)})` : ''}`], ['taca', pendTaca ? 'Taça (!)' : 'Taça'], ['europa', pendEu ? 'Europa (!)' : 'Europa'], ['classificacao', 'Classificação'], ['calendario', 'Calendário'], ['clube', 'Clube'], ['carreira', `Carreira${ofertasPendentes(jogo) ? ` (${ofertasPendentes(jogo)})` : ''}`], ['divisoes', 'Divisões'], ['noticias', `Imprensa${noticiasPorLer(jogo) ? ` (${noticiasPorLer(jogo)})` : ''}`], ['historia', 'História']] as [Separador, string][]).map(([k, t]) => (
-          <button key={k} className={sep === k ? 'ativo' : ''} onClick={() => { setSep(k); setVerClube(null); setEditar(null) }}>{t}</button>
+          <button key={k} className={sep === k ? 'ativo' : ''} aria-current={sep === k ? 'page' : undefined} onClick={(e) => { setSep(k); setVerClube(null); setEditar(null); e.currentTarget.scrollIntoView({ block: 'nearest', inline: 'nearest' }) }}>{t}</button>
         ))}
         <button className="sair" onClick={sair}>Menu</button>
       </nav>

@@ -3,6 +3,13 @@ import { useState } from 'react'
 
 export const NOVIDADES: { data: string; itens: string[] }[] = [
   {
+    data: '10/12',
+    itens: [
+      'Aspeto mais limpo: no separador Jogo os nomes do onze já não são cortados (nota e força numa só linha), os cartões do Clube ficam em grelha certa, os separadores no telemóvel mostram que há mais para a direita e acompanham o que escolhes, e todas as listas de escolha têm o mesmo aspeto.',
+      'Teclado e acessibilidade: anel de foco visível ao navegar com Tab e menos animações para quem pediu "reduzir movimento" no sistema.',
+    ],
+  },
+  {
     data: '04/12',
     itens: [
       'VAR na 1.ª divisão, na Europa e na taça com clubes da 1.ª: golos anulados por fora de jogo (com as linhas traçadas no campo 2D e os centímetros), por falta ou mão; penáltis que caem depois de o árbitro ir ao monitor (simulação dá amarelo), penáltis que o árbitro não viu, e vermelhos que passam a amarelo (ou amarelos que eram vermelho). As bancadas assobiam ou festejam e o relato conta tudo.',
