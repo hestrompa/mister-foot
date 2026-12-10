@@ -35,8 +35,8 @@ import { Forca, Plantel } from './ui/Plantel'
 import { PreJogo } from './ui/PreJogo'
 import { AoVivo } from './ui/AoVivo'
 import { Calendario } from './ui/Calendario'
+import { ClassificacaoSep, DivisoesSep } from './ui/Classificacao'
 import { FimEpoca, type DadosFimEpoca } from './ui/FimEpoca'
-import { TabelaLiga } from './ui/comum'
 import { Mercado, propostasPendentes } from './ui/Mercado'
 import { avancarMercado, chamarJunioresUrgencia } from './core/mercado'
 import { avancarTaca, indisponiveisTaca, meuJogoPendente, registarCampeao, type JogoComTaca } from './core/taca'
@@ -512,13 +512,7 @@ function Principal({ jogo, sair, atualizar }: { jogo: Jogo; sair: () => void; at
 
       {sep === 'europa' && <EuropaSeparador jogo={jogo as JogoComEuropa} />}
 
-      {sep === 'classificacao' && (
-        <>
-          <Divisoes mundo={mundo} div={div} setDiv={setDiv} />
-          <TabelaLiga mundo={mundo} linhas={tabela(mundo, jogo.epoca, div)} divisao={div} meuId={meu.id} />
-          <p className="nota"><span className="leg sobe">■</span> subida · <span className="leg desce">■</span> descida</p>
-        </>
-      )}
+      {sep === 'classificacao' && <ClassificacaoSep jogo={jogo} div={div} seletor={<Divisoes mundo={mundo} div={div} setDiv={setDiv} />} />}
 
       {sep === 'calendario' && <Calendario jogo={jogo} />}
 
@@ -560,31 +554,7 @@ function Principal({ jogo, sair, atualizar }: { jogo: Jogo; sair: () => void; at
       {sep === 'clube' && <PainelAdeptos jogo={jogo} />}
       {sep === 'clube' && <ObrasBanco jogo={jogo} atualizar={atualizar} />}
 
-      {sep === 'divisoes' && !verClube && (
-        <>
-          <Divisoes mundo={mundo} div={div} setDiv={setDiv} />
-          <p className="nota">Clubes ordenados pela força do onze. Toca num clube para ver o plantel.</p>
-          <div className="tabela-wrap">
-            <table className="tabela">
-              <thead><tr><th>#</th><th>Clube</th><th>Força</th><th className="num esconde-m">Estádio</th><th className="num">Dinheiro</th></tr></thead>
-              <tbody>
-                {mundo.divisoes[div - 1].clubes
-                  .map((id) => mundo.clubes[id])
-                  .sort((a, b) => forcaClube(mundo, b.id) - forcaClube(mundo, a.id))
-                  .map((c, i) => (
-                    <tr key={c.id} className={`clicavel ${c.id === meu.id ? 'meu' : ''}`} onClick={() => setVerClube(c.id)}>
-                      <td className="num">{i + 1}</td>
-                      <td><span className="clube-linha"><Emblema clube={c} tamanho={22} /> {c.nome}</span></td>
-                      <td><Forca valor={forcaClube(mundo, c.id)} /></td>
-                      <td className="num esconde-m">{lugares(c.estadio.lugares)}</td>
-                      <td className="num">{euros(c.dinheiro)}</td>
-                    </tr>
-                  ))}
-              </tbody>
-            </table>
-          </div>
-        </>
-      )}
+      {sep === 'divisoes' && !verClube && <DivisoesSep jogo={jogo} div={div} seletor={<Divisoes mundo={mundo} div={div} setDiv={setDiv} />} ver={setVerClube} />}
       {sep === 'divisoes' && verClube && (
         <>
           <div className="topo outro-clube">

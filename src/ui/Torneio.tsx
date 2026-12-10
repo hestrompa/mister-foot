@@ -4,11 +4,22 @@ import type { Jogador } from '../core/types'
 import {
   jornadaConvocatoria, nomeSelecao, tabelaGrupo, torneioAtual, torneioDoVerao, ultimoTorneio, type JogoComTorneios, type Torneio,
 } from '../core/torneios'
+import { Quadro, type ColunaQuadro } from './Quadro'
+import { Icone } from './IconesProvas'
 import './torneio.css'
 
-function placar(t: Torneio, i: number) {
-  const x = t.jogos[i]
-  return `${nomeSelecao(x.a)} ${x.golos[0]}-${x.golos[1]} ${nomeSelecao(x.b)}${x.penaltis ? ` (${x.penaltis[0]}-${x.penaltis[1]} g.p.)` : ''}`
+/** Quartos, meias e final em colunas para o quadro. */
+function quadroTorneio(t: Torneio): ColunaQuadro[] {
+  return [['Quartos de final', 'Quartos'], ['Meias-finais', 'Meias'], ['Final', 'Final']].map(([fase, titulo]) => ({
+    titulo,
+    elims: t.jogos.filter((x) => x.fase === fase).map((x, i) => ({
+      chave: `${fase}-${i}`,
+      a: { id: x.a, nome: nomeSelecao(x.a), golos: String(x.golos[0]) },
+      b: { id: x.b, nome: nomeSelecao(x.b), golos: String(x.golos[1]) },
+      vencedor: x.golos[0] !== x.golos[1] ? (x.golos[0] > x.golos[1] ? x.a : x.b) : x.penaltis ? (x.penaltis[0] > x.penaltis[1] ? x.a : x.b) : undefined,
+      nota: x.penaltis ? `${x.penaltis[0]}-${x.penaltis[1]} g.p.` : undefined,
+    })),
+  }))
 }
 
 export function TorneioSelecoes({ jogo }: { jogo: JogoComTorneios }) {
@@ -35,10 +46,9 @@ export function TorneioSelecoes({ jogo }: { jogo: JogoComTorneios }) {
   const meus = Object.entries(t.convocados).flatMap(([cod, ids]) => ids.filter(meuClube).map((id) => ({ cod, j: mundo.jogadores[id] as Jogador })))
   const golos = new Map<number, number>()
   for (const x of t.jogos) for (const id of x.marcadores) golos.set(id, (golos.get(id) ?? 0) + 1)
-  const elim = t.jogos.map((x, i) => ({ x, i })).filter(({ x }) => !x.fase.startsWith('Grupo'))
   return (
     <div className="torneio" data-testid="torneio">
-      <h4 className="torneio-tit">{nomeT}{t.jogado && t.campeao ? ` · campeã: ${nomeSelecao(t.campeao)}` : ' · convocatória'}</h4>
+      <h4 className="torneio-tit"><Icone nome="taca" /> {nomeT}{t.jogado && t.campeao ? ` · campeã: ${nomeSelecao(t.campeao)}` : ' · convocatória'}</h4>
       {t.jogado ? (
         <p>
           Portugal: <b>{t.fase.PT ?? '?'}</b>.
@@ -60,19 +70,19 @@ export function TorneioSelecoes({ jogo }: { jogo: JogoComTorneios }) {
             <>
               <div className="torneio-grupos">
                 {t.grupos.map((_, g) => (
-                  <table key={g} className="tabela torneio-grupo">
-                    <thead><tr><th>Grupo {'ABCD'[g]}</th><th className="num">P</th><th className="num">DG</th></tr></thead>
-                    <tbody>
-                      {tabelaGrupo(t, g).map(([cod, p, dg], k) => (
-                        <tr key={cod} className={`${k < 2 ? 'passa' : ''} ${cod === 'PT' ? 'meu' : ''}`}><td>{nomeSelecao(cod)}</td><td className="num">{p}</td><td className="num">{dg > 0 ? `+${dg}` : dg}</td></tr>
-                      ))}
-                    </tbody>
-                  </table>
+                  <div key={g} className="torneio-grupo-c">
+                    <table className="tabela torneio-grupo">
+                      <thead><tr><th>Grupo {'ABCD'[g]}</th><th className="num">P</th><th className="num">DG</th></tr></thead>
+                      <tbody>
+                        {tabelaGrupo(t, g).map(([cod, p, dg], k) => (
+                          <tr key={cod} className={`${k < 2 ? 'passa' : ''} ${cod === 'PT' ? 'meu' : ''}`}><td>{nomeSelecao(cod)}</td><td className="num">{p}</td><td className="num">{dg > 0 ? `+${dg}` : dg}</td></tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
                 ))}
               </div>
-              <ul className="bn-lista torneio-elim">
-                {elim.map(({ x, i }) => <li key={i} className={x.a === 'PT' || x.b === 'PT' ? 'pt' : ''}><span className="dica">{x.fase}</span> {placar(t, i)}</li>)}
-              </ul>
+              <Quadro rotulo={`Quadro do ${nomeT}`} meu="PT" colunas={quadroTorneio(t)} campeao={t.campeao ? <b>{nomeSelecao(t.campeao)}</b> : undefined} />
             </>
           )}
           <h4 className="torneio-tit">Os 23 de Portugal</h4>
