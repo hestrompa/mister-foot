@@ -1,57 +1,178 @@
-/* ---- M2: mercado de transferências ---- */
-.mercado { display: flex; flex-direction: column; gap: 10px; }
+/* ---- Mercado de transferências (remodelado 2026-12-10, só tokens partilhados) ---- */
+.mercado { display: flex; flex-direction: column; gap: var(--esp-3); }
 .mercado .nota { margin: 0; }
-.cartao.janela { display: flex; flex-direction: column; gap: 2px; padding: 12px 16px; border-left: 4px solid var(--f-fraca); }
-.cartao.janela.aberta { border-left-color: var(--verde); }
-.janela-estado { font-weight: 750; }
-.janela-txt { color: var(--texto-2); font-size: 14px; }
-.janela-txt b { color: var(--texto); }
-.sub-sep { margin-bottom: 0; }
+.mercado .ic { width: var(--icone); height: var(--icone); flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vertical-align: -3px; }
+
+/* Regras antigas que outros ecrãs também usam (Staff, Balneário, Imprensa, Taça): ficam iguais. */
 .msg-ok { color: var(--verde); font-weight: 600; margin: 0; }
-.filtros { display: flex; flex-direction: column; gap: 8px; }
-.filtros-linha { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
-.filtros select, .filtros .procura { background: var(--fundo-2); color: var(--texto); border: 1px solid var(--linha); border-radius: 8px; padding: 8px 10px; font: inherit; }
-.filtros .procura { flex: 1; min-width: 140px; }
 .chk { display: inline-flex; gap: 6px; align-items: center; font-size: 14px; color: var(--texto-2); }
 .div-tag { color: var(--texto-2); font-size: 12px; }
-.cartao.negociar { display: flex; flex-direction: column; gap: 10px; border-color: var(--verde-escuro); }
-.neg-topo { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.neg-nome { font-weight: 700; font-size: 17px; flex: 1; min-width: 0; }
-.neg-topo .fechar { padding: 6px 10px; }
-.neg-ajustes { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
-.ajuste { display: flex; flex-direction: column; gap: 4px; }
-.ajuste-ctl { display: inline-flex; align-items: center; gap: 10px; font-size: 18px; }
-.ajuste-ctl .botao { padding: 4px 12px; }
-.propostas { display: flex; flex-direction: column; gap: 8px; }
-.cartao.proposta { display: flex; flex-direction: column; gap: 10px; }
-.prop-txt { display: flex; gap: 10px; align-items: flex-start; }
-.estado-venda { font-size: 12px; font-weight: 700; color: var(--verde); }
-.estado-venda.leilao { color: var(--aviso); }
 .noticias { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
 .noticias li { padding: 6px 10px; border-radius: 8px; background: var(--fundo-2); display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .noticias li.minha { border-left: 3px solid var(--verde); }
-.mercado-tab td.acaba { color: var(--aviso); font-weight: 700; }
+.dispensar { margin-top: 10px; padding-top: 8px; border-top: 1px dashed var(--linha); }
+
+/* Cabeçalho: estado da janela + dinheiro e plantel */
+.cartao.janela { display: flex; align-items: center; gap: var(--esp-3) var(--esp-4); flex-wrap: wrap; padding: var(--esp-3) var(--esp-4); border-left: 4px solid var(--perigo); }
+.cartao.janela.aberta { border-left-color: var(--verde); }
+.janela-ic { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: color-mix(in srgb, var(--perigo) 16%, transparent); color: var(--perigo); flex: none; }
+.janela.aberta .janela-ic { background: color-mix(in srgb, var(--verde) 16%, transparent); color: var(--verde); }
+.janela-ic .ic { width: 20px; height: 20px; }
+.janela-info { display: flex; flex-direction: column; gap: 2px; flex: 1 1 220px; min-width: 0; }
+.janela-estado { font-family: var(--letra-titulos); font-weight: var(--peso-forte); font-size: var(--tl-xl); line-height: 1.1; letter-spacing: 0.2px; }
+.janela-txt { color: var(--texto-2); font-size: var(--tl-m); }
+.janela-kpis { display: flex; gap: var(--esp-2); flex-wrap: wrap; }
+.kpi { display: inline-flex; align-items: center; gap: var(--esp-2); padding: var(--esp-2) var(--esp-3); border-radius: var(--raio-2); background: var(--fundo-2); border: 1px solid var(--linha); font-size: var(--tl-m); }
+.kpi .ic { color: var(--texto-3); }
+.kpi-t { color: var(--texto-2); font-size: var(--tl-xs); text-transform: uppercase; letter-spacing: 0.4px; }
+.kpi b { white-space: nowrap; font-family: var(--letra-titulos); font-size: var(--tl-l); font-variant-numeric: tabular-nums; }
+.kpi.cheio b { color: var(--aviso); }
+
+/* Separadores do mercado, com ícone e contador */
+.sub-sep { margin-bottom: 0; }
+.merc-subs button { display: inline-flex; align-items: center; gap: 6px; padding: var(--esp-2) var(--esp-3); }
+.merc-subs button .ic { width: 16px; height: 16px; opacity: 0.75; }
+.merc-subs button.ativo .ic { opacity: 1; color: var(--verde); }
+.merc-conta { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--linha); color: var(--texto); font-size: 11px; font-weight: var(--peso-forte); line-height: 18px; text-align: center; font-variant-numeric: tabular-nums; }
+.merc-conta.quente { background: var(--aviso); color: #1c1500; }
+
+/* Mensagem do último passo */
+.mercado .merc-msg { display: flex; align-items: center; gap: var(--esp-2); margin: 0; padding: var(--esp-2) var(--esp-3); border-radius: var(--raio-2); font-size: var(--tl-m); }
+.mercado .merc-msg.msg-ok { color: var(--verde); font-weight: var(--peso-medio); background: color-mix(in srgb, var(--verde) 10%, transparent); }
+.mercado .merc-msg.erro { background: color-mix(in srgb, var(--perigo) 10%, transparent); }
+
+/* Filtros numa linha */
+.filtros { display: flex; flex-direction: column; gap: var(--esp-2); }
+.filtros-linha { display: flex; gap: var(--esp-2) var(--esp-3); flex-wrap: wrap; align-items: center; }
+.seg-pos { display: inline-flex; border: 1px solid var(--linha); border-radius: var(--raio-2); background: var(--fundo-2); padding: 2px; gap: 2px; }
+.seg-pos .botao { border: 1px solid transparent; background: transparent; padding: 6px var(--esp-3); border-radius: var(--raio-1); font-size: var(--tl-m); min-width: 44px; }
+.seg-pos .botao.ativo { background: color-mix(in srgb, var(--verde) 14%, transparent); border-color: var(--verde-escuro); color: var(--verde); }
+.filtros select { background: var(--fundo-2); color: var(--texto); border: 1px solid var(--linha); border-radius: var(--raio-2); padding: 7px var(--esp-3); font: inherit; font-size: var(--tl-m); }
+.procura-caixa { position: relative; flex: 1 1 180px; min-width: 140px; display: flex; }
+.procura-caixa .ic { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; color: var(--texto-3); pointer-events: none; }
+.mercado .filtros .procura { flex: 1; min-width: 0; background: var(--fundo-2); color: var(--texto); border: 1px solid var(--linha); border-radius: var(--raio-2); padding: 7px var(--esp-3) 7px 32px; font: inherit; font-size: var(--tl-m); }
+.mercado .filtros .procura:focus { outline: 2px solid var(--verde); border-color: transparent; }
+.mercado .chk input { accent-color: var(--verde); }
+.mercado .div-tag { color: var(--texto-3); font-size: var(--tl-xs); }
+
+/* Lista + painel do jogador escolhido */
+.merc-corpo { display: flex; flex-direction: column; gap: var(--esp-3); min-width: 0; }
+.merc-lista { min-width: 0; display: flex; flex-direction: column; gap: var(--esp-3); }
+.merc-painel { order: -1; min-width: 0; }
+@media (min-width: 1100px) {
+  .merc-corpo.com-painel { display: grid; grid-template-columns: minmax(0, 1fr) minmax(400px, 34%); align-items: start; }
+  .merc-corpo.com-painel .merc-painel { order: 0; position: sticky; top: 0; max-height: calc(100dvh - 190px); overflow-y: auto; overscroll-behavior: contain; border-radius: var(--raio-3); }
+  .merc-corpo.com-painel .esconde-m { display: none; }
+}
+.vazio { display: flex; align-items: center; gap: var(--esp-2); padding: var(--esp-4); border: 1px dashed var(--linha); border-radius: var(--raio-3); }
+.vazio .ic { color: var(--texto-3); }
+
+/* Tabelas */
+.mercado-tab td.preco { font-weight: var(--peso-medio); }
+.mercado-tab tr.meu td:first-child { box-shadow: inset 3px 0 0 var(--verde); }
+.mercado-tab td.acaba { color: var(--aviso); font-weight: var(--peso-forte); }
+.estado-venda { display: inline-flex; align-items: center; gap: var(--esp-1); font-size: var(--tl-xs); font-weight: var(--peso-forte); color: var(--verde); }
+.estado-venda .ic { width: 14px; height: 14px; }
+.estado-venda.leilao { color: var(--aviso); }
 .pot-Pérola { color: var(--aviso); }
 .pot-Alto { color: var(--verde); }
-.clausula-escolha { display: flex; flex-direction: column; gap: 4px; margin: 6px 0; }
 
-.rumores .rumor-txt { flex-basis: 100%; color: var(--texto-2); font-size: 13px; }
-.rumores li.rumor-confirmado { border-left: 3px solid var(--verde); }
-.rumores li.rumor-guerra, .rumores li.rumor-forcar { border-left: 3px solid #e0a030; }
-.rumores li.rumor-desmentido b { color: var(--texto-2); font-weight: 500; }
-.lista-emp { list-style: none; margin: 0 0 12px; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-.lista-emp li { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; padding: 8px 12px; font-size: 14px; }
-.pedir-emprestado { margin-top: 10px; border-top: 1px solid var(--linha, rgba(255,255,255,.08)); padding-top: 8px; }
-.erro-txt { color: var(--vermelho, #e5534b); }
-.dispensar { margin-top: 10px; padding-top: 8px; border-top: 1px dashed var(--linha, rgba(127,127,127,.3)); }
-
-/* Negociação com o clube e com o empresário */
-.neg-fase { margin: 4px 0 0; font-size: 15px; }
-.neg-acordo { margin: 0; padding: 8px 10px; border-radius: 8px; background: color-mix(in srgb, var(--verde-escuro) 12%, transparent); }
-.empresario { display: flex; flex-direction: column; gap: 8px; }
-.neg-pede { margin: 0; }
+/* Painel de negociação */
+.cartao.negociar { display: flex; flex-direction: column; gap: var(--esp-3); border-color: var(--verde-escuro); }
+.neg-topo { display: flex; align-items: center; gap: var(--esp-2) var(--esp-3); flex-wrap: wrap; }
+.neg-nome { font-family: var(--letra-titulos); font-weight: var(--peso-forte); font-size: var(--tl-xl); line-height: 1.15; flex: 1; min-width: 0; }
+.neg-nome .craque { font-family: var(--letra); }
+.neg-topo .fechar { padding: 6px; display: grid; place-items: center; border-radius: var(--raio-2); }
+.neg-topo .ic-tit { width: 22px; height: 22px; color: var(--verde); }
+.neg-clube { color: var(--texto-2); }
+.factos { display: grid; grid-template-columns: repeat(auto-fit, minmax(80px, 1fr)); gap: var(--esp-2); margin: 0; }
+.factos div { background: var(--fundo-2); border-radius: var(--raio-2); padding: 6px var(--esp-3); min-width: 0; }
+.factos dt { color: var(--texto-3); font-size: 11px; text-transform: uppercase; letter-spacing: 0.4px; }
+.factos dd { margin: 0; font-weight: var(--peso-medio); font-size: var(--tl-m); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.neg-passos { list-style: none; margin: var(--esp-1) 0 0; padding: 0; display: flex; align-items: center; gap: var(--esp-2); font-size: var(--tl-s); color: var(--texto-3); }
+.neg-passos li { display: inline-flex; align-items: center; gap: 6px; font-weight: var(--peso-medio); }
+.neg-passos li + li::before { content: ''; width: 28px; height: 2px; background: var(--linha); margin-right: var(--esp-1); }
+.neg-passos li.atual { color: var(--texto); }
+.neg-passos li.feito { color: var(--verde); }
+.neg-num { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; border: 2px solid currentColor; font-size: var(--tl-xs); font-weight: var(--peso-forte); }
+.neg-passos li.atual .neg-num { background: var(--verde); border-color: var(--verde); color: #06210f; }
+.neg-num .ic { width: 12px; height: 12px; stroke-width: 3; vertical-align: 0; }
+.neg-fase { display: flex; align-items: center; gap: var(--esp-2); margin: var(--esp-1) 0 0; font-size: var(--tl-base); font-weight: var(--peso-forte); }
+.neg-fase .ic { color: var(--texto-3); }
+.neg-ajustes { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: var(--esp-3); }
+.ajuste { display: flex; flex-direction: column; gap: var(--esp-1); }
+.ajuste-ctl { display: inline-flex; align-items: center; align-self: flex-start; border: 1px solid var(--linha); border-radius: var(--raio-2); background: var(--fundo-2); }
+.ajuste-ctl b { min-width: 104px; padding: 0 var(--esp-2); text-align: center; font-family: var(--letra-titulos); font-size: var(--tl-l); font-variant-numeric: tabular-nums; }
+.ajuste-ctl .botao { border: none; background: transparent; padding: var(--esp-2); display: grid; place-items: center; border-radius: var(--raio-2); }
+.ajuste-ctl .botao:hover { background: var(--linha); }
+.clausula-escolha { display: flex; flex-direction: column; gap: var(--esp-1); }
+.neg-acordo { display: flex; align-items: flex-start; gap: var(--esp-2); margin: 0; padding: var(--esp-2) var(--esp-3); border-radius: var(--raio-2); background: color-mix(in srgb, var(--verde) 10%, transparent); font-size: var(--tl-m); }
+.neg-acordo .ic { color: var(--verde); margin-top: 1px; }
+.empresario { display: flex; flex-direction: column; gap: var(--esp-2); }
+.neg-pede { margin: 0; padding: var(--esp-2) var(--esp-3); border-radius: var(--raio-2); background: var(--fundo-2); font-size: var(--tl-m); }
 .nota.exige { color: var(--aviso); margin: 0; }
-.paciencia { letter-spacing: 2px; color: var(--verde-escuro); }
-.neg-conversa { list-style: none; margin: 0; padding: 8px 10px; display: flex; flex-direction: column; gap: 4px; font-size: 14px; border-left: 3px solid var(--verde-escuro); background: color-mix(in srgb, currentColor 4%, transparent); border-radius: 0 8px 8px 0; }
-.neg-conversa .neg-eu { opacity: 0.8; }
-.contrapor { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
+.paciencia { display: inline-flex; gap: 4px; vertical-align: -1px; }
+.paciencia span { width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--verde-escuro); }
+.paciencia span.on { background: var(--verde); border-color: var(--verde); }
+.neg-total { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--esp-1) var(--esp-2); margin: 0; padding-top: var(--esp-2); border-top: 1px solid var(--linha); }
+.neg-total b { font-family: var(--letra-titulos); font-size: var(--tl-xl); font-variant-numeric: tabular-nums; }
+.neg-conversa { list-style: none; margin: 0; padding: var(--esp-2) var(--esp-3); display: flex; flex-direction: column; gap: var(--esp-1); font-size: var(--tl-m); border-left: 3px solid var(--verde-escuro); background: var(--fundo-2); border-radius: 0 var(--raio-2) var(--raio-2) 0; }
+.neg-conversa .neg-eu { color: var(--texto-2); }
+.botao.secundario { border-color: var(--verde-escuro); color: var(--verde); }
+.botao.secundario:hover:not(:disabled) { background: color-mix(in srgb, var(--verde) 10%, transparent); }
+.botao.perigo { background: var(--perigo); border-color: var(--perigo); color: #250504; }
+.mercado .pedir-emprestado, .mercado .dispensar { display: flex; flex-direction: column; gap: var(--esp-2); margin-top: var(--esp-1); padding-top: var(--esp-3); border-top: 1px solid var(--linha); }
+.mercado .dispensar .neg-fase .ic { color: var(--perigo); }
+.erro-txt { color: var(--perigo); }
+
+/* Propostas recebidas */
+.propostas { display: flex; flex-direction: column; gap: var(--esp-2); }
+.cartao.proposta { display: flex; flex-direction: column; gap: var(--esp-3); }
+.prop-txt { display: flex; gap: var(--esp-3); align-items: center; flex-wrap: wrap; }
+.prop-quem { display: flex; flex-direction: column; gap: 2px; flex: 1 1 240px; min-width: 0; }
+.prop-por { color: var(--texto-2); font-size: var(--tl-m); }
+.etiqueta-esp { margin-left: var(--esp-2); font-size: 11px; font-weight: var(--peso-forte); color: var(--info); border: 1px solid currentColor; border-radius: var(--raio-1); padding: 0 6px; }
+.prop-valor { display: flex; flex-direction: column; align-items: flex-end; }
+.prop-valor b { font-family: var(--letra-titulos); font-size: var(--tl-xxl); line-height: 1; color: var(--verde); font-variant-numeric: tabular-nums; }
+.contrapor { display: flex; align-items: flex-end; gap: var(--esp-3); flex-wrap: wrap; padding-top: var(--esp-3); border-top: 1px solid var(--linha); }
+
+/* Juniores e academia */
+.juniores-grelha { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); gap: var(--esp-3); }
+.cartao.junior .grupo-botoes { margin-top: auto; }
+.academia-acao { display: flex; align-items: center; gap: var(--esp-3); flex-wrap: wrap; }
+.academia-acao .nota { margin: 0; }
+.clausula-escolha + .clausula-escolha { margin-top: var(--esp-1); }
+
+/* Notícias e rumores: linha do tempo */
+.mercado .noticias li { padding: var(--esp-2) var(--esp-3); border-radius: var(--raio-2); background: var(--fundo-2); display: flex; flex-wrap: wrap; gap: 6px; align-items: center; border-left: 3px solid transparent; }
+.mercado .noticias li.minha { border-left-color: var(--verde); }
+.mercado .noticias .jor { min-width: 32px; padding: 1px 6px; border-radius: var(--raio-1); background: var(--linha); color: var(--texto-2); font-size: 11px; font-weight: var(--peso-forte); text-align: center; font-variant-numeric: tabular-nums; }
+.mercado .noticias .seta { width: 14px; height: 14px; color: var(--texto-3); }
+.rumores .rumor-txt { flex-basis: 100%; color: var(--texto-2); font-size: var(--tl-s); }
+.mercado .rumores li.rumor-confirmado { border-left-color: var(--verde); }
+.mercado .rumores li.rumor-guerra, .mercado .rumores li.rumor-forcar { border-left-color: var(--aviso); }
+.rumores li.rumor-desmentido b { color: var(--texto-2); font-weight: var(--peso-normal); text-decoration: line-through; text-decoration-color: var(--texto-3); }
+
+/* Empréstimos */
+.mercado .sub-tit { display: flex; align-items: center; gap: var(--esp-2); margin: var(--esp-2) 0 0; }
+.mercado .sub-tit .ic { width: 16px; height: 16px; }
+.lista-emp { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--esp-2); }
+.lista-emp li { display: flex; flex-wrap: wrap; gap: var(--esp-2); align-items: center; justify-content: space-between; padding: var(--esp-2) var(--esp-3); font-size: var(--tl-m); }
+
+/* Telemóvel */
+@media (max-width: 720px) {
+  .cartao.janela { padding: var(--esp-2) var(--esp-3); gap: var(--esp-2) var(--esp-3); }
+  .janela-ic { width: 32px; height: 32px; }
+  .janela-estado { font-size: var(--tl-l); }
+  .janela-txt { font-size: var(--tl-s); }
+  .janela-kpis { width: 100%; }
+  .kpi { flex: 1; padding: 6px var(--esp-2); justify-content: center; }
+  .kpi-t { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .merc-subs button .ic { display: none; }
+  .seg-pos { display: flex; width: 100%; }
+  .seg-pos .botao { flex: 1; min-width: 0; padding: 6px 4px; }
+  .filtros select { flex: 1 1 140px; min-width: 0; }
+  .prop-valor { align-items: flex-start; }
+  .neg-nome { font-size: var(--tl-l); }
+}
+.neg-pede .info-t { margin-right: var(--esp-2); }

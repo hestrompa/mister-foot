@@ -5,6 +5,7 @@ import type { Condicoes, Relvado, Tempo } from '../core/condicoes'
 import { bolaEm, caricasEm, COMPRIMENTO, LARGURA, POSTES, RAIO, T_MACAS, TEXTO_FESTA, type AcaoRep, type CenaRepeticao } from '../core/repeticao'
 import { NOME_MOTIVO } from '../core/var'
 import './repeticao.css'
+import { Icone } from './IconesVivo'
 
 /** Margem à volta do campo (m): relva, placas e bancada. */
 const MARGEM = 7
@@ -961,7 +962,7 @@ export function Repeticao2D({ cena, mundo, casa, fora, fim, rotuloFim = 'Continu
     <div className="cartao repeticao" data-testid="repeticao">
       <div className="rep-cab">
         <span className="rep-min">{cena.minuto}'</span>
-        {direto && <span className="rep-direto">{marco === 2 ? 'Repetição' : 'Em direto'}</span>}
+        {direto && <span className={`rep-direto ${marco === 2 ? 'rep-de-novo' : ''}`}>{marco !== 2 && <span className="rep-ponto" aria-hidden="true" />}{marco === 2 ? 'Repetição' : 'Em direto'}</span>}
         <span className="rep-tipo">{tipo} · {(cena.incidente ? (cena.atacante === 'casa' ? fora : casa) : lado).sigla}</span>
         {etiqueta && <span className="rep-direto rep-etiqueta">{etiqueta}</span>}
         {outroJogo && <span className="rep-outro">Noutro jogo: {outroJogo}</span>}
@@ -969,10 +970,10 @@ export function Repeticao2D({ cena, mundo, casa, fora, fim, rotuloFim = 'Continu
       </div>
       <div className="rep-tela" ref={caixa}><canvas ref={tela} /></div>
       <div className="rep-botoes">
-        <button className="botao" onClick={() => setVez((v) => v + 1)}>Ver outra vez</button>
-        <button className={`botao ${lentaTudo ? 'ativo' : ''}`} data-testid="rep-lenta" aria-pressed={lentaTudo} title="Ver o lance todo em câmara lenta" onClick={() => setLentaTudo((v) => !v)}>Câmara lenta</button>
-        <button className="botao" data-testid="rep-camara" title="Câmara que segue a bola ou o campo inteiro" onClick={() => setCamara((c) => (c === 'perto' ? 'campo' : 'perto'))}>{camara === 'perto' ? 'Câmara: perto' : 'Câmara: campo'}</button>
-        <button className="botao principal" onClick={() => fimRef.current()}>{rotuloFim}</button>
+        <button className="botao com-ico" onClick={() => setVez((v) => v + 1)}><Icone n="repetir" />Ver outra vez</button>
+        <button className={`botao com-ico ${lentaTudo ? 'ativo' : ''}`} data-testid="rep-lenta" aria-pressed={lentaTudo} title="Ver o lance todo em câmara lenta" onClick={() => setLentaTudo((v) => !v)}><Icone n="lento" />Câmara lenta</button>
+        <button className="botao com-ico" data-testid="rep-camara" title="Câmara que segue a bola ou o campo inteiro" onClick={() => setCamara((c) => (c === 'perto' ? 'campo' : 'perto'))}><Icone n="camara" />{camara === 'perto' ? 'Câmara: perto' : 'Câmara: campo'}</button>
+        <button className="botao principal com-ico" onClick={() => fimRef.current()}>{rotuloFim}<Icone n="seguinte" /></button>
       </div>
     </div>
   )
