@@ -3,7 +3,7 @@
 .antevisao .sub-tit { margin: 0; }
 .antevisao .dica, .antevisao .nota { margin: 0; }
 .av-tit { display: flex; align-items: center; gap: var(--esp-2); }
-.av-tit .ico { color: var(--verde); }
+.av-tit .pjic { color: var(--verde); }
 
 .av-adv { display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-1) var(--esp-2); }
 .av-adv-rot { font-size: var(--tl-s); color: var(--texto-2); margin-right: var(--esp-1); }
@@ -12,7 +12,7 @@
 
 .av-duelos { display: flex; flex-direction: column; gap: var(--esp-3); }
 .duelo-cab { display: flex; align-items: baseline; gap: var(--esp-2); font-weight: var(--peso-medio); font-size: var(--tl-m); }
-.duelo-cab .ico { color: var(--texto-3); align-self: center; }
+.duelo-cab .pjic { color: var(--texto-3); align-self: center; }
 .duelo-tit { flex: 1; min-width: 0; }
 .duelo-pc { font-family: var(--letra-titulos); font-size: var(--tl-l); font-weight: var(--peso-forte); font-variant-numeric: tabular-nums; line-height: 1; color: var(--texto); }
 .duelo-pc small { font-size: var(--tl-xs); margin-left: 1px; color: var(--texto-2); }
@@ -26,7 +26,7 @@
 .duelo-dica { color: var(--texto-3); font-size: var(--tl-xs); }
 
 .av-conselho { display: flex; gap: var(--esp-2); align-items: flex-start; padding: var(--esp-2) var(--esp-3); border-radius: var(--raio-2); background: color-mix(in srgb, var(--aviso) 8%, transparent); border: 1px solid color-mix(in srgb, var(--aviso) 30%, transparent); }
-.av-conselho > .ico { color: var(--aviso); margin-top: 1px; }
+.av-conselho > .pjic { color: var(--aviso); margin-top: 1px; }
 .av-conselho p { margin: 0; font-size: var(--tl-s); color: var(--texto); line-height: 1.4; }
 .av-conselho p + p { margin-top: var(--esp-1); color: var(--texto-2); }
 .antevisao > .cond-cartao, .antevisao > .relatorio { border-top: 1px solid var(--linha); padding-top: var(--esp-3); }

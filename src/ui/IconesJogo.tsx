@@ -56,7 +56,7 @@ export function Icone({ nome, className = '', titulo }: { nome: string; classNam
   const d = P[nome]
   if (!d) return null
   return (
-    <svg className={`ico ico-${nome} ${className}`} viewBox="0 0 24 24" aria-hidden={titulo ? undefined : true} role={titulo ? 'img' : undefined} aria-label={titulo}>
+    <svg className={`pjic pjic-${nome} ${className}`} viewBox="0 0 24 24" aria-hidden={titulo ? undefined : true} role={titulo ? 'img' : undefined} aria-label={titulo}>
       {d}
     </svg>
   )

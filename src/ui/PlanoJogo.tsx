@@ -179,7 +179,7 @@ export function InstrucoesIndividuais({ jogo, esc, escAdv, set, abertoIni = fals
   return (
     <div className="plano-inst-bloco" data-testid="instrucoes-individuais">
       <button className="botao plano-abrir" onClick={() => setAberto(!aberto)} aria-expanded={aberto}>
-        <Icone nome="seta" className="ico-s plano-seta" />
+        <Icone nome="seta" className="pjic-s plano-seta" />
         {aberto ? 'Esconder instruções individuais' : `Instruções individuais${nInst ? ` (${nInst})` : ''}`}
       </button>
       {aberto && (

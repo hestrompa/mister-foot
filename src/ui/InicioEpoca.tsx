@@ -23,18 +23,18 @@ export function InicioEpoca({ jogo, titulo = 'Dinheiro para a nova época', atua
       <p className="ie-total ie-total-inicio">+{euros(inj.total)} <span>entraram na caixa no arranque da época {jogo.epoca.ano}/{String(jogo.epoca.ano + 1).slice(2)}</span></p>
       <table className="ie-tabela">
         <tbody>
-          <tr><td><Icone nome="tv" className="ico-s ie-ico" />Direitos de TV</td><td className="num">{euros(inj.tv)}</td><td className="ie-d">igual para todos na divisão</td></tr>
-          <tr><td><Icone nome="aperto" className="ico-s ie-ico" />Patrocinador principal</td><td className="num">{euros(inj.patrocinio)}</td><td className="ie-d">{marcaPatrocinador(jogo)} · {po ? `contrato por objetivos: bónus no fim (até ${euros(po.base * BONUS_PATROCINIO.superado)})` : k ? `contrato até ${k.ate}/${String(k.ate + 1).slice(2)} (corta ${Math.round((1 - CORTE_DESCIDA) * 100)}% se descer)` : 'mais nome, contrato maior'}</td></tr>
-          {inj.bonusPatrocinio ? <tr><td><Icone nome="aperto" className="ico-s ie-ico" />Bónus do patrocinador</td><td className="num">{euros(inj.bonusPatrocinio)}</td><td className="ie-d">objetivos da época passada</td></tr> : null}
-          <tr><td><Icone nome="cadeira" className="ico-s ie-ico" />Lugares anuais</td><td className="num">{euros(inj.anuais)}</td><td className="ie-d">{lugares(inj.socios)} sócios com lugar (não pagam bilhete jogo a jogo)</td></tr>
-          {inj.confianca !== undefined && <tr><td><Icone nome="diretor" className="ico-s ie-ico" />Verba da direção</td><td className="num">{euros(inj.direcao ?? 0)}</td><td className="ie-d">confiança da direção {inj.confianca}/100{inj.direcao ? '' : ` (só há verba acima de ${CONFIANCA_VERBA})`}</td></tr>}
-          {inj.naming ? <tr><td><Icone nome="estadio" className="ico-s ie-ico" />Nome do estádio</td><td className="num">{euros(inj.naming)}</td><td className="ie-d">contrato de naming</td></tr> : null}
-          <tr><td><Icone nome="trofeu" className="ico-s ie-ico" />Prémio da Liga</td><td className="num">{euros(inj.premio)}</td><td className="ie-d">{inj.lugarAnterior ? `${inj.lugarAnterior}.º lugar na ${div(inj.divisaoAnterior)}` : 'sem época anterior'}</td></tr>
+          <tr><td><Icone nome="tv" className="pjic-s ie-ico" />Direitos de TV</td><td className="num">{euros(inj.tv)}</td><td className="ie-d">igual para todos na divisão</td></tr>
+          <tr><td><Icone nome="aperto" className="pjic-s ie-ico" />Patrocinador principal</td><td className="num">{euros(inj.patrocinio)}</td><td className="ie-d">{marcaPatrocinador(jogo)} · {po ? `contrato por objetivos: bónus no fim (até ${euros(po.base * BONUS_PATROCINIO.superado)})` : k ? `contrato até ${k.ate}/${String(k.ate + 1).slice(2)} (corta ${Math.round((1 - CORTE_DESCIDA) * 100)}% se descer)` : 'mais nome, contrato maior'}</td></tr>
+          {inj.bonusPatrocinio ? <tr><td><Icone nome="aperto" className="pjic-s ie-ico" />Bónus do patrocinador</td><td className="num">{euros(inj.bonusPatrocinio)}</td><td className="ie-d">objetivos da época passada</td></tr> : null}
+          <tr><td><Icone nome="cadeira" className="pjic-s ie-ico" />Lugares anuais</td><td className="num">{euros(inj.anuais)}</td><td className="ie-d">{lugares(inj.socios)} sócios com lugar (não pagam bilhete jogo a jogo)</td></tr>
+          {inj.confianca !== undefined && <tr><td><Icone nome="diretor" className="pjic-s ie-ico" />Verba da direção</td><td className="num">{euros(inj.direcao ?? 0)}</td><td className="ie-d">confiança da direção {inj.confianca}/100{inj.direcao ? '' : ` (só há verba acima de ${CONFIANCA_VERBA})`}</td></tr>}
+          {inj.naming ? <tr><td><Icone nome="estadio" className="pjic-s ie-ico" />Nome do estádio</td><td className="num">{euros(inj.naming)}</td><td className="ie-d">contrato de naming</td></tr> : null}
+          <tr><td><Icone nome="trofeu" className="pjic-s ie-ico" />Prémio da Liga</td><td className="num">{euros(inj.premio)}</td><td className="ie-d">{inj.lugarAnterior ? `${inj.lugarAnterior}.º lugar na ${div(inj.divisaoAnterior)}` : 'sem época anterior'}</td></tr>
         </tbody>
       </table>
       {atualizar && podeEscolherPatrocinio(jogo) && (
         <div className="ie-escolha" data-testid="escolha-patrocinio">
-          <p className="ie-escolha-tit"><Icone nome="aperto" className="ico-s" /><b>Contrato do patrocinador ({marcaPatrocinador(jogo)})</b></p>
+          <p className="ie-escolha-tit"><Icone nome="aperto" className="pjic-s" /><b>Contrato do patrocinador ({marcaPatrocinador(jogo)})</b></p>
           <ul className="ie-opcoes">
             <li><b>Fixo</b><span>{euros(inj.patrocinio)}, já pago. Não fazes nada.</span></li>
             <li><b>Por objetivos</b><span>Metade agora e um bónus no fim: {euros(inj.patrocinio * BONUS_PATROCINIO.superado)} se superares o objetivo, {euros(inj.patrocinio * BONUS_PATROCINIO.cumprido)} se o cumprires, {euros(inj.patrocinio * BONUS_PATROCINIO.quase)} se ficares perto, nada se falhares.</span></li>

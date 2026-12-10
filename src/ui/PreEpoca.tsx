@@ -21,8 +21,8 @@ export function PreEpoca({ jogo, atualizar }: { jogo: Jogo; atualizar: (j: Jogo)
             <span className="pe-cab"><Icone nome={ICONE[o.tipo] ?? 'calendario'} className="pe-ico" /><b>{o.nome}</b></span>
             <span className="pe-texto">{o.texto}</span>
             <span className="pe-efeito">
-              <span className={`pe-chip ${o.dinheiro > 0 ? 'mais' : o.dinheiro < 0 ? 'menos' : ''}`}><Icone nome="moeda" className="ico-s" />{o.dinheiro ? `${o.dinheiro > 0 ? '+' : '−'}${euros(Math.abs(o.dinheiro))}` : 'sem custos'}</span>
-              {o.moral ? <span className={`pe-chip ${o.moral > 0 ? 'mais' : 'menos'}`}><Icone nome="moral" className="ico-s" />moral {o.moral > 0 ? '+' : ''}{o.moral}</span> : null}
+              <span className={`pe-chip ${o.dinheiro > 0 ? 'mais' : o.dinheiro < 0 ? 'menos' : ''}`}><Icone nome="moeda" className="pjic-s" />{o.dinheiro ? `${o.dinheiro > 0 ? '+' : '−'}${euros(Math.abs(o.dinheiro))}` : 'sem custos'}</span>
+              {o.moral ? <span className={`pe-chip ${o.moral > 0 ? 'mais' : 'menos'}`}><Icone nome="moral" className="pjic-s" />moral {o.moral > 0 ? '+' : ''}{o.moral}</span> : null}
             </span>
           </button>
         ))}

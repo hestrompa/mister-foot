@@ -30,7 +30,7 @@
 .inicio-epoca .ie-escolha { margin-top: var(--esp-1); padding: var(--esp-3); border: 1px solid color-mix(in srgb, var(--aviso) 45%, var(--linha)); border-radius: var(--raio-2); background: color-mix(in srgb, var(--aviso) 6%, transparent); display: flex; flex-direction: column; gap: var(--esp-2); }
 .inicio-epoca .ie-escolha p { margin: 0; font-size: var(--tl-s); }
 .inicio-epoca .ie-escolha-tit { display: flex; align-items: center; gap: var(--esp-2); }
-.inicio-epoca .ie-escolha-tit .ico { color: var(--aviso); }
+.inicio-epoca .ie-escolha-tit .pjic { color: var(--aviso); }
 .ie-opcoes { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--esp-2); }
 .ie-opcoes li { display: flex; flex-direction: column; gap: 2px; padding: var(--esp-2); border-radius: var(--raio-1); background: var(--fundo-2); border: 1px solid var(--linha); font-size: var(--tl-xs); color: var(--texto-2); line-height: 1.35; }
 .ie-opcoes li b { font-size: var(--tl-s); color: var(--texto); }
