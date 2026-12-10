@@ -204,3 +204,21 @@
 .sobe-seta .icv, .desce-seta .icv { stroke-width: 3; }
 
 @media (prefers-reduced-motion: reduce) { .mj-ponto { animation: none; } }
+
+/* Telemóvel deitado: o relato tinha só uma linha à vista. Tempo e árbitro saem do placar (ficam na antevisão; o VAR fica). */
+@media (orientation: landscape) and (max-height: 520px) {
+  .lv .cond-linha > span:not(.cond-var) { display: none; }
+  .lv .cond-linha { margin: 0; }
+  .lv .controlos { gap: 3px; }
+  .lv .controlos.ordens { margin-top: 0; }
+  .lv .controlos.ordens .botao { padding: 3px 6px; }
+  .lv .saltar-jogo { margin-top: -2px; }
+  .lv .mj-eq .emblema, .lv .mj-eq svg { display: none; }
+  .lv .meu-jogo { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 8px; }
+  .lv .meu-jogo > .mj-min { grid-row: 1; }
+  .lv .meu-jogo > :not(.mj-min) { grid-column: 1 / -1; }
+  .lv .meu-jogo > .mj-placar { grid-column: 2; grid-row: 1; margin: 0; }
+}
+
+/* Com o jogo parado (pausa, repetição, penálti) o ponto deixa de piscar e fica âmbar. */
+.mj-ponto.parado { background: var(--aviso); animation: none; }
