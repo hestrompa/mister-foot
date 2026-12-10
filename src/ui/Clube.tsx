@@ -33,7 +33,7 @@ export function ClubeSeparador({ jogo, atualizar, editando, abrirEditar, fecharE
         <Emblema clube={meu} tamanho={64} />
         <div className="cl-hero-txt">
           <span className="cl-kicker">{nomeDivisao(mundo, meu.divisao)} · {meu.cidade}</span>
-          <h2 className="cl-nome">{meu.nome}</h2>
+          <span className="cl-nome">{meu.nome}</span>
           <span className="cl-hero-det">
             <span><Icone nome="estadio" />{meu.estadio.nome} · {lugares(meu.estadio.lugares)} lugares</span>
             <span><Icone nome="estrela" />Reputação {meu.reputacao}/100</span>
