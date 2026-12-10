@@ -1,0 +1,21 @@
+/* Pré-época: três cartões de escolha com ícone e os efeitos em etiquetas (dinheiro, moral). */
+.pre-epoca { display: flex; flex-direction: column; gap: var(--esp-3); border-color: color-mix(in srgb, var(--aviso) 45%, var(--linha)); }
+.pre-epoca .sub-tit { margin: 0; }
+.pe-tit { display: flex; align-items: center; gap: var(--esp-2); flex-wrap: wrap; color: var(--texto); }
+.pe-tit .ico { color: var(--aviso); }
+.pe-quando { text-transform: none; letter-spacing: 0; font-weight: var(--peso-normal); color: var(--texto-3); font-size: var(--tl-xs); }
+.pe-opcoes { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: var(--esp-2); }
+.pre-epoca .pe-opcao { font-weight: var(--peso-normal); font-size: var(--tl-s); display: flex; flex-direction: column; align-items: stretch; gap: var(--esp-2); padding: var(--esp-3); border-radius: var(--raio-3); background: var(--fundo-2); transition: border-color var(--dur-rapida), transform var(--dur-rapida); }
+.pre-epoca .pe-opcao:hover { border-color: var(--verde-escuro); transform: translateY(-1px); }
+.pre-epoca .pe-opcao span { font-size: inherit; color: inherit; font-weight: inherit; }
+.pe-cab { display: flex; align-items: center; gap: var(--esp-2); }
+.pe-cab b { font-family: var(--letra-titulos); font-size: var(--tl-l); font-weight: var(--peso-medio); line-height: 1.1; color: var(--texto); }
+.pe-ico { width: 28px; height: 28px; padding: 5px; border-radius: var(--raio-2); background: var(--cartao); border: 1px solid var(--linha); color: var(--texto-2); box-sizing: border-box; }
+.pe-digressao .pe-ico { color: var(--info); }
+.pe-estagio .pe-ico { color: var(--aviso); }
+.pe-casa .pe-ico { color: var(--verde); }
+.pre-epoca .pe-texto { font-size: var(--tl-s); color: var(--texto-2); line-height: 1.4; }
+.pre-epoca .pe-efeito { display: flex; flex-wrap: wrap; gap: var(--esp-1); margin-top: auto; color: inherit; }
+.pe-chip { display: inline-flex; align-items: center; gap: var(--esp-1); font-size: var(--tl-xs); font-weight: var(--peso-medio) !important; padding: 2px var(--esp-2); border-radius: 999px; border: 1px solid var(--linha); color: var(--texto-2) !important; white-space: nowrap; }
+.pe-chip.mais { color: var(--verde) !important; border-color: color-mix(in srgb, var(--verde) 35%, var(--linha)); }
+.pe-chip.menos { color: var(--f-baixa) !important; border-color: color-mix(in srgb, var(--f-baixa) 35%, var(--linha)); }

@@ -1,0 +1,61 @@
+/* Plantel: resumo, tabela e painel aberto de cada jogador. */
+.pl-resumo { display: flex; flex-wrap: wrap; align-items: stretch; gap: var(--esp-2); margin-bottom: var(--esp-3); }
+.pl-kpi { display: flex; flex-direction: column; justify-content: center; gap: 0; padding: var(--esp-2) var(--esp-4); background: var(--cartao); border: 1px solid var(--linha); border-radius: var(--raio-3); min-width: 96px; }
+.pl-kpi-v { font-family: var(--letra-titulos); font-weight: 700; font-size: var(--tl-xl); line-height: 1.1; font-variant-numeric: tabular-nums; }
+.pl-kpi-t { color: var(--texto-3); font-size: var(--tl-xs); }
+.pl-linhas { display: flex; align-items: center; gap: var(--esp-3); padding: var(--esp-2) var(--esp-4); margin-left: auto; color: var(--texto-2); font-weight: var(--peso-medio); font-variant-numeric: tabular-nums; }
+.pl-linhas .pos { min-width: 34px; }
+
+.plantel-ver select { padding: 6px 10px; }
+
+/* Tabela */
+.tabela.plantel th .ordenar { display: inline-flex; align-items: center; gap: 2px; }
+.tabela.plantel .pl-seta { width: 14px; height: 14px; color: var(--verde); }
+.tabela.plantel th.num .ordenar { justify-content: flex-end; }
+.tabela.plantel .forca-num, .tabela.plantel .ponto-forte { font-family: var(--letra-titulos); font-size: var(--tl-base); letter-spacing: 0.2px; }
+.tabela.plantel .ponto-forte { font-size: var(--tl-m); color: var(--texto-2); }
+.tabela.plantel tr.pl-grupo td { border-top: 2px solid var(--linha); box-shadow: inset 0 1px 0 var(--fundo); }
+.tabela.plantel tbody tr.clicavel:nth-child(even) td { background: rgb(255 255 255 / 0.015); }
+.tabela.plantel tr.clicavel:hover td { background: var(--fundo-2); }
+.tabela.plantel tr.meu td { background: color-mix(in srgb, var(--verde) 12%, transparent); }
+.tabela.plantel .nome-jogador { font-weight: var(--peso-medio); }
+.tabela.plantel .carater { margin-left: var(--esp-2); margin-right: 0; vertical-align: 1px; }
+.tabela.plantel .nac { color: var(--texto-3); }
+.pl-craque { display: inline-flex; align-items: center; gap: 3px; vertical-align: 1px; }
+.pl-craque .ic-eq { width: 11px; height: 11px; fill: currentColor; stroke-width: 1; }
+
+/* Painel aberto */
+.tabela.plantel tr.atr-linha td { background: var(--fundo-2); white-space: normal; padding: var(--esp-3) var(--esp-4) var(--esp-4); border-left: 3px solid var(--verde); }
+.pl-ficha { display: flex; flex-direction: column; gap: var(--esp-3); }
+.pl-ficha-topo { display: flex; align-items: center; gap: var(--esp-3); flex-wrap: wrap; }
+.pl-ficha-forca { font-family: var(--letra-titulos); font-weight: 700; font-size: var(--tl-xl); width: 46px; height: 46px; border: 2px solid; border-radius: 50%; display: grid; place-items: center; flex: none; font-variant-numeric: tabular-nums; }
+.pl-ficha-id { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.pl-ficha-nome { font-family: var(--letra-titulos); font-weight: 700; font-size: var(--tl-xl); line-height: 1.15; }
+.pl-ficha-det { color: var(--texto-2); font-size: var(--tl-s); }
+.pl-ficha-notas { display: inline-flex; align-items: center; gap: var(--esp-2); color: var(--texto-3); font-size: var(--tl-xs); text-transform: uppercase; letter-spacing: 0.4px; }
+.pl-ficha .atributos { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--esp-2); margin: 0; }
+.pl-ficha .atr { grid-template-columns: 1fr auto; grid-template-areas: 'nome num' 'barra barra'; gap: 4px var(--esp-2); padding: var(--esp-2) var(--esp-3); background: var(--cartao); border: 1px solid var(--linha); border-radius: var(--raio-2); }
+.pl-ficha .atr-nome { grid-area: nome; font-size: var(--tl-s); }
+.pl-ficha .atr-num { grid-area: num; font-family: var(--letra-titulos); font-size: var(--tl-l); line-height: 1; }
+.pl-ficha .atr-barra { grid-area: barra; }
+.pl-ficha .atr-forte { border-color: color-mix(in srgb, var(--verde) 55%, var(--linha)); }
+.pl-ficha .carreira-jog { margin: 0; display: flex; flex-direction: column; gap: var(--esp-2); }
+.pl-ficha .carreira-jog > p { margin: 0; }
+
+@media (max-width: 640px) {
+  .pl-kpi { min-width: 0; flex: 1; padding: var(--esp-2) var(--esp-3); }
+  .pl-kpi-v { font-size: var(--tl-l); }
+  .plantel-ver .nota { display: none; }
+  .tabela.plantel .forca-barra { display: none; }
+  .tabela.plantel tr.clicavel .carater { display: none; }
+  .pl-resumo .esconde-m { display: none; }
+  .tabela.plantel tr.clicavel .nac:not(.emp) { display: none; }
+  /* O nome encolhe (reticências) para a tabela caber no ecrã sem deslizar para o lado. */
+  .tabela.plantel tr.clicavel td:nth-child(2) { width: 100%; max-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .tabela.plantel th, .tabela.plantel td { padding-left: 5px; padding-right: 5px; }
+  .tabela.plantel .pos { min-width: 32px; padding: 1px 4px; }
+  .tabela.plantel tr.atr-linha td { padding: var(--esp-3); }
+  .pl-ficha .atributos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pl-ficha-det { font-size: var(--tl-xs); }
+}
+.pl-ficha .carreira-jog > p:empty { display: none; }

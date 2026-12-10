@@ -21,9 +21,76 @@
 .penaltis { display: flex; flex-direction: column; align-items: center; gap: 4px; margin: 8px 0; }
 .pen-linha { display: flex; gap: 4px; align-items: center; }
 .pen-sigla { width: 40px; font-weight: 600; font-size: 13px; }
-.pen { font-size: 18px; line-height: 1; }
+.pen { font-size: 18px; line-height: 1; display: inline-flex; }
 .pen.marcou { color: var(--verde); }
 .pen.falhou { color: var(--f-fraca); }
 .aviso-taca { border-left: 3px solid var(--aviso); }
 .placar.taca-jogo { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) 52px; }
 .linha-taca td { background: rgba(245, 196, 81, 0.06); }
+
+/* ---- Remodelação 2026-12 (competições): cabeçalho, caminho das rondas, quadro, marcadores ---- */
+.tc-cab { display: flex; align-items: center; gap: var(--esp-4); text-align: left; border-left: 4px solid var(--aviso); }
+.tc-trofeu { flex: none; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: rgba(245, 196, 81, 0.12); color: var(--aviso); }
+.tc-trofeu .icp { width: 28px; height: 28px; }
+.europa .tc-trofeu { background: rgba(111, 168, 255, 0.12); color: var(--info); }
+.europa .tc-cab { border-left-color: var(--info); }
+.tc-cab-txt { flex: 1; min-width: 0; }
+.tc-cab-txt h2 { font-family: var(--letra-titulos); font-size: var(--tl-xl); font-weight: var(--peso-forte); letter-spacing: 0.01em; margin: 2px 0 var(--esp-1); line-height: 1.15; }
+.tc-cab-txt .dica { margin: 0; font-size: var(--tl-xs); }
+.tc-prova { font-size: var(--tl-xs); font-weight: var(--peso-medio); text-transform: uppercase; letter-spacing: 0.08em; color: var(--texto-2); }
+.tc-ganho { flex: none; display: flex; flex-direction: column; align-items: flex-end; text-align: right; }
+.tc-ganho-v { font-family: var(--letra-titulos); font-size: var(--tl-xl); font-weight: var(--peso-forte); color: var(--verde); font-variant-numeric: tabular-nums; }
+.taca .sub-tit { display: flex; align-items: center; gap: var(--esp-2); flex-wrap: wrap; }
+.taca .sub-tit .icp { width: 16px; height: 16px; color: var(--texto-3); }
+@media (max-width: 640px) {
+  .tc-cab { flex-wrap: wrap; gap: var(--esp-3); }
+  .tc-trofeu { width: 40px; height: 40px; }
+  .tc-cab-txt { flex-basis: calc(100% - 56px); }
+  .tc-cab-txt h2 { font-size: var(--tl-l); }
+  .tc-ganho { flex-direction: row; align-items: baseline; gap: var(--esp-2); }
+}
+
+/* Caminho: uma etapa por ronda, ligadas por uma linha; marca se o meu clube passou ou caiu. */
+.tc-caminho { overflow-x: auto; overscroll-behavior-x: contain; }
+.tc-caminho ol { list-style: none; margin: 0; padding: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(96px, 1fr); }
+.tc-caminho li { position: relative; }
+.tc-caminho li + li::before { content: ''; position: absolute; top: 15px; left: -50%; width: 100%; border-top: 2px solid var(--linha); z-index: 0; }
+.tc-caminho li.feita + li::before, .tc-caminho li.feita::before { border-top-color: var(--verde-escuro); }
+.tc-caminho button { position: relative; z-index: 1; width: 100%; display: flex; flex-direction: column; align-items: center; gap: 2px; background: none; border: none; padding: 0 var(--esp-1) var(--esp-2); color: var(--texto-2); border-radius: var(--raio-2); }
+.tc-caminho button:disabled { cursor: default; opacity: 0.55; }
+.tc-caminho button:not(:disabled):hover .tc-ronda { color: var(--texto); }
+.tc-marca { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--fundo-2); border: 2px solid var(--linha); color: var(--texto); }
+.tc-marca .icp { width: 16px; height: 16px; stroke-width: 2.6; }
+.tc-caminho li.feita .tc-marca { border-color: var(--verde-escuro); }
+.tc-caminho li.passou .tc-marca { background: var(--verde); border-color: var(--verde); color: #06210f; }
+.tc-caminho li.caiu .tc-marca { background: var(--perigo); border-color: var(--perigo); color: #2a0a07; }
+.tc-caminho li.proximo .tc-marca { border-color: var(--aviso); box-shadow: 0 0 0 3px rgba(245, 196, 81, 0.2); }
+.tc-caminho li.atual:not(.proximo) .tc-marca { border-color: var(--texto-2); }
+.tc-caminho button.ativo .tc-ronda { color: var(--texto); }
+.tc-caminho button.ativo .tc-marca { outline: 2px solid var(--texto); outline-offset: 2px; }
+.tc-ronda { font-family: var(--letra-titulos); font-size: var(--tl-m); font-weight: var(--peso-medio); white-space: nowrap; margin-top: var(--esp-1); }
+.tc-estado { font-size: 11px; color: var(--texto-3); white-space: nowrap; }
+.tc-caminho li.passou .tc-estado { color: var(--verde); }
+.tc-caminho li.caiu .tc-estado { color: var(--perigo); }
+.tc-caminho li.proximo .tc-estado { color: var(--aviso); }
+
+/* Jogos de uma ronda: duas colunas em ecrãs largos. */
+@media (min-width: 1100px) {
+  .tc-jogos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--esp-5); }
+}
+.placar.taca-jogo { border-radius: 0; }
+.placar.taca-jogo.meu { background: rgba(61, 220, 132, 0.08); border-radius: var(--raio-1); }
+.placar.taca-jogo .pl-golos { font-family: var(--letra-titulos); font-size: var(--tl-base); }
+
+/* Marcadores: posição, nome, golos. */
+.tc-marc { list-style: none; margin: 0 0 var(--esp-3); padding: 0; font-size: var(--tl-m); }
+.tc-marc li { display: flex; align-items: center; gap: var(--esp-2); padding: 5px 0; border-top: 1px solid var(--linha); }
+.tc-marc li:first-child { border-top: none; }
+.tc-marc li.meu .tc-marc-nome { color: var(--verde); }
+.tc-marc-pos { flex: none; width: 22px; height: 22px; border-radius: var(--raio-1); display: grid; place-items: center; background: var(--fundo-2); font-size: var(--tl-xs); font-weight: var(--peso-forte); color: var(--texto-2); }
+.tc-marc li:first-child .tc-marc-pos { background: rgba(245, 196, 81, 0.18); color: var(--aviso); }
+.tc-marc-nome { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tc-marc-g { font-family: var(--letra-titulos); font-size: var(--tl-l); font-weight: var(--peso-forte); font-variant-numeric: tabular-nums; }
+.taca-hist li.meu { font-weight: var(--peso-forte); }
+.taca-hist li.meu::before { content: ''; width: 3px; align-self: stretch; background: var(--verde); border-radius: 2px; }
+.pen .icp { width: 18px; height: 18px; stroke-width: 2.6; }

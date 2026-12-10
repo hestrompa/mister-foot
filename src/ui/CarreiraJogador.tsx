@@ -7,6 +7,7 @@ import { assistNaEpoca, histDe, idadeReforma, jogosNaEpoca, totaisCarreira } fro
 import { corForca } from './Plantel'
 import { mediaEpoca } from '../core/notas'
 import { Nota } from './Nota'
+import { TituloEq } from './IconesEquipa'
 import './carreira-jogador.css'
 
 const ep = (ano: number) => `${ano}/${String(ano + 1).slice(2)}`
@@ -30,6 +31,7 @@ export function CarreiraJogador({ j, mundo, epoca }: { j: Jogador; mundo: Mundo;
   const golos = t.golos + (atual?.golos ?? 0)
   return (
     <div className="carreira-jog">
+      <TituloEq n="evolucao">Personalidade e carreira</TituloEq>
       <p className="carreira-jog-topo">
         {p ? <><Carater j={j} /> <span className="nota">{DICA_PERSONALIDADE[p]}</span></> : <span className="nota">Sem traço de personalidade marcado.</span>}
       </p>

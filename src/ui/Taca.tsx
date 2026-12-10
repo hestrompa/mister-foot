@@ -11,7 +11,7 @@ import { useMonitor2D } from './Monitor2D'
 import { euros } from '../core/formato'
 import {
   NOME_SUPERTACA, NOME_TACA, PREMIO_FINALISTA, PREMIO_SUPERTACA, rondaPendente, precisaProlongamento, prolongar, escalacaoTaca, garantirTaca, indisponiveisTaca, jogarRondaTaca, meuJogoNaRonda,
-  minhaSituacao, premioRonda, vencedorDe, type JogoComTaca, type RondaTaca,
+  minhaSituacao, premioRonda, textoResultado, vencedorDe, type JogoComTaca, type RondaTaca,
 } from '../core/taca'
 import { Emblema } from './Emblema'
 import { EscolhaPenalti, PainelSubs } from './AoVivo'
@@ -21,6 +21,8 @@ import { MelhoresMomentos } from './MelhoresMomentos'
 import { PartilharJogo } from './Partilhar'
 import { dadosPartilha } from '../core/partilhar'
 import type { CenaRepeticao } from '../core/repeticao'
+import { Icone } from './IconesProvas'
+import { Quadro, type ColunaQuadro } from './Quadro'
 import './taca.css'
 
 const MS_MINUTO = 450
@@ -52,6 +54,45 @@ function JogoTaca({ mundo, p, meuId }: { mundo: Mundo; p: Partida; meuId: number
 
 const eMeu = (p: Partida, id: number) => p.casaId === id || p.foraId === id
 
+const nomeCurto = (n: string) => n.replace('Eliminatória preliminar', 'Preliminar').replace('Quartos de final', 'Quartos').replace('Oitavos de final', 'Oitavos').replace(' eliminatória', ' elim.')
+
+/** Como correu (ou vai correr) a ronda para o meu clube. */
+function estadoMeu(jogo: JogoComTaca, r: RondaTaca): { cls: string; txt: string } {
+  const p = meuJogoNaRonda(jogo, r)
+  if (p) {
+    if (!p.jogada) return { cls: 'proximo', txt: 'por jogar' }
+    const passou = vencedorDe(p) === jogo.clubeId
+    return { cls: passou ? 'passou' : 'caiu', txt: `${passou ? 'passou' : 'caiu'} ${textoResultado(p)}` }
+  }
+  if (r.isentos.includes(jogo.clubeId)) return { cls: 'isento', txt: 'isento' }
+  return { cls: '', txt: r.jogada ? 'jogada' : r.jogos.length ? 'sorteada' : `após J${r.aposJornada}` }
+}
+
+/** Quadro dos oitavos (ou quartos) até à final, quando o sorteio já lá chegou. */
+function QuadroTaca({ jogo }: { jogo: JogoComTaca }) {
+  const { mundo, clubeId } = jogo
+  const t = garantirTaca(jogo)
+  const i0 = t.rondas.findIndex((r) => r.nome === 'Oitavos de final' || r.nome === 'Quartos de final')
+  if (i0 < 0 || !t.rondas[i0].jogos.length) return null
+  const lado = (id: number, g: number | undefined, p: Partida) => ({ id, golos: p.jogada ? String(g) : undefined, nome: <Nome mundo={mundo} id={id} sigla /> })
+  const colunas: ColunaQuadro[] = t.rondas.slice(i0).map((r) => ({
+    titulo: nomeCurto(r.nome),
+    elims: r.jogos.map((p) => ({
+      chave: p.id, a: lado(p.casaId, p.golos[0], p), b: lado(p.foraId, p.golos[1], p),
+      vencedor: p.jogada ? vencedorDe(p) : undefined,
+      nota: p.penaltis ? `${p.penaltis[0]}-${p.penaltis[1]} g.p.` : p.prolongamento ? 'a.p.' : undefined,
+    })),
+  }))
+  const fin = t.rondas[t.rondas.length - 1].jogos[0]
+  const campeao = fin?.jogada ? <Nome mundo={mundo} id={vencedorDe(fin)} sigla /> : undefined
+  return (
+    <section className="cartao tc-quadro">
+      <h3 className="sub-tit"><Icone nome="taca" /> Quadro final</h3>
+      <Quadro colunas={colunas} meu={clubeId} campeao={campeao} rotulo="Quadro final da taça" />
+    </section>
+  )
+}
+
 /** Separador da taça. */
 export function TacaSeparador({ jogo }: { jogo: JogoComTaca }) {
   const { mundo, clubeId } = jogo
@@ -63,71 +104,99 @@ export function TacaSeparador({ jogo }: { jogo: JogoComTaca }) {
   const noticias = [...t.noticias].reverse().slice(0, 15)
   const ganho = t.receitas[clubeId] ?? 0
   return (
-    <div className="taca">
-      <div className="cartao destaque taca-cab">
-        <div className="pj-cab">{NOME_TACA} {t.ano}/{String(t.ano + 1).slice(2)}</div>
-        <h2>{minhaSituacao(jogo)}</h2>
-        {ganho > 0 && <p className="dica">Já ganhaste {euros(ganho)} na taça (prémios e bilheteira).</p>}
-        {!t.semTaca && <p className="dica">Eliminatórias a uma mão a meio da semana. Joga em casa o clube da divisão mais baixa; empate dá penáltis; a final é em campo neutro.</p>}
-      </div>
+    <div className="taca tc">
+      <header className="cartao tc-cab">
+        <span className="tc-trofeu"><Icone nome="taca" /></span>
+        <div className="tc-cab-txt">
+          <div className="tc-prova">{NOME_TACA} {t.ano}/{String(t.ano + 1).slice(2)}</div>
+          <h2>{minhaSituacao(jogo)}</h2>
+          {!t.semTaca && <p className="dica">Eliminatórias a uma mão a meio da semana. Joga em casa o clube da divisão mais baixa; empate dá prolongamento e penáltis; a final é em campo neutro.</p>}
+        </div>
+        {ganho > 0 && <div className="tc-ganho"><span className="tc-ganho-v">{euros(ganho)}</span><span className="dica">ganhos na taça</span></div>}
+      </header>
 
       {t.supertaca && (
-        <div className="cartao placares">
-          <h3 className="sub-tit">{NOME_SUPERTACA} · {t.supertaca.jogada ? 'jogada' : 'antes da 1.ª jornada'} · campeão contra vencedor da taça, em campo neutro</h3>
+        <section className="cartao placares tc-super">
+          <h3 className="sub-tit"><Icone nome="supertaca" /> {NOME_SUPERTACA} · {t.supertaca.jogada ? 'jogada' : 'antes da 1.ª jornada'} · campeão contra vencedor da taça, em campo neutro</h3>
           <ul>{t.supertaca.jogos.map((p) => <JogoTaca key={p.id} mundo={mundo} p={p} meuId={clubeId} />)}</ul>
-        </div>
+        </section>
       )}
 
       {!t.semTaca && (
         <>
-          <nav className="separadores taca-rondas" aria-label="Rondas da taça">
-            {t.rondas.map((r, i) => (
-              <button key={i} className={`${ver === i ? 'ativo' : ''} ${meuJogoNaRonda(jogo, r) ? 'tem-meu' : ''}`} onClick={() => setVer(i)} disabled={!r.jogos.length}>
-                {r.nome.replace('Eliminatória preliminar', 'Preliminar').replace(' eliminatória', ' elim.')}
-              </button>
-            ))}
+          <nav className="tc-caminho" aria-label="Rondas da taça">
+            <ol>
+              {t.rondas.map((r, i) => {
+                const est = estadoMeu(jogo, r)
+                return (
+                  <li key={i} className={`${est.cls} ${r.jogada ? 'feita' : ''} ${i === t.atual ? 'atual' : ''}`}>
+                    <button className={ver === i ? 'ativo' : ''} aria-pressed={ver === i} onClick={() => setVer(i)} disabled={!r.jogos.length}>
+                      <span className="tc-marca" aria-hidden="true">{est.cls === 'passou' ? <Icone nome="certo" /> : est.cls === 'caiu' ? <Icone nome="errado" /> : null}</span>
+                      <span className="tc-ronda">{nomeCurto(r.nome)}</span>
+                      <span className="tc-estado">{est.txt}</span>
+                    </button>
+                  </li>
+                )
+              })}
+            </ol>
           </nav>
           {ronda && (
-            <div className="cartao placares">
+            <section className="cartao placares tc-ronda-cartao">
               <h3 className="sub-tit">
                 {ronda.nome} · {ronda.jogada ? 'jogada' : `depois da ${ronda.aposJornada}.ª jornada`} · prémio a quem passa {euros(premioRonda(t, ver))}
               </h3>
               {ronda.jogos.length === 0 ? <p className="dica">Sorteio depois da ronda anterior.</p> : (
-                <ul>{[...ronda.jogos].sort((a, b) => Number(eMeu(b, clubeId)) - Number(eMeu(a, clubeId))).map((p) => <JogoTaca key={p.id} mundo={mundo} p={p} meuId={clubeId} />)}</ul>
+                <ul className="tc-jogos">{[...ronda.jogos].sort((a, b) => Number(eMeu(b, clubeId)) - Number(eMeu(a, clubeId))).map((p) => <JogoTaca key={p.id} mundo={mundo} p={p} meuId={clubeId} />)}</ul>
               )}
               {ronda.isentos.length > 0 && <p className="dica">Isentos desta ronda: {ronda.isentos.length} clubes das divisões de cima.</p>}
-            </div>
+            </section>
           )}
+          <QuadroTaca jogo={jogo} />
         </>
       )}
 
       <div className="taca-grelha">
-        <div className="cartao">
-          <h3 className="sub-tit">Notícias da taça</h3>
+        <section className="cartao">
+          <h3 className="sub-tit"><Icone nome="noticias" /> Notícias da taça</h3>
           {noticias.length === 0 ? <p className="dica">Ainda sem notícias.</p> : (
             <ul className="noticias taca-noticias">{noticias.map((n, i) => <li key={i} className={n.minha ? 'minha' : ''}>{n.texto}</li>)}</ul>
           )}
-        </div>
-        <div className="cartao">
-          <h3 className="sub-tit">Marcadores</h3>
+        </section>
+        <section className="cartao">
+          <h3 className="sub-tit"><Icone nome="bola" /> Marcadores</h3>
           {nomes.length === 0 ? <p className="dica">Ainda ninguém marcou.</p> : (
-            <ol className="taca-marc">{nomes.map((m) => <li key={m.id}>{mundo.jogadores[m.id]?.curto ?? '?'} <span className="dica">{mundo.clubes[mundo.jogadores[m.id]?.clubeId]?.sigla ?? ''}</span> <b>{m.g}</b></li>)}</ol>
+            <Marcadores lista={nomes.map((m) => ({ id: m.id, g: m.g, nome: mundo.jogadores[m.id]?.curto ?? '?', clube: mundo.clubes[mundo.jogadores[m.id]?.clubeId]?.sigla ?? '', meu: mundo.jogadores[m.id]?.clubeId === clubeId }))} />
           )}
-          <h3 className="sub-tit">Vencedores</h3>
+          <h3 className="sub-tit"><Icone nome="coroa" /> Vencedores</h3>
           {t.historico.length === 0 ? <p className="dica">A primeira final ainda está por jogar.</p> : (
             <ul className="taca-hist">{[...t.historico].reverse().map((h) => (
-              <li key={h.ano}><span className="dica">{h.ano}/{String(h.ano + 1).slice(2)}</span> <Nome mundo={mundo} id={h.vencedorId} sigla /> {h.resultado} <Nome mundo={mundo} id={h.finalistaId} sigla /></li>
+              <li key={h.ano} className={h.vencedorId === clubeId ? 'meu' : ''}><span className="dica">{h.ano}/{String(h.ano + 1).slice(2)}</span> <Nome mundo={mundo} id={h.vencedorId} sigla /> {h.resultado} <Nome mundo={mundo} id={h.finalistaId} sigla /></li>
             ))}</ul>
           )}
           {(t.historicoSuper?.length ?? 0) > 0 && <>
-            <h3 className="sub-tit">{NOME_SUPERTACA}</h3>
+            <h3 className="sub-tit"><Icone nome="supertaca" /> {NOME_SUPERTACA}</h3>
             <ul className="taca-hist">{[...t.historicoSuper!].reverse().map((h) => (
-              <li key={h.ano}><span className="dica">{h.ano}/{String(h.ano + 1).slice(2)}</span> <Nome mundo={mundo} id={h.vencedorId} sigla /> {h.resultado} <Nome mundo={mundo} id={h.finalistaId} sigla /></li>
+              <li key={h.ano} className={h.vencedorId === clubeId ? 'meu' : ''}><span className="dica">{h.ano}/{String(h.ano + 1).slice(2)}</span> <Nome mundo={mundo} id={h.vencedorId} sigla /> {h.resultado} <Nome mundo={mundo} id={h.finalistaId} sigla /></li>
             ))}</ul>
           </>}
-        </div>
+        </section>
       </div>
     </div>
+  )
+}
+
+/** Tabela curta de marcadores (taça e Europa). */
+export function Marcadores({ lista }: { lista: { id: number; g: number; nome: string; clube: string; meu?: boolean }[] }) {
+  return (
+    <ol className="tc-marc">
+      {lista.map((m, i) => (
+        <li key={m.id} className={m.meu ? 'meu' : ''}>
+          <span className="tc-marc-pos">{i + 1}</span>
+          <span className="tc-marc-nome">{m.nome} <span className="dica">{m.clube}</span></span>
+          <span className="tc-marc-g">{m.g}</span>
+        </li>
+      ))}
+    </ol>
   )
 }
 
@@ -316,7 +385,7 @@ function ResumoRonda({ jogo, r, continuar }: { jogo: JogoComTaca; r: ResumoTaca;
             {[0, 1].map((l) => (
               <div key={l} className="pen-linha">
                 <span className="pen-sigla">{mundo.clubes[l === 0 ? p.casaId : p.foraId].sigla}</span>
-                {p.serie!.filter((x) => x[0] === l).map((x, i) => <span key={i} className={`pen ${x[2] ? 'marcou' : 'falhou'}`} title={`${mundo.jogadores[x[1]]?.curto ?? ''}: ${x[2] ? 'golo' : 'falhou'}`}>{x[2] ? '●' : '○'}</span>)}
+                {p.serie!.filter((x) => x[0] === l).map((x, i) => <span key={i} className={`pen ${x[2] ? 'marcou' : 'falhou'}`} title={`${mundo.jogadores[x[1]]?.curto ?? ''}: ${x[2] ? 'golo' : 'falhou'}`}><Icone nome={x[2] ? 'certo' : 'errado'} /></span>)}
               </div>
             ))}
           </div>

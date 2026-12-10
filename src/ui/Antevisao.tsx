@@ -12,17 +12,22 @@ import { minhaPartida } from './comum'
 import { CartaoCondicoes } from './Condicoes'
 import { temVar } from '../core/var'
 import { condicoesDe } from '../core/condicoes'
+import { Icone } from './IconesJogo'
 import './antevisao.css'
 import './plano.css'
 
 const NOME_POSTURA = { defensiva: 'à defesa', equilibrada: 'equilibrado', ofensiva: 'ao ataque' } as const
 
-function Duelo({ titulo, meu, deles, dica }: { titulo: string; meu: number; deles: number; dica: string }) {
+function Duelo({ titulo, icone, meu, deles, dica }: { titulo: string; icone: string; meu: number; deles: number; dica: string }) {
   const pc = Math.round((100 * meu) / (meu + deles || 1))
-  const cls = pc >= 54 ? 'bom' : pc <= 46 ? 'mau' : ''
+  const cls = pc >= 54 ? 'bom' : pc <= 46 ? 'mau' : 'igual'
   return (
     <div className={`duelo ${cls}`}>
-      <div className="duelo-cab"><span>{titulo}</span><span className="duelo-pc">{pc}%</span></div>
+      <div className="duelo-cab">
+        <Icone nome={icone} className="ico-s" />
+        <span className="duelo-tit">{titulo}</span>
+        <span className="duelo-pc">{pc}<small>%</small></span>
+      </div>
       <div className="duelo-barra" role="img" aria-label={`${titulo}: ${pc}% a teu favor`}><span style={{ width: `${pc}%` }} /></div>
       <div className="duelo-dica">{dica}</div>
     </div>
@@ -52,7 +57,7 @@ function RelatorioOlheiro({ jogo, escAdv, aplicar }: { jogo: Jogo; escAdv: Escal
   const rel = relatorioAdversario(mundo, jogo.escalacao, escAdv, nivel)
   return (
     <div className="relatorio" data-testid="relatorio">
-      <h4>Relatório do olheiro{nivel ? ` (nível ${nivel})` : ''}</h4>
+      <h4 className="rel-tit"><Icone nome="olho" className="ico-s" />Relatório do olheiro{nivel ? <span className="rel-nivel">nível {nivel}</span> : null}</h4>
       {!nivel && <p className="dica">Sem olheiro o relatório é curto. Contrata um no separador Staff para saberes mais.</p>}
       <ul className="rel-chave">
         {rel.chave.map((c) => {
@@ -61,7 +66,7 @@ function RelatorioOlheiro({ jogo, escAdv, aplicar }: { jogo: Jogo; escAdv: Escal
         })}
       </ul>
       {rel.habitos && <p className="dica">{rel.habitos}</p>}
-      {rel.sugestoes.length > 0 && <h4>Ideias para este jogo</h4>}
+      {rel.sugestoes.length > 0 && <h4 className="rel-tit"><Icone nome="ideia" className="ico-s" />Ideias para este jogo</h4>}
       <ul className="rel-sug">
         {rel.sugestoes.map((s, i) => {
           const novo = s.aplicar?.(jogo.escalacao.plano)
@@ -103,13 +108,25 @@ export function Antevisao({ jogo, partida, indispAdv, aplicar }: { jogo: Jogo; p
   const conselhoEstilo = estAdv ? CONSELHO_ESTILO[estAdv] : ''
   return (
     <div className="cartao antevisao">
-      <h3 className="sub-tit">Antevisão</h3>
-      <p className="dica">Provável tática de {adv.sigla}: {escAdv.formacao}, {NOME_POSTURA[escAdv.postura]}{estAdv ? `, ${NOME_ESTILO[estAdv].toLowerCase()}` : ''}{escAdv.plano?.marcacao === 'pressao' ? ', pressão alta' : ''}.</p>
-      <Duelo titulo="Meio-campo" meu={eu.meio} deles={ele.meio} dica="Decide quem tem mais bola e mais jogadas." />
-      <Duelo titulo="O teu ataque contra a defesa deles" meu={eu.ataque} deles={ele.defesa} dica="Decide a qualidade das tuas oportunidades." />
-      <Duelo titulo="A tua defesa contra o ataque deles" meu={eu.defesa} deles={ele.ataque} dica="Decide quanto perigo vais sofrer." />
-      {conselho && <p className="nota">{conselho}</p>}
-      {conselhoEstilo && <p className="nota">{conselhoEstilo}</p>}
+      <h3 className="sub-tit av-tit"><Icone nome="balanca" />Antevisão</h3>
+      <div className="av-adv" aria-label={`Provável tática de ${adv.sigla}`}>
+        <span className="av-adv-rot">Provável tática de {adv.sigla}</span>
+        <span className="av-chip av-chip-forte">{escAdv.formacao}</span>
+        <span className="av-chip">{NOME_POSTURA[escAdv.postura]}</span>
+        {estAdv && <span className="av-chip">{NOME_ESTILO[estAdv].toLowerCase()}</span>}
+        {escAdv.plano?.marcacao === 'pressao' && <span className="av-chip">pressão alta</span>}
+      </div>
+      <div className="av-duelos">
+        <Duelo titulo="Meio-campo" icone="campo" meu={eu.meio} deles={ele.meio} dica="Quem tem mais bola e mais jogadas." />
+        <Duelo titulo="O teu ataque contra a defesa deles" icone="sobe" meu={eu.ataque} deles={ele.defesa} dica="A qualidade das tuas oportunidades." />
+        <Duelo titulo="A tua defesa contra o ataque deles" icone="desce" meu={eu.defesa} deles={ele.ataque} dica="Quanto perigo vais sofrer." />
+      </div>
+      {(conselho || conselhoEstilo) && (
+        <div className="av-conselho">
+          <Icone nome="ideia" />
+          <div>{conselho && <p>{conselho}</p>}{conselhoEstilo && <p>{conselhoEstilo}</p>}</div>
+        </div>
+      )}
       <CartaoCondicoes c={condicoesDe(p, mundo)} comVar={temVar(p, mundo)} />
       <RelatorioOlheiro jogo={jogo} escAdv={escAdv} aplicar={aplicar} />
     </div>

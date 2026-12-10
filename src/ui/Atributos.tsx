@@ -2,6 +2,8 @@
 import type { Jogador } from '../core/types'
 import { ATRIBUTOS, DICA_ATRIBUTO, NOME_ATRIBUTO, PESOS, SIGLA_ATRIBUTO, atributosDe, pontosFortes, type Atributo } from '../core/atributos'
 import { corForca } from './Plantel'
+import { IconeEq } from './IconesEquipa'
+import './atributos.css'
 
 /** Atributos que se mostram: os de campo para os de campo, os de baliza para os guarda-redes. */
 export function atributosVisiveis(j: Jogador): Atributo[] {
@@ -18,7 +20,7 @@ export function AtributosJogador({ j }: { j: Jogador }) {
         const conta = (PESOS[j.posicao][a] ?? 0) > 0
         return (
           <div key={a} className={`atr ${conta ? '' : 'atr-fora'} ${fortes.has(a) ? 'atr-forte' : ''}`} title={`${DICA_ATRIBUTO[a]}${conta ? '' : ' Pouco conta na posição dele.'}`}>
-            <span className="atr-nome">{NOME_ATRIBUTO[a]}</span>
+            <span className="atr-nome">{fortes.has(a) && <IconeEq n="estrela" className="atr-estrela" titulo="Ponto forte" />}{NOME_ATRIBUTO[a]}</span>
             <span className="atr-barra"><span style={{ width: `${v}%`, background: corForca(v) }} /></span>
             <span className="atr-num" style={{ color: corForca(v) }}>{v}</span>
           </div>

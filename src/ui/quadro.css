@@ -1,0 +1,32 @@
+/* Quadro de eliminatórias: colunas com a mesma altura; cada par de jogos liga-se ao jogo da coluna seguinte. */
+.qd-rolo { overflow-x: auto; overscroll-behavior-x: contain; padding-bottom: var(--esp-1); }
+.qd-rolo:focus-visible { outline: 2px solid var(--verde); outline-offset: 2px; border-radius: var(--raio-2); }
+.quadro { --qd-col: 150px; --qd-max: 230px; --qd-gap: 28px; display: grid; column-gap: var(--qd-gap); min-width: min-content; }
+.qd-col { display: flex; flex-direction: column; min-width: 0; }
+.qd-tit { font-family: var(--letra-titulos); font-size: var(--tl-s); font-weight: var(--peso-medio); text-transform: uppercase; letter-spacing: 0.06em; color: var(--texto-3); padding: 0 var(--esp-1) var(--esp-2); white-space: nowrap; }
+.qd-pares { flex: 1; display: flex; flex-direction: column; }
+.qd-par { flex: 1; display: grid; grid-template-rows: 1fr 1fr; position: relative; }
+.qd-par.so { grid-template-rows: 1fr; }
+.qd-elim { align-self: center; position: relative; margin: 3px 0; background: var(--fundo-2); border: 1px solid var(--linha); border-radius: var(--raio-2); overflow: visible; }
+.qd-elim.tem-meu { border-color: var(--verde-escuro); box-shadow: 0 0 0 1px var(--verde-escuro); }
+.qd-elim.vazia { border-style: dashed; background: transparent; }
+/* Ligações: saída à direita de cada jogo, barra vertical do par, entrada à esquerda do jogo seguinte. */
+.qd-col:not(.ultima) .qd-elim::after { content: ''; position: absolute; top: 50%; right: calc(-1 * var(--qd-gap) / 2 - 1px); width: calc(var(--qd-gap) / 2); border-top: 1px solid var(--linha); }
+.qd-col:not(.ultima) .qd-par:not(.so)::after { content: ''; position: absolute; top: 25%; bottom: 25%; right: calc(-1 * var(--qd-gap) / 2); border-right: 1px solid var(--linha); }
+.qd-col:not(.primeira) .qd-elim::before { content: ''; position: absolute; top: 50%; left: calc(-1 * var(--qd-gap) / 2 - 1px); width: calc(var(--qd-gap) / 2); border-top: 1px solid var(--linha); }
+.qd-campeao .qd-trofeu::before { content: ''; position: absolute; top: 50%; left: calc(-1 * var(--qd-gap) / 2 - 1px); width: calc(var(--qd-gap) / 2); border-top: 1px solid var(--linha); }
+.qd-col.ultima:not(:last-child) .qd-elim::after { content: ''; position: absolute; top: 50%; right: calc(-1 * var(--qd-gap) / 2 - 1px); width: calc(var(--qd-gap) / 2); border-top: 1px solid var(--linha); }
+.qd-lado { display: flex; align-items: center; gap: var(--esp-2); padding: 3px var(--esp-2); font-size: var(--tl-s); min-height: 26px; color: var(--texto); }
+.qd-lado + .qd-lado { border-top: 1px solid var(--linha); }
+.qd-lado.perde { color: var(--texto-3); }
+.qd-lado.ganha { font-weight: var(--peso-forte); }
+.qd-lado.ganha .qd-golos { color: var(--verde); }
+.qd-lado.meu .qd-nome { color: var(--verde); }
+.qd-lado.vazio { color: var(--texto-3); font-style: italic; }
+.qd-nome { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.qd-nome .clube-linha { gap: 6px; max-width: 100%; }
+.qd-golos { font-family: var(--letra-titulos); font-size: var(--tl-base); font-weight: var(--peso-forte); font-variant-numeric: tabular-nums; min-width: 1.2em; text-align: right; }
+.qd-nota { font-size: 11px; color: var(--texto-2); padding: 2px var(--esp-2) 4px; border-top: 1px solid var(--linha); text-align: right; }
+.qd-trofeu { align-self: center; position: relative; display: flex; flex-direction: column; align-items: center; gap: var(--esp-1); padding: var(--esp-3); border: 1px solid var(--aviso); border-radius: var(--raio-3); background: rgba(245, 196, 81, 0.08); font-weight: var(--peso-forte); text-align: center; font-size: var(--tl-s); }
+.qd-trofeu > .icp { width: 28px; height: 28px; color: var(--aviso); }
+@media (max-width: 640px) { .quadro { --qd-col: 132px; --qd-gap: 18px; } }

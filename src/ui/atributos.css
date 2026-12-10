@@ -1,0 +1,5 @@
+/* Atributos do jogador (plantel, mercado, contratos). */
+.atr-nome { display: inline-flex; align-items: center; gap: 4px; min-width: 0; }
+.atr-estrela { width: 12px; height: 12px; color: var(--aviso); fill: currentColor; stroke-width: 1; }
+.atr-barra { background: var(--linha); }
+.ponto-forte { letter-spacing: 0.3px; }

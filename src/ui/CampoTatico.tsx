@@ -1,11 +1,12 @@
 // Campo tático: o onze em caricas, onde cada jogador pode ser arrastado.
 // Mais recuado defende mais, mais adiantado ataca mais; passar a linha de uma zona muda o papel
 // (e a formação). As barras por baixo mostram o que a forma muda nos setores face à formação base.
-import { useRef, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import type { Mundo, Posicao } from '../core/types'
 import type { Escalacao } from '../core/partida'
 import { forcaSetores } from '../core/motor'
 import { LIMITE_DEF, LIMITE_MED, X_MAX, X_MIN, papelDaZona, papelNaFormacao, posicoesBase, posicoesDe, semPosicoes, type Ponto } from '../core/posicoes'
+import { Icone } from './IconesJogo'
 import './campo-tatico.css'
 
 const COMP = 105, LARG = 68
@@ -30,6 +31,7 @@ export function CampoTatico({ mundo, esc, emCasa, mover, repor, bloqueados, adve
   titulo?: string
 }) {
   const svg = useRef<SVGSVGElement>(null)
+  const faixas = `ct-faixas-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
   const [arr, setArr] = useState<{ id: number; p: Ponto } | null>(null)
   const ps = posicoesDe(esc)
   const base = posicoesBase(esc.formacao)
@@ -58,13 +60,19 @@ export function CampoTatico({ mundo, esc, emCasa, mover, repor, bloqueados, adve
   return (
     <div className="campo-tatico">
       <div className="ct-cab">
-        <h3 className="sub-tit">{titulo} <span className="ct-form">{esc.formacao}</span></h3>
-        {repor && <button className="botao ct-repor" disabled={!mudou} onClick={repor}>Repor posições</button>}
+        <h3 className="sub-tit ct-tit"><Icone nome="campo" />{titulo} <span className="ct-form">{esc.formacao}</span></h3>
+        {repor && <button className="botao ct-repor" disabled={!mudou} onClick={repor} aria-label="Repor posições" title="Repor posições"><Icone nome="repor" className="ico-s" /><span className="ct-repor-t">Repor posições</span></button>}
       </div>
       <svg ref={svg} className="ct-svg" viewBox={`-2 -2 ${COMP + 4} ${LARG + 4}`} role="img" aria-label="Campo tático: arrasta os jogadores"
         onPointerMove={(ev) => { if (arr) { const p = ponto(ev); if (p) setArr({ id: arr.id, p }) } }}
         onPointerUp={largar} onPointerCancel={() => setArr(null)}>
+        <defs>
+          <pattern id={faixas} width={10.5} height={LARG} patternUnits="userSpaceOnUse">
+            <rect width={5.25} height={LARG} className="ct-faixa" />
+          </pattern>
+        </defs>
         <rect x={0} y={0} width={COMP} height={LARG} className="ct-relva" />
+        <rect x={0} y={0} width={COMP} height={LARG} fill={`url(#${faixas})`} pointerEvents="none" />
         <rect x={X_MIN} y={0} width={LIMITE_DEF - X_MIN} height={LARG} className="ct-zona ct-z-def" />
         <rect x={LIMITE_DEF} y={0} width={LIMITE_MED - LIMITE_DEF} height={LARG} className="ct-zona ct-z-med" />
         <rect x={LIMITE_MED} y={0} width={X_MAX - LIMITE_MED} height={LARG} className="ct-zona ct-z-av" />
@@ -113,14 +121,17 @@ export function CampoTatico({ mundo, esc, emCasa, mover, repor, bloqueados, adve
         {SETORES.map(({ k, t }) => {
           const d = ref[k] > 0 ? Math.round((set[k] / ref[k] - 1) * 100) : 0
           return (
-            <div key={k} className="ct-setor">
-              <span className="dica">{t}</span>
-              <b className={d > 0 ? 'positivo' : d < 0 ? 'negativo' : ''}>{d > 0 ? '+' : ''}{d}%</b>
+            <div key={k} className={`ct-setor ${d > 0 ? 'positivo' : d < 0 ? 'negativo' : ''}`}>
+              <span className="ct-setor-t">{t}</span>
+              <span className="ct-setor-v">{d !== 0 && <Icone nome={d > 0 ? 'sobe' : 'desce'} className="ico-s" />}<b className={d > 0 ? 'positivo' : d < 0 ? 'negativo' : ''}>{d > 0 ? '+' : ''}{d}%</b></span>
             </div>
           )
         })}
       </div>
-      <p className="dica ct-ajuda">Arrasta as caricas. Mais recuado defende mais e ataca menos; mais adiantado o contrário. Quem passa para outra zona muda de papel (e a formação muda). As percentagens comparam com a formação base.</p>
+      <details className="ct-ajuda">
+        <summary><Icone nome="info" className="ico-s" />Arrasta as caricas para mudar posições</summary>
+        <p>Mais recuado defende mais e ataca menos; mais adiantado o contrário. Quem passa para outra zona muda de papel (e a formação muda). As percentagens comparam com a formação base.</p>
+      </details>
     </div>
   )
 }

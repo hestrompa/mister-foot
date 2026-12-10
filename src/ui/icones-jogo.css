@@ -1,0 +1,6 @@
+/* Ícones SVG do pré-jogo: herdam a cor do texto, tamanho pelo token --icone. */
+.ico { width: var(--icone); height: var(--icone); flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; vertical-align: -0.2em; }
+.ico-jogar { fill: currentColor; stroke-width: 1.2; }
+.ico-cartao { fill: var(--aviso); stroke: var(--aviso); }
+.ico.ico-s { width: 14px; height: 14px; }
+.ico.ico-l { width: 22px; height: 22px; }
