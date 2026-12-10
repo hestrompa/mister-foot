@@ -269,7 +269,7 @@ function PremiosJogo({ jogo, atualizar }: { jogo: Jogo; atualizar: (j: Jogo) => 
       <div className="bn-premios" role="radiogroup" aria-label="Prémio por vitória">
         {([0, 1, 2] as NivelPremio[]).map((n) => (
           <button key={n} role="radio" aria-checked={st.nivel === n} className={`botao ${st.nivel === n ? 'ativo' : ''}`} onClick={() => { escolherPremio(jogo, n); atualizar(jogo) }}>
-            {NOME_PREMIO[n]}{n ? ` · ${euros(custoPorVitoria(jogo, n))}` : ''}
+            {NOME_PREMIO[n]}{n ? <> · <span style={{ whiteSpace: 'nowrap' }}>{euros(custoPorVitoria(jogo, n))}</span></> : ''}
           </button>
         ))}
       </div>

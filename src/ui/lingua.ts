@@ -223,7 +223,7 @@ const PADROES: [RegExp, (...m: string[]) => string][] = [
   [/^(\d+) anos?$/, (_, n) => `${n} year${n === '1' ? '' : 's'}`],
   [/^Jornada (\d+)$/, (_, n) => `Matchday ${n}`],
   [/^Mister (.+)$/, (_, n) => `Manager ${n}`],
-  [/^A carreira atual fica guardada no espaço (\d)\.$/, (_, n) => `Your current career will be kept in slot ${n}.`],
+  [/^O jogo novo fica no espaço (\d); a carreira atual continua no espaço (\d)\.$/, (_, n, a) => `The new game goes into slot ${n}; your current career stays in slot ${a}.`],
   [/^(.+) \((\d+|!)\)$/, (_, base, n) => DIC[base] ? `${DIC[base]} (${n})` : `${base} (${n})`],
   [/^Dificuldade: (.+)$/, (_, d) => `Difficulty: ${DIC[d] ?? d}`],
 ]

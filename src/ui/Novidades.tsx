@@ -6,6 +6,7 @@ export const NOVIDADES: { data: string; itens: string[] }[] = [
   {
     data: '10/12',
     itens: [
+      'Correções de testes ponta a ponta: o botão de jogar a taça já não fica preso com "O onze tem de ter 11 jogadores" quando falta alguém no onze (é escalado de novo sozinho); nos mundos novos não há dois jogadores com o mesmo nome curto no mesmo plantel; o ecrã inicial diz certo em que espaço fica o jogo novo; o prémio de jogo no balneário já não parte o "€" para outra linha.',
       'Pequenas correções: na Taça o resultado de cada ronda aparece do teu lado (ganhaste 6-0 fora já não aparece como 0-6) e os nomes compridos são cortados com reticências sem esconder a divisão; o mercado fechado diz "falta 1 jornada" em vez de "faltam 1".',
       'Clube e Mister com cara nova: cartão do clube com o emblema e as cores, números das contas com ícones, a direção, as finanças, o estádio e o banco arrumados em grupos; na Carreira a confiança da direção aparece em grande; Imprensa, História, conquistas, desafios e metas com ícones desenhados em vez de emojis.',
       'Identidade nova: logótipo do Mister-foot (um "M" desenhado como uma jogada no quadro tático), ecrã inicial com relvado, ícones próprios em vez de emojis nos botões, e um fim de época com o teu lugar em grande e o selo de subida, descida ou título.',

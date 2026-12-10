@@ -23,7 +23,7 @@ import { manterPlano } from './core/plano'
 import { avancarRumores, textoRumor } from './core/rumores'
 import { avancarRivais } from './core/rivalidade-viva'
 import { apagar, carregar, gravar, gravarEmBreve, prepararEpoca } from './jogo/gravar'
-import { espacoLivre, trocarPara } from './jogo/espacos'
+import { espacoAtivo, espacoLivre, trocarPara } from './jogo/espacos'
 import { aplicarDificuldade, DIFICULDADES, type Dificuldade } from './core/dificuldade'
 import { Espacos } from './ui/Espacos'
 import { Instalar } from './ui/Instalar'
@@ -194,7 +194,7 @@ function Inicio({ temJogo, continuar, novo, copia, aberto, mudou }: { temJogo: b
             ))}
           </div>
         )}
-        {temJogo && <p className="dica">{livre ? `A carreira atual fica guardada no espaço ${livre}.` : 'Os 3 espaços estão ocupados: o jogo novo substitui a carreira atual.'}</p>}
+        {temJogo && <p className="dica">{livre ? `O jogo novo fica no espaço ${livre}; a carreira atual continua no espaço ${espacoAtivo()}.` : 'Os 3 espaços estão ocupados: o jogo novo substitui a carreira atual.'}</p>}
         {erro && <p className="erro" role="alert">{erro}</p>}
         <button className="botao principal" type="submit"><Icone nome="novo" />Gerar mundo</button>
       </form>

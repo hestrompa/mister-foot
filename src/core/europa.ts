@@ -210,6 +210,7 @@ function criarClubeEstrangeiro(est: EstadoEuropa, base: ClubeEstrangeiro, media:
     bilhete: 25,
     plantel: [],
   }
+  const curtos = new Set<string>()
   for (const pos of ['GR', 'DEF', 'MED', 'AV'] as Posicao[]) {
     for (let k = 0; k < PLANTEL_EU[pos]; k++) {
       const titular = (pos === 'GR' && k === 0) || (pos === 'DEF' && k < 4) || (pos === 'MED' && k < 4) || (pos === 'AV' && k < 2)
@@ -217,7 +218,13 @@ function criarClubeEstrangeiro(est: EstadoEuropa, base: ClubeEstrangeiro, media:
       const forca = clamp(Math.round(media + (titular ? 3 : -4) + rng.normal(0, 4)), 20, 97)
       // Uns quantos estrangeiros de outros países, como em qualquer plantel.
       const origem = rng.chance(0.75) ? p : PAISES_EUROPA[rng.pick(['ES', 'FR', 'NL', 'HR', 'TR'])]
-      const primeiro = rng.pick(origem.nomes), ultimo = rng.pick(origem.apelidos)
+      let primeiro = rng.pick(origem.nomes), ultimo = rng.pick(origem.apelidos)
+      // Nomes curtos únicos no plantel.
+      if (curtos.has(`${primeiro[0]}. ${ultimo}`)) {
+        const r2 = createRng((proxJog.v * 2654435761) >>> 0 || 1)
+        for (let t = 0; t < 12 && curtos.has(`${primeiro[0]}. ${ultimo}`); t++) { primeiro = r2.pick(origem.nomes); ultimo = r2.pick(origem.apelidos) }
+      }
+      curtos.add(`${primeiro[0]}. ${ultimo}`)
       const j: Jogador = {
         id: proxJog.v++, nome: `${primeiro} ${ultimo}`, curto: `${primeiro[0]}. ${ultimo}`, posicao: pos, idade, forca,
         potencial: forca, nacionalidade: origem.codigo, salario: salarioDe(forca, 1), valor: valorDe(forca, idade), craque: false, contrato: 2, clubeId: c.id,
