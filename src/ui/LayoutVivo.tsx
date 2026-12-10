@@ -1,7 +1,9 @@
 import { useState, type ReactNode } from 'react'
 import './layout-vivo.css'
+import { Icone, type NomeIcone } from './IconesVivo'
 
 type Aba = 'relato' | 'notas' | 'jogos' | 'tabela'
+const ICONE_ABA: Record<Aba, NomeIcone> = { relato: 'lista', notas: 'estrela', jogos: 'grelha', tabela: 'tabela' }
 
 /**
  * Esqueleto do jogo ao vivo: ocupa o ecrã inteiro sem scroll da página.
@@ -32,28 +34,28 @@ export function LayoutVivo({ placar, controlos, palco, painel, relato, notas, jo
       <div className="lv-palco">{palco}</div>
       {painel && <div className="lv-painel">{painel}</div>}
       <nav className="lv-abas" aria-label="Painéis do jogo">
-        {abas.map(([k, t]) => <button key={k} className={aba === k ? 'ativo' : ''} onClick={() => setAba(k)}>{t}</button>)}
+        {abas.map(([k, t]) => <button key={k} className={aba === k ? 'ativo' : ''} aria-pressed={aba === k} onClick={() => setAba(k)}><Icone n={ICONE_ABA[k]} />{t}</button>)}
       </nav>
       <div className="lv-esq">
         <section className="cartao lv-p lv-relato relato">
-          <h3 className="sub-tit">Relato</h3>
+          <h3 className="sub-tit"><Icone n="lista" />Relato</h3>
           {relato}
         </section>
         {notas && (
           <section className="cartao lv-p lv-notas" data-testid="notas-ao-vivo">
-            <h3 className="sub-tit">Notas ao vivo</h3>
+            <h3 className="sub-tit"><Icone n="estrela" />Notas ao vivo</h3>
             {notas}
           </section>
         )}
       </div>
       <div className="lv-lado">
         <section className="cartao lv-p lv-jogos placares">
-          <h3 className="sub-tit">{tituloJogos}</h3>
+          <h3 className="sub-tit"><Icone n="grelha" />{tituloJogos}</h3>
           {jogos}
         </section>
         {tabela && (
           <section className="lv-p lv-tabela">
-            <h3 className="sub-tit">Classificação ao vivo</h3>
+            <h3 className="sub-tit"><Icone n="tabela" />Classificação ao vivo</h3>
             {tabela}
           </section>
         )}
