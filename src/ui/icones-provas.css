@@ -1,0 +1,6 @@
+.icp { width: var(--icone); height: var(--icone); fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; vertical-align: -3px; }
+.icp-local { display: inline-flex; align-items: center; gap: var(--esp-1); font-size: var(--tl-xs); font-weight: var(--peso-medio); color: var(--texto-2); }
+.icp-local .icp { width: 15px; height: 15px; }
+.icp-local.local-casa { color: var(--verde); }
+.icp-local.local-neutro { color: var(--aviso); }
+@media (max-width: 640px) { .icp-local-t { display: none; } }

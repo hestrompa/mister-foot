@@ -1,7 +1,12 @@
-.torneio { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--linha); }
-.torneio-tit { margin: 0 0 6px; font-size: 15px; }
-.torneio-grupos { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; margin: 8px 0; }
-.torneio-grupo { font-size: 13px; }
-.torneio-grupo tr.passa td:first-child { font-weight: 600; }
-.torneio-elim li.pt { border-left: 3px solid var(--verde); padding-left: 6px; }
+.torneio { margin-top: var(--esp-3); padding-top: var(--esp-3); border-top: 1px solid var(--linha); display: flex; flex-direction: column; gap: var(--esp-2); align-items: flex-start; }
+.torneio > * { margin-top: 0; margin-bottom: 0; }
+.torneio-det { align-self: stretch; display: flex; flex-direction: column; gap: var(--esp-3); }
+.torneio-tit { display: flex; align-items: center; gap: var(--esp-2); margin: 0; font-family: var(--letra-titulos); font-size: var(--tl-l); font-weight: var(--peso-medio); }
+.torneio-tit .icp { color: var(--aviso); }
+.torneio-grupos { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: var(--esp-2); }
+.torneio-grupo-c { border: 1px solid var(--linha); border-radius: var(--raio-2); overflow: hidden; }
+.torneio-grupo { font-size: var(--tl-s); }
+.torneio-grupo td { padding: 5px 8px; }
+.torneio-grupo tr.passa td:first-child { font-weight: var(--peso-medio); box-shadow: inset 3px 0 0 var(--verde); }
+.torneio-grupo tr.meu td { background: rgba(61, 220, 132, 0.1); }
 .bn-conv li.meu { font-weight: 600; }

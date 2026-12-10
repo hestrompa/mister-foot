@@ -8,6 +8,8 @@ import { criarFicha, fichaPorId, type FichaJogo } from '../core/fichas'
 import { Ficha, JogosAnteriores } from './Ficha'
 import { LinhasEuropa } from './Europa'
 import { mundoEuropa } from '../core/europa'
+import { Icone, Local } from './IconesProvas'
+import './calendario.css'
 
 export function Calendario({ jogo }: { jogo: Jogo }) {
   const { mundo, epoca, clubeId } = jogo
@@ -22,9 +24,9 @@ export function Calendario({ jogo }: { jogo: Jogo }) {
     const advS = mundo.clubes[ps.casaId === clubeId ? ps.foraId : ps.casaId]
     linhas.push(
       <tr key="sup" className={`linha-taca ${ps.jogada ? 'clicavel' : ''}`} onClick={() => abrir(ps, 'Supertaça')}>
-        <td className="num">S</td>
-        <td><span className="casa-fora">N</span></td>
-        <td><span className="clube-linha"><Emblema clube={advS} tamanho={22} /> {advS.nome} <span className="dica">Supertaça</span></span></td>
+        <td className="cal-prova"><span className="cal-icone prova-taca" title="Supertaça"><Icone nome="supertaca" /></span></td>
+        <td><Local onde="N" /></td>
+        <td><span className="clube-linha"><Emblema clube={advS} tamanho={22} /> <span className="cal-adv">{advS.nome}</span> <span className="cal-ronda">Supertaça</span></span></td>
         <td className="num">{ps.jogada ? <span className={`resultado res-${vencedorDe(ps) === clubeId ? 'V' : 'D'}`}>{ps.golos[0]}-{ps.golos[1]}{ps.penaltis ? ` (${ps.penaltis[0]}-${ps.penaltis[1]})` : ''}</span> : <span className="dica">Supertaça</span>}</td>
       </tr>,
     )
@@ -43,13 +45,13 @@ export function Calendario({ jogo }: { jogo: Jogo }) {
     }
     linhas.push(
       <tr key={j} className={`${j === epoca.jornada ? 'proxima' : ''} ${p.jogada ? 'clicavel' : ''}`} onClick={() => abrir(p, `Jornada ${j}`)}>
-        <td className="num">{j}</td>
-        <td><span className="casa-fora">{casa ? 'C' : 'F'}</span></td>
-        <td><span className="clube-linha"><Emblema clube={adv} tamanho={22} /> {adv.nome}</span></td>
+        <td className="cal-prova"><span className="cal-jornada" title={`Jornada ${j}`}>{j}</span></td>
+        <td><Local onde={casa ? 'C' : 'F'} /></td>
+        <td><span className="clube-linha"><Emblema clube={adv} tamanho={22} /> <span className="cal-adv">{adv.nome}</span></span></td>
         <td className="num">
           {p.jogada
             ? <span className={`resultado res-${res}`}>{p.golos[0]}-{p.golos[1]}</span>
-            : j === epoca.jornada ? <span className="dica">próximo</span> : ''}
+            : j === epoca.jornada ? <span className="cal-prox">próximo</span> : ''}
         </td>
       </tr>,
     )
@@ -62,9 +64,9 @@ export function Calendario({ jogo }: { jogo: Jogo }) {
       const passou = t.jogada && vencedorDe(t) === clubeId
       linhas.push(
         <tr key={`t${j}`} className={`linha-taca ${t.jogada ? 'clicavel' : ''}`} onClick={() => abrir(t, `Taça · ${r.nome}`)}>
-          <td className="num">T</td>
-          <td><span className="casa-fora">{r.nome === 'Final' ? 'N' : emCasa ? 'C' : 'F'}</span></td>
-          <td><span className="clube-linha"><Emblema clube={advT} tamanho={22} /> {advT.nome} <span className="dica">Taça · {r.nome}</span></span></td>
+          <td className="cal-prova"><span className="cal-icone prova-taca" title="Taça"><Icone nome="taca" /></span></td>
+          <td><Local onde={r.nome === 'Final' ? 'N' : emCasa ? 'C' : 'F'} /></td>
+          <td><span className="clube-linha"><Emblema clube={advT} tamanho={22} /> <span className="cal-adv">{advT.nome}</span> <span className="cal-ronda">Taça · {r.nome}</span></span></td>
           <td className="num">
             {t.jogada
               ? <span className={`resultado res-${passou ? 'V' : 'D'}`}>{t.golos[0]}-{t.golos[1]}{t.penaltis ? ` (${t.penaltis[0]}-${t.penaltis[1]})` : ''}</span>
@@ -77,13 +79,20 @@ export function Calendario({ jogo }: { jogo: Jogo }) {
   }
   return (
     <>
-      <p className="nota">Toca num jogo já jogado para ver a ficha: táticas, onzes, substituições, golos e cartões.</p>
+      <div className="cal-topo">
+        <p className="nota">Toca num jogo já jogado para ver a ficha: táticas, onzes, substituições, golos e cartões.</p>
+        <ul className="cal-legenda" aria-label="Legenda">
+          <li><span className="cal-jornada">1</span> Liga</li>
+          <li><span className="cal-icone prova-taca"><Icone nome="taca" /></span> Taça</li>
+          <li><span className="cal-icone prova-europa"><Icone nome="europa" /></span> Europa</li>
+        </ul>
+      </div>
       {/* Duas metades da época lado a lado em ecrãs largos (uma por baixo da outra nos estreitos). */}
       <div className="cal-metades">
         {[linhas.slice(0, metade[0] ?? linhas.length), linhas.slice(metade[0] ?? linhas.length)].filter((l) => l.length).map((l, i) => (
           <div key={i} className="tabela-wrap">
             <table className="tabela calendario">
-              <thead><tr><th className="num">J</th><th></th><th>Adversário</th><th className="num">Resultado</th></tr></thead>
+              <thead><tr><th className="cal-prova">J</th><th>Local</th><th>Adversário</th><th className="num">Resultado</th></tr></thead>
               <tbody>{l}</tbody>
             </table>
           </div>
