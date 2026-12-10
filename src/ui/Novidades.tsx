@@ -5,6 +5,7 @@ export const NOVIDADES: { data: string; itens: string[] }[] = [
   {
     data: '10/12',
     itens: [
+      'Pré-jogo com cara nova: cartão do jogo com as cores dos dois clubes, ícones em vez de emojis (tempo, árbitro, VAR), antevisão com etiquetas e conselho em destaque, plano de jogo em dois grupos (com e sem bola, bolas paradas) com escolhas lado a lado, ajuda do campo tático recolhida numa linha, pré-época e contrato do patrocinador em cartões curtos.',
       'Competições com cara nova: a Taça mostra o caminho do teu clube ronda a ronda (passou, caiu, por jogar) e o quadro dos oitavos à final; a Europa tem o quadro dos quartos à final pelo resultado das duas mãos; a Classificação abre com a tua posição, os pontos e a distância à subida e à descida; o Calendário mostra com ícones se o jogo é da liga, da taça ou da Europa e se é em casa ou fora.',
       'Mercado remodelado: o estado da janela, o dinheiro e o plantel numa faixa só, separadores com ícones e contadores, filtros numa linha e, no PC, o jogador que escolhes abre ao lado da lista (sem empurrar a tabela para baixo), com os passos clube e empresário à vista.',
       'Navegação nova: 5 secções (Jogo, Equipa, Competições, Clube, Mister) em vez de 14 separadores. No PC ficam numa linha com os separadores da secção ao lado; no telemóvel há uma barra em baixo com ícones, e os avisos (propostas, notícias, jogo da taça) aparecem na secção. Títulos e marcadores com letra própria.',
