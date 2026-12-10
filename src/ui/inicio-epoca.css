@@ -1,0 +1,36 @@
+/* Dinheiro de arranque, contas, previsão e comparação (cartões .inicio-epoca): números em destaque, tabelas limpas.
+   Carregado depois de obras-banco.css, onde estão as regras antigas destes cartões. */
+.inicio-epoca { display: flex; flex-direction: column; gap: var(--esp-2); }
+.inicio-epoca .sub-tit { margin: 0; }
+.inicio-epoca p { margin: 0; }
+.inicio-epoca .ie-total { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--esp-1) var(--esp-2); margin: 0; font-family: var(--letra-titulos); font-size: var(--tl-xxl); font-weight: var(--peso-forte); line-height: 1; letter-spacing: 0.2px; color: var(--verde); font-variant-numeric: tabular-nums; }
+.inicio-epoca .ie-total span { font-family: var(--letra); font-size: var(--tl-s); font-weight: var(--peso-normal); letter-spacing: 0; color: var(--texto-2); opacity: 1; }
+.inicio-epoca .ie-total.ie-menos { color: var(--perigo); }
+.inicio-epoca .ie-tabela { font-size: var(--tl-m); }
+.inicio-epoca .ie-tabela td, .inicio-epoca .ie-tabela th { padding: var(--esp-2) var(--esp-2); border-top: 1px solid var(--linha); }
+.inicio-epoca .ie-tabela tr:first-child td { border-top: none; }
+.inicio-epoca .ie-tabela thead + tbody tr:first-child td { border-top: 1px solid var(--linha); }
+.inicio-epoca .ie-tabela th { font-size: var(--tl-xs); font-weight: var(--peso-medio); text-transform: uppercase; letter-spacing: 0.5px; color: var(--texto-3); opacity: 1; border-top: none; }
+.inicio-epoca .ie-tabela .num { font-weight: var(--peso-medio); }
+.inicio-epoca .ie-ico { color: var(--texto-3); margin-right: var(--esp-2); vertical-align: -2px; }
+.inicio-epoca .ie-d { opacity: 1; color: var(--texto-3); font-size: var(--tl-xs); }
+.inicio-epoca .ie-nota { opacity: 1; color: var(--texto-3); font-size: var(--tl-xs); margin: 0; }
+.inicio-epoca .ie-mais { color: var(--verde); }
+.inicio-epoca .ie-menos { color: var(--perigo); }
+.inicio-epoca .ie-res td { font-weight: var(--peso-forte); border-top: 2px solid var(--linha); }
+.inicio-epoca .ie-res .num { font-family: var(--letra-titulos); font-size: var(--tl-l); }
+/* Cartão estreito (coluna do separador Clube, telemóvel): a explicação passa para baixo do valor. */
+.inicio-epoca { container-type: inline-size; }
+@container (max-width: 460px) {
+  .inicio-epoca .ie-tabela tr:has(> td.ie-d) { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+  .inicio-epoca .ie-tabela tr:has(> td.ie-d) > td.ie-d { grid-column: 1 / -1; border-top: none; padding-top: 0; padding-left: calc(var(--esp-2) + 14px + var(--esp-2)); }
+}
+
+/* Escolha do contrato do patrocinador: três opções curtas em vez de um parágrafo. */
+.inicio-epoca .ie-escolha { margin-top: var(--esp-1); padding: var(--esp-3); border: 1px solid color-mix(in srgb, var(--aviso) 45%, var(--linha)); border-radius: var(--raio-2); background: color-mix(in srgb, var(--aviso) 6%, transparent); display: flex; flex-direction: column; gap: var(--esp-2); }
+.inicio-epoca .ie-escolha p { margin: 0; font-size: var(--tl-s); }
+.inicio-epoca .ie-escolha-tit { display: flex; align-items: center; gap: var(--esp-2); }
+.inicio-epoca .ie-escolha-tit .ico { color: var(--aviso); }
+.ie-opcoes { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--esp-2); }
+.ie-opcoes li { display: flex; flex-direction: column; gap: 2px; padding: var(--esp-2); border-radius: var(--raio-1); background: var(--fundo-2); border: 1px solid var(--linha); font-size: var(--tl-xs); color: var(--texto-2); line-height: 1.35; }
+.ie-opcoes li b { font-size: var(--tl-s); color: var(--texto); }

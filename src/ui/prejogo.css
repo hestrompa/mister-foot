@@ -1,0 +1,69 @@
+/* Pré-jogo (separador Jogo): cartão do jogo, onze e banco, tática e barra de ação.
+   Só aspeto: a disposição em colunas/abas continua em index.css ("Separador Jogo"). */
+
+/* ---- Cartão do jogo: placar de antevisão com as cores dos dois clubes ---- */
+.proximo-jogo { position: relative; overflow: hidden; background:
+  linear-gradient(100deg, color-mix(in srgb, var(--cor-meu, var(--verde)) 16%, transparent) 0%, transparent 38%, transparent 62%, color-mix(in srgb, var(--cor-adv, var(--perigo)) 16%, transparent) 100%), var(--cartao); }
+.pj-cab { display: flex; justify-content: center; align-items: center; gap: var(--esp-2); flex-wrap: wrap; text-transform: none; letter-spacing: 0; font-size: var(--tl-xs); }
+.pj-cab-jornada, .pj-cab-prova, .pj-local { display: inline-flex; align-items: center; gap: var(--esp-1); padding: 2px var(--esp-2); border-radius: 999px; background: color-mix(in srgb, var(--fundo) 60%, transparent); border: 1px solid var(--linha); color: var(--texto-2); font-weight: var(--peso-medio); white-space: nowrap; }
+.pj-cab-prova { color: var(--aviso); border-color: color-mix(in srgb, var(--aviso) 40%, var(--linha)); }
+.pj-local.pj-casa { color: var(--verde); }
+.pj-eq-info { display: flex; flex-direction: column; align-items: inherit; gap: 2px; min-width: 0; }
+.pj-eq b { font-family: var(--letra-titulos); font-size: var(--tl-xl); font-weight: var(--peso-medio); letter-spacing: 0.2px; line-height: 1.05; }
+.pj-eq-det { display: flex; align-items: center; gap: var(--esp-2); flex-wrap: wrap; justify-content: center; }
+.pj-eq-det:empty { display: none; }
+.pj-eq-det .dica { font-size: var(--tl-xs); color: var(--texto-2); font-variant-numeric: tabular-nums; }
+.pj-vs { font-family: var(--letra-titulos); font-size: var(--tl-l); font-weight: var(--peso-forte); color: var(--texto-3); text-transform: uppercase; letter-spacing: 1px; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--linha); background: var(--fundo); }
+.pj-eq .emblema { filter: drop-shadow(0 2px 4px rgb(0 0 0 / 0.35)); }
+
+@media (min-width: 1000px) and (min-height: 600px) {
+  /* PC: uma faixa só, as duas equipas espelhadas à volta do "vs". */
+  .sep-jogo .proximo-jogo { display: grid; grid-template-columns: 1fr; gap: var(--esp-1); padding: var(--esp-2) var(--esp-4); }
+  .sep-jogo .proximo-jogo .pj-equipas { gap: var(--esp-4); }
+  .sep-jogo .proximo-jogo .pj-eq { flex-wrap: nowrap; gap: var(--esp-3); }
+  .sep-jogo .proximo-jogo .pj-eq-meu { justify-content: flex-end; text-align: right; }
+  .sep-jogo .proximo-jogo .pj-eq-meu .pj-eq-info { align-items: flex-end; }
+  .sep-jogo .proximo-jogo .pj-eq-adv { flex-direction: row-reverse; justify-content: flex-end; text-align: left; }
+  .sep-jogo .proximo-jogo .pj-eq-adv .pj-eq-info { align-items: flex-start; }
+  .sep-jogo .proximo-jogo .pj-eq b { font-size: var(--tl-xl); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  .sep-jogo .proximo-jogo .pj-eq .emblema { width: 40px; height: 40px; }
+}
+@media not ((min-width: 1000px) and (min-height: 600px)) {
+  .pj-eq b { font-size: var(--tl-l); }
+  .pj-vs { width: 32px; height: 32px; font-size: var(--tl-m); }
+}
+
+/* ---- Abas do telemóvel ---- */
+.pj-vistas button { font-weight: var(--peso-medio); }
+
+/* ---- Onze e banco ---- */
+.pj-instr { display: flex; align-items: center; gap: var(--esp-2); font-size: var(--tl-s); color: var(--texto-3); }
+.pj-instr .ico { color: var(--texto-3); }
+.pj-instr-ativa { color: var(--aviso); }
+.pj-instr-ativa .ico { color: var(--aviso); }
+.pre-jogo .onze-grelha .sub-tit { display: flex; align-items: center; gap: var(--esp-2); font-size: var(--tl-xs); letter-spacing: 0.6px; color: var(--texto-3); }
+.pj-conta { font-family: var(--letra-titulos); font-size: var(--tl-s); letter-spacing: 0; color: var(--texto-2); padding: 0 var(--esp-2); border-radius: 999px; background: var(--fundo-2); border: 1px solid var(--linha); line-height: 1.4; }
+.pre-jogo .linha-jog { border-radius: var(--raio-2); gap: var(--esp-2); transition: border-color var(--dur-rapida), background var(--dur-rapida); }
+.pre-jogo .linha-jog:not(:disabled):hover { background: color-mix(in srgb, var(--cartao) 80%, var(--texto) 4%); }
+.pre-jogo .linha-jog.sel { background: color-mix(in srgb, var(--aviso) 10%, var(--cartao)); }
+.pre-jogo .linha-jog.alvo { border-style: dashed; border-color: color-mix(in srgb, var(--verde) 45%, var(--linha)); }
+.pre-jogo .linha-jog.alvo:hover { border-style: solid; border-color: var(--verde); }
+.pre-jogo .linha-jog.nao-conv { border-color: transparent; }
+.pre-jogo .linha-jog .nome-jogador { font-weight: var(--peso-medio); }
+
+/* ---- Tática ---- */
+.pre-jogo .tatica { gap: var(--esp-3); }
+.pre-jogo .tatica .campo { gap: var(--esp-1); }
+.pj-auto { display: inline-flex; align-items: center; justify-content: center; gap: var(--esp-2); }
+
+/* ---- Barra de ação ---- */
+.pj-resumo { display: inline-flex; align-items: center; gap: var(--esp-2); }
+.pj-resumo-form { font-family: var(--letra-titulos); font-size: var(--tl-xl); font-weight: var(--peso-forte); letter-spacing: 0.5px; color: var(--texto); line-height: 1; }
+.pj-resumo-post { font-size: var(--tl-xs); font-weight: var(--peso-medio); text-transform: uppercase; letter-spacing: 0.5px; color: var(--texto-2); padding: 2px var(--esp-2); border-radius: 999px; border: 1px solid var(--linha); }
+.pj-jogar { display: inline-flex; align-items: center; justify-content: center; gap: var(--esp-2); font-family: var(--letra-titulos); font-size: var(--tl-xl) !important; font-weight: var(--peso-forte); letter-spacing: 0.4px; text-transform: uppercase; box-shadow: 0 4px 14px color-mix(in srgb, var(--verde) 30%, transparent); }
+.pj-jogar:disabled { box-shadow: none; }
+.pj-jogar .ico { width: 16px; height: 16px; }
+@media (max-width: 640px) {
+  .pj-resumo-form { font-size: var(--tl-l); }
+  .pj-jogar { font-size: var(--tl-l) !important; }
+}
