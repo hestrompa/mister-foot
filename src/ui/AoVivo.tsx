@@ -355,7 +355,7 @@ export function AoVivo({ jogo, guardar, continuar }: { jogo: Jogo; guardar: () =
   const painelAberto = (fase === 'jogo' && painel) || fase === 'intervalo' || fase === 'lesao' || fase === 'pausa'
   const placar = (
     <div className={`cartao meu-jogo ${recente(mp) ? 'flash' : ''}`}>
-      <div className={`mj-min ${terminou(meu) || fase === 'intervalo' ? '' : 'a-correr'}`}>{!terminou(meu) && fase !== 'intervalo' && <span className="mj-ponto" aria-hidden="true" />}{terminou(meu) ? 'Final' : fase === 'intervalo' ? 'Intervalo' : `${meu.minuto}'`}</div>
+      <div className={`mj-min ${terminou(meu) || fase === 'intervalo' ? '' : 'a-correr'}`}>{!terminou(meu) && fase !== 'intervalo' && <span className={`mj-ponto ${fase === 'jogo' ? '' : 'parado'}`} aria-hidden="true" title={fase === 'jogo' ? undefined : 'Jogo parado'} />}{terminou(meu) ? 'Final' : fase === 'intervalo' ? 'Intervalo' : `${meu.minuto}'`}</div>
       <div className="mj-placar">
         <div className="mj-eq"><Emblema clube={casa} tamanho={40} /><span>{casa.nome}</span></div>
         <div className="mj-golos">{mp.golos[0]}<span>-</span>{mp.golos[1]}</div>
