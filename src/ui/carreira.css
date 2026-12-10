@@ -33,7 +33,7 @@
 /* Renovação da UI (2026-12-10): topo com confiança grande e números ao lado */
 .cr-topo { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--esp-3); }
 @media (min-width: 1000px) { .cr-topo { grid-template-columns: minmax(0, 2.2fr) minmax(240px, 1fr); align-items: stretch; } }
-.cr-lado { display: grid; gap: var(--esp-3); grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); align-content: start; }
+.cr-lado { display: grid; gap: var(--esp-3); grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; }
 @media (min-width: 1000px) { .cr-lado { grid-template-columns: 1fr; align-content: stretch; } }
 .cartao.info.cr-kpi { display: grid; grid-template-columns: auto 1fr; column-gap: var(--esp-3); row-gap: 2px; align-content: center; }
 .cr-kpi > .ic { grid-row: 1 / span 3; width: 26px; height: 26px; color: var(--verde); align-self: start; margin-top: 2px; }
@@ -53,4 +53,8 @@
   .cr-obj li { grid-template-columns: auto minmax(0, 1fr); }
   .cr-obj li > span:last-child { grid-column: 2; }
   .cr-conf-num { font-size: 32px; }
+  .cr-lado { gap: var(--esp-2); }
+  .cartao.info.cr-kpi { grid-template-columns: 1fr; padding: var(--esp-3); }
+  .cr-kpi > .ic { display: none; }
+  .cr-kpi .info-v { font-size: var(--tl-xl); }
 }
