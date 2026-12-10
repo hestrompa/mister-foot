@@ -158,26 +158,26 @@
 
 /* Abas (telemóvel e tablet) com ícone. */
 .lv-abas button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-size: var(--tl-s); }
-.lv-abas button .ico { opacity: 0.8; }
+.lv-abas button .icv { opacity: 0.8; }
 
 /* Títulos dos painéis: letra condensada com ícone. */
 .lv .lv-p > .sub-tit { display: none; align-items: center; gap: 6px; font-family: var(--letra-titulos); font-size: var(--tl-m); font-weight: var(--peso-medio); letter-spacing: 0.06em; color: var(--texto-2); }
-.lv .lv-p > .sub-tit .ico { color: var(--texto-3); }
+.lv .lv-p > .sub-tit .icv { color: var(--texto-3); }
 @media (orientation: landscape) and (min-width: 1200px) and (min-height: 600px) {
   .lv .lv-p > .sub-tit { display: flex; }
 }
 
 /* Relato em linha do tempo: minuto | ícone | texto. */
-.lv .relato li { display: grid; grid-template-columns: 34px 18px minmax(0, 1fr); align-items: start; column-gap: 6px; padding: 6px 2px; border-top: 1px solid color-mix(in srgb, var(--linha) 70%, transparent); }
+.lv .relato li:has(> .ev-txt) { display: grid; grid-template-columns: 34px 18px minmax(0, 1fr); align-items: start; column-gap: 6px; padding: 6px 2px; border-top: 1px solid color-mix(in srgb, var(--linha) 70%, transparent); }
 .lv .relato li:first-child { border-top: 0; }
 .lv .relato .ev-min { min-width: 0; font-family: var(--letra-titulos); font-weight: var(--peso-medio); font-size: var(--tl-m); text-align: right; color: var(--texto-3); }
 .lv .relato .ev-min::after { content: none !important; }
-.lv .relato .ico-ev { width: 16px; height: 16px; margin-top: 2px; }
+.lv .relato .icv-ev { width: 16px; height: 16px; margin-top: 2px; }
 .lv .relato .ev-txt { min-width: 0; }
 .lv .relato .ev-golo { background: color-mix(in srgb, var(--verde) 10%, transparent); border-radius: var(--raio-1); }
 .lv .relato .ev-golo:not(.nosso) { background: color-mix(in srgb, var(--perigo) 10%, transparent); }
 .lv .relato .ev-golo .ev-min { color: inherit; }
-.lv .relato .ev-golo .ico-ev { color: inherit; }
+.lv .relato .ev-golo .icv-ev { color: inherit; }
 .lv .relato .ev-perigo .ev-txt, .lv .relato .ev-relato .ev-txt { font-size: var(--tl-s); }
 
 /* Jogos da jornada: o meu com barra verde, golos em caixa. */
@@ -198,9 +198,9 @@
 .resumo-meu .mj-golos { font-size: clamp(40px, 7vw, 64px); }
 .resumo-meu .mj-eq { font-family: var(--letra-titulos); font-size: var(--tl-l); text-transform: uppercase; letter-spacing: 0.02em; }
 .golos-lista li { display: inline-flex; align-items: center; gap: 4px; }
-.golos-lista .ico { width: 13px; height: 13px; color: var(--texto-3); }
+.golos-lista .icv { width: 13px; height: 13px; color: var(--texto-3); }
 .pos-mudanca { font-family: var(--letra-titulos); font-size: var(--tl-l); }
 .sobe-seta, .desce-seta { display: inline-flex; align-items: center; font-size: var(--tl-m); font-weight: var(--peso-forte); }
-.sobe-seta .ico, .desce-seta .ico { stroke-width: 3; }
+.sobe-seta .icv, .desce-seta .icv { stroke-width: 3; }
 
 @media (prefers-reduced-motion: reduce) { .mj-ponto { animation: none; } }

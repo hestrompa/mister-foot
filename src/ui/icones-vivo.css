@@ -1,18 +1,18 @@
 /* Ícones SVG do jogo ao vivo, repetições, notas e ficha (IconesVivo.tsx). */
-.ico { width: 1.1em; height: 1.1em; flex: none; vertical-align: -0.18em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.ico.ico-cheio { fill: currentColor; stroke-width: 1.2; }
-.ico-estrela { color: var(--aviso); }
-.ico-ao-vivo { color: var(--perigo); }
+.icv { width: 1.1em; height: 1.1em; flex: none; vertical-align: -0.18em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.icv.icv-cheio { fill: currentColor; stroke-width: 1.2; }
+.icv-estrela { color: var(--aviso); }
+.icv-ao-vivo { color: var(--perigo); }
 /* Botões com ícone + texto: o ícone fica à esquerda (ou à direita no "seguinte"). */
 .botao.com-ico { display: inline-flex; align-items: center; justify-content: center; gap: var(--esp-2); }
 /* Cor dos eventos (relato e ficha). */
-.ico-ev { color: var(--texto-3); }
-.ico-ev-golo { color: var(--texto); }
-.ico-ev-oportunidade { color: var(--info); }
-.ico-ev-amarelo { color: #f5d33a; stroke: none; }
-.ico-ev-vermelho { color: #e5352b; stroke: none; }
-.ico-ev-substituicao { color: var(--verde); }
-.ico-ev-lesao { color: var(--f-baixa); }
-.ico-ev-var { color: var(--info); }
-.ico-ev-perigo { color: var(--aviso); }
-.ico-ev-penalti { color: var(--aviso); }
+.icv-ev { color: var(--texto-3); }
+.icv-ev-golo { color: var(--texto); }
+.icv-ev-oportunidade { color: var(--info); }
+.icv-ev-amarelo { color: #f5d33a; stroke: none; }
+.icv-ev-vermelho { color: #e5352b; stroke: none; }
+.icv-ev-substituicao { color: var(--verde); }
+.icv-ev-lesao { color: var(--f-baixa); }
+.icv-ev-var { color: var(--info); }
+.icv-ev-perigo { color: var(--aviso); }
+.icv-ev-penalti { color: var(--aviso); }

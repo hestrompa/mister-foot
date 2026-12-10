@@ -47,7 +47,7 @@ const CHEIO = new Set<NomeIcone>(['cartao', 'play', 'rapido', 'saltar', 'estrela
 
 export function Icone({ n, className, titulo }: { n: NomeIcone; className?: string; titulo?: string }) {
   return (
-    <svg className={`ico ico-${n}${CHEIO.has(n) ? ' ico-cheio' : ''}${className ? ` ${className}` : ''}`} viewBox="0 0 24 24"
+    <svg className={`icv icv-${n}${CHEIO.has(n) ? ' icv-cheio' : ''}${className ? ` ${className}` : ''}`} viewBox="0 0 24 24"
       aria-hidden={titulo ? undefined : true} role={titulo ? 'img' : undefined} aria-label={titulo}>
       {D[n]}
     </svg>
@@ -62,5 +62,5 @@ export const ICONE_EVENTO: Record<string, NomeIcone> = {
 
 export function IconeEvento({ tipo }: { tipo: string }) {
   const n = ICONE_EVENTO[tipo] ?? 'conversa'
-  return <Icone n={n} className={`ico-ev ico-ev-${tipo}`} />
+  return <Icone n={n} className={`icv-ev icv-ev-${tipo}`} />
 }

@@ -43,16 +43,16 @@
 .rep-texto { font-size: var(--tl-m); }
 .rep-botoes .botao { font-size: var(--tl-s); white-space: nowrap; }
 .rep-botoes .botao.ativo { background: color-mix(in srgb, var(--verde) 16%, var(--fundo-2)); }
-.rep-botoes .principal .ico { order: 1; }
+.rep-botoes .principal .icv { order: 1; }
 .rep-outro { padding: 0 8px; border-radius: 999px; background: color-mix(in srgb, var(--aviso) 16%, transparent); }
 .campo-vivo { border-radius: var(--raio-3); }
 @media (prefers-reduced-motion: reduce) { .rep-ponto { animation: none; } }
-@media (max-width: 640px) { .rep-botoes .botao .ico { display: none; } .rep-botoes .principal .ico { display: inline; } }
+@media (max-width: 640px) { .rep-botoes .botao .icv { display: none; } .rep-botoes .principal .icv { display: inline; } }
 
 /* Melhores momentos: lista de lances como fichas com ícone. */
 .momentos .sub-tit { display: inline-flex; align-items: center; gap: 6px; }
 .momentos .rep-lista .botao.mom { border-radius: 999px; padding: 5px 12px 5px 9px; gap: 6px; }
-.momentos .rep-lista .botao.mom .ico { width: 15px; height: 15px; color: var(--texto-3); }
-.momentos .rep-lista .botao.mom-golo .ico { color: var(--verde); }
-.momentos .rep-lista .botao.mom-inc .ico { color: #e5352b; }
+.momentos .rep-lista .botao.mom .icv { width: 15px; height: 15px; color: var(--texto-3); }
+.momentos .rep-lista .botao.mom-golo .icv { color: var(--verde); }
+.momentos .rep-lista .botao.mom-inc .icv { color: #e5352b; }
 .momentos .rep-lista .botao.ativo { background: color-mix(in srgb, var(--verde) 16%, var(--fundo-2)); }

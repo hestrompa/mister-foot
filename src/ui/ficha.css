@@ -57,13 +57,13 @@
 .fi-tatica b { font-family: var(--letra-titulos); font-size: var(--tl-base); }
 .fi-estat tr + tr td { border-top: 1px solid color-mix(in srgb, var(--linha) 60%, transparent); }
 .fi-estat .num { font-family: var(--letra-titulos); font-size: var(--tl-base); font-weight: var(--peso-medio); }
-.fi-marca .ico-ev, .fi-ev .ico-ev { width: 14px; height: 14px; }
+.fi-marca .icv-ev, .fi-ev .icv-ev { width: 14px; height: 14px; }
 /* Momentos em linha do tempo: a casa à esquerda, a visita à direita. */
 .fi-ev { display: grid; grid-template-columns: 30px 16px minmax(0, 1fr); align-items: start; column-gap: 6px; padding: 3px 0; }
-.fi-ev .ico-ev { margin-top: 2px; }
+.fi-ev .icv-ev { margin-top: 2px; }
 .fi-ev.lado-1 { grid-template-columns: minmax(0, 1fr) 16px 30px; text-align: right; }
 .fi-ev.lado-1 .fi-min { grid-column: 3; grid-row: 1; text-align: left; }
-.fi-ev.lado-1 .ico-ev { grid-column: 2; grid-row: 1; }
+.fi-ev.lado-1 .icv-ev { grid-column: 2; grid-row: 1; }
 .fi-ev.lado-1 .fi-ev-txt { grid-column: 1; grid-row: 1; }
 .fi-ev-golo .fi-ev-txt { font-weight: var(--peso-medio); color: var(--texto); }
 .fi-min { font-family: var(--letra-titulos); font-weight: var(--peso-medio); font-size: var(--tl-m); }
