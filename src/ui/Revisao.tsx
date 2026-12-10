@@ -5,6 +5,7 @@ import { lancesParaRever, pedidosRestantes, pedirRevisao, jogoComVar, type Estad
 import { rotuloPedido } from '../core/var'
 import type { Mundo } from '../core/types'
 import { apito, somVar } from './som'
+import { Icone } from './IconesVivo'
 
 /** Pede a revisão e toca o som da decisão. Devolve o anúncio (ou null). */
 export function fazerPedido(mundo: Mundo, estado: EstadoJogo, lado: Lado, ev: EventoJogo, som = true): EventoJogo | null {
@@ -25,9 +26,9 @@ export function BotoesRevisao({ estado, lado, ativo, pedir }: {
   const n = pedidosRestantes(estado, lado)
   return (
     <div className="controlos revisao" data-testid="pedir-revisao">
-      <span className="rev-titulo">{jogoComVar(estado) ? 'Pedir ao VAR' : 'Revisão em vídeo'} · {n} {n === 1 ? 'pedido' : 'pedidos'}</span>
+      <span className="rev-titulo"><Icone n="var" />{jogoComVar(estado) ? 'Pedir ao VAR' : 'Revisão em vídeo'} · {n} {n === 1 ? 'pedido' : 'pedidos'}</span>
       {lances.slice(-2).map((ev) => (
-        <button key={`${ev.minuto}-${ev.tipo}-${ev.jogadorId ?? ''}`} className="botao botao-var" disabled={!ativo}
+        <button key={`${ev.minuto}-${ev.tipo}-${ev.jogadorId ?? ''}`} className="botao botao-var com-ico" disabled={!ativo}
           title="O árbitro vai ver as imagens. Se tiveres razão, o pedido não se gasta."
           onClick={() => pedir(ev)}>{rotuloPedido(ev)} ({ev.minuto}')</button>
       ))}

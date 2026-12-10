@@ -46,3 +46,25 @@
   .fi-eq { flex-direction: column; text-align: center; gap: 4px; font-size: 13px; }
   .fi-eq.fora { flex-direction: column-reverse; text-align: center; justify-content: center; }
 }
+
+/* ===== Remodelação visual (2026-12-10) ===== */
+.fi-placar { background: linear-gradient(180deg, var(--fundo-2), var(--cartao)); }
+.fi-eq { font-family: var(--letra-titulos); font-size: var(--tl-l); font-weight: var(--peso-medio); text-transform: uppercase; letter-spacing: 0.02em; }
+.fi-res { font-family: var(--letra-titulos); font-size: 40px; font-weight: var(--peso-forte); padding: 0 var(--esp-3); border-radius: var(--raio-2); background: var(--fundo); border: 1px solid var(--linha); }
+.fi-res small { font-family: var(--letra); }
+.fi-onze-tit, .fi-meio h4 { font-family: var(--letra-titulos); font-size: var(--tl-l); font-weight: var(--peso-medio); letter-spacing: 0.02em; }
+.fi-meio h4 { text-transform: uppercase; letter-spacing: 0.06em; font-size: var(--tl-base); color: var(--texto-2); }
+.fi-tatica b { font-family: var(--letra-titulos); font-size: var(--tl-base); }
+.fi-estat tr + tr td { border-top: 1px solid color-mix(in srgb, var(--linha) 60%, transparent); }
+.fi-estat .num { font-family: var(--letra-titulos); font-size: var(--tl-base); font-weight: var(--peso-medio); }
+.fi-marca .ico-ev, .fi-ev .ico-ev { width: 14px; height: 14px; }
+/* Momentos em linha do tempo: a casa à esquerda, a visita à direita. */
+.fi-ev { display: grid; grid-template-columns: 30px 16px minmax(0, 1fr); align-items: start; column-gap: 6px; padding: 3px 0; }
+.fi-ev .ico-ev { margin-top: 2px; }
+.fi-ev.lado-1 { grid-template-columns: minmax(0, 1fr) 16px 30px; text-align: right; }
+.fi-ev.lado-1 .fi-min { grid-column: 3; grid-row: 1; text-align: left; }
+.fi-ev.lado-1 .ico-ev { grid-column: 2; grid-row: 1; }
+.fi-ev.lado-1 .fi-ev-txt { grid-column: 1; grid-row: 1; }
+.fi-ev-golo .fi-ev-txt { font-weight: var(--peso-medio); color: var(--texto); }
+.fi-min { font-family: var(--letra-titulos); font-weight: var(--peso-medio); font-size: var(--tl-m); }
+@media (max-width: 800px) { .fi-res { font-size: 30px; } }

@@ -27,6 +27,7 @@ import { PartilharJogo } from './Partilhar'
 import { MelhoresMomentos } from './MelhoresMomentos'
 import { dadosPartilha } from '../core/partilhar'
 import { condicoesDe } from '../core/condicoes'
+import { Icone, IconeEvento } from './IconesVivo'
 
 type Fase = 'jogo' | 'intervalo' | 'lesao' | 'pausa' | 'penalti' | 'resumo' | 'repeticao'
 
@@ -354,7 +355,7 @@ export function AoVivo({ jogo, guardar, continuar }: { jogo: Jogo; guardar: () =
   const painelAberto = (fase === 'jogo' && painel) || fase === 'intervalo' || fase === 'lesao' || fase === 'pausa'
   const placar = (
     <div className={`cartao meu-jogo ${recente(mp) ? 'flash' : ''}`}>
-      <div className="mj-min">{terminou(meu) ? 'Final' : fase === 'intervalo' ? 'Intervalo' : `${meu.minuto}'`}</div>
+      <div className={`mj-min ${terminou(meu) || fase === 'intervalo' ? '' : 'a-correr'}`}>{!terminou(meu) && fase !== 'intervalo' && <span className="mj-ponto" aria-hidden="true" />}{terminou(meu) ? 'Final' : fase === 'intervalo' ? 'Intervalo' : `${meu.minuto}'`}</div>
       <div className="mj-placar">
         <div className="mj-eq"><Emblema clube={casa} tamanho={40} /><span>{casa.nome}</span></div>
         <div className="mj-golos">{mp.golos[0]}<span>-</span>{mp.golos[1]}</div>
@@ -383,22 +384,22 @@ export function AoVivo({ jogo, guardar, continuar }: { jogo: Jogo; guardar: () =
     <>
       <div className="controlos">
         {[1, 2, 4].map((v) => (
-          <button key={v} className={`botao ${vel === v ? 'ativo' : ''}`} onClick={() => setVel(v)}>{v}x</button>
+          <button key={v} className={`botao vel ${vel === v ? 'ativo' : ''}`} aria-pressed={vel === v} title={`Velocidade ${v}x`} onClick={() => setVel(v)}>{v}x</button>
         ))}
-        <button className="botao" disabled={fase !== 'jogo'} onClick={() => setFase('pausa')}>Pausa</button>
-        <button className={`botao ${painel ? 'ativo' : ''}`} disabled={terminou(meu)} onClick={() => setPainel((v) => !v)}>Equipa</button>
-        <button className="botao modo-rep" onClick={() => {
+        <button className="botao com-ico" disabled={fase !== 'jogo'} onClick={() => setFase('pausa')}><Icone n="pausa" />Pausa</button>
+        <button className={`botao com-ico ${painel ? 'ativo' : ''}`} disabled={terminou(meu)} onClick={() => setPainel((v) => !v)}><Icone n="camisola" />Equipa</button>
+        <button className={`botao com-ico modo-rep rep-${modoRep}`} title="Muda que lances do teu jogo se veem em caricas" onClick={() => {
           const m: ModoRep = modoRep === 'tudo' ? 'golos' : modoRep === 'golos' ? 'nada' : 'tudo'
           setModoRep(m)
           modoRepRef.current = m
           gravarModoRep(m)
-        }}>{MODOS_REP[modoRep]}</button>
-        <button className={`botao som ${som ? 'ativo' : ''}`} aria-pressed={som} title="Som do jogo" onClick={() => {
+        }}><Icone n="repetir" />{MODOS_REP[modoRep]}</button>
+        <button className={`botao com-ico som ${som ? 'ativo' : ''}`} aria-pressed={som} title="Som do jogo" onClick={() => {
           const v = !som
           setSom(v)
           gravarSom(v)
           if (v) apito([0.15])
-        }}>{som ? 'Som' : 'Sem som'}</button>
+        }}><Icone n={som ? 'som' : 'mudo'} />{som ? 'Som' : 'Sem som'}</button>
       </div>
       {!terminou(meu) && (
         <div className="controlos ordens" data-testid="ordens">
@@ -460,11 +461,11 @@ export function AoVivo({ jogo, guardar, continuar }: { jogo: Jogo; guardar: () =
       {feed.length === 0 && !avisoPen && <p className="dica">O árbitro apita para o início.</p>}
       <ul>
         {fase === 'penalti' && avisoPen?.ev && (
-          <li className="ev ev-penalti nosso" data-testid="aviso-penalti"><span className="ev-min">{avisoPen.ev.minuto}'</span> {avisoPen.ev.texto}</li>
+          <li className="ev ev-penalti nosso" data-testid="aviso-penalti"><span className="ev-min">{avisoPen.ev.minuto}'</span><IconeEvento tipo="penalti" /> <span className="ev-txt">{avisoPen.ev.texto}</span></li>
         )}
         {feed.map((ev, i) => (
           <li key={feed.length - i} className={`ev ev-${ev.tipo} ${ev.lado === meuLado ? 'nosso' : ''}`}>
-            <span className="ev-min">{ev.minuto}'</span> {ev.texto}
+            <span className="ev-min">{ev.minuto}'</span><IconeEvento tipo={ev.tipo} /> <span className="ev-txt">{ev.texto}</span>
           </li>
         ))}
       </ul>
@@ -640,13 +641,13 @@ function ResumoJornada({ jogo, r, continuar }: { jogo: Jogo; r: Resumo; continua
   return (
     <div className="resumo-jornada">
       <div className={`cartao resumo-meu res-${res[0]}`}>
-        <div className="pj-cab">Jornada {r.jornada} · {res}</div>
+        <div className="pj-cab">Jornada {r.jornada} · <span className={`res-selo res-selo-${res[0]}`}>{res}</span></div>
         <div className="mj-placar">
           <div className="mj-eq"><Emblema clube={mundo.clubes[p.casaId]} tamanho={40} /><span><span className="nm-longo">{mundo.clubes[p.casaId].nome}</span><span className="nm-sigla">{mundo.clubes[p.casaId].sigla}</span></span></div>
           <div className="mj-golos">{p.golos[0]}<span>-</span>{p.golos[1]}</div>
           <div className="mj-eq"><Emblema clube={mundo.clubes[p.foraId]} tamanho={40} /><span><span className="nm-longo">{mundo.clubes[p.foraId].nome}</span><span className="nm-sigla">{mundo.clubes[p.foraId].sigla}</span></span></div>
         </div>
-        {golos.length > 0 && <ul className="golos-lista">{golos.map((g, i) => <li key={i} className={g.lado}>{g.minuto}' {g.jogadorId != null ? mundo.jogadores[g.jogadorId]?.curto : ''}</li>)}</ul>}
+        {golos.length > 0 && <ul className="golos-lista">{golos.map((g, i) => <li key={i} className={g.lado}><Icone n="bola" />{g.minuto}' {g.jogadorId != null ? mundo.jogadores[g.jogadorId]?.curto : ''}</li>)}</ul>}
         <MelhoresMomentos mundo={mundo} p={p} cenas={r.cenas} />
         {p.porque && <p className="porque">{p.porque}</p>}
         <PartilharJogo dados={dadosPartilha(mundo, p, `${mundo.divisoes.find((d) => d.numero === div)?.nome ?? ''} · Jornada ${r.jornada}`)} ficheiro={`mister-foot-j${r.jornada}`} />
@@ -663,8 +664,8 @@ function ResumoJornada({ jogo, r, continuar }: { jogo: Jogo; r: Resumo; continua
         {jogo.epoca.ultimoBalanco?.[clubeId]?.inaugurados ? <p className="balanco">Obras concluídas: o estádio tem mais {jogo.epoca.ultimoBalanco[clubeId].inaugurados!.toLocaleString('pt-PT')} lugares.</p> : null}
         <p className="pos-mudanca">
           Posição: {posAntes}.º → <b>{posDepois}.º</b>
-          {posDepois < posAntes && <span className="sobe-seta"> ▲ {posAntes - posDepois}</span>}
-          {posDepois > posAntes && <span className="desce-seta"> ▼ {posDepois - posAntes}</span>}
+          {posDepois < posAntes && <span className="sobe-seta" title="Subiu"> <Icone n="sobe" />{posAntes - posDepois}</span>}
+          {posDepois > posAntes && <span className="desce-seta" title="Desceu"> <Icone n="desce" />{posDepois - posAntes}</span>}
         </p>
       </div>
       <div className="cartao notas-colunas">
@@ -729,7 +730,7 @@ export function EscolhaPenalti({ jogo, estado, lado, escolher }: { jogo: Jogo; e
     .sort((a, b) => atributo(b, 'rem') - atributo(a, 'rem'))
   return (
     <div className="cartao painel-subs escolha-penalti" data-testid="escolha-penalti">
-      <div className="ps-cab"><h3>Penálti para nós! ({estado.minuto + 1}')</h3></div>
+      <div className="ps-cab"><h3><Icone n="penalti" /> Penálti para nós! ({estado.minuto + 1}')</h3></div>
       <p className="aviso-txt">Quem bate? O remate (REM) conta, e os jogadores frios falham menos sob pressão.</p>
       <ul className="lista-jog">
         {jogs.map((j) => (

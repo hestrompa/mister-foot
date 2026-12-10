@@ -6,6 +6,7 @@ import type { CenaRepeticao } from '../core/repeticao'
 import { melhoresMomentos, rotuloMomento } from '../core/momentos'
 import { condicoesDe } from '../core/condicoes'
 import { Repeticao2D } from './Repeticao2D'
+import { Icone } from './IconesVivo'
 
 export function MelhoresMomentos({ mundo, p, cenas }: { mundo: Mundo; p: Partida; cenas: CenaRepeticao[] }) {
   const momentos = melhoresMomentos(cenas)
@@ -18,17 +19,17 @@ export function MelhoresMomentos({ mundo, p, cenas }: { mundo: Mundo; p: Partida
   return (
     <div className="momentos" data-testid="momentos">
       <div className="momentos-cab">
-        <h3 className="sub-tit">Melhores momentos</h3>
-        <button className={`botao ${ver?.seguido ? 'ativo' : 'principal'}`} data-testid="ver-resumo"
+        <h3 className="sub-tit"><Icone n="filme" />Melhores momentos</h3>
+        <button className={`botao com-ico ${ver?.seguido ? 'ativo' : 'principal'}`} data-testid="ver-resumo"
           onClick={() => setVer(ver?.seguido ? null : { i: 0, seguido: true })}>
-          {ver?.seguido ? 'Parar o resumo' : `Ver o resumo (${momentos.length} ${momentos.length === 1 ? 'lance' : 'lances'})`}
+          <Icone n={ver?.seguido ? 'pausa' : 'filme'} />{ver?.seguido ? 'Parar o resumo' : `Ver o resumo (${momentos.length} ${momentos.length === 1 ? 'lance' : 'lances'})`}
         </button>
       </div>
       <div className="rep-lista">
         {momentos.map((m, i) => (
-          <button key={i} className={`botao ${ver?.i === i ? 'ativo' : ''} ${m.desfecho === 'golo' && !m.incidente ? 'mom-golo' : ''}`}
+          <button key={i} className={`botao com-ico mom ${m.incidente ? 'mom-inc' : ''} ${ver?.i === i ? 'ativo' : ''} ${m.desfecho === 'golo' && !m.incidente ? 'mom-golo' : ''}`}
             onClick={() => setVer({ i, seguido: false })}>
-            {rotuloMomento(m, nome)}
+            <Icone n={m.incidente ? 'cartao' : m.desfecho === 'golo' ? 'bola' : 'alvo'} />{rotuloMomento(m, nome)}
           </button>
         ))}
       </div>
