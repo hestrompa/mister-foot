@@ -5,7 +5,9 @@
 .taca-rondas { flex-wrap: wrap; }
 .taca-rondas button.tem-meu { border-bottom: 2px solid var(--verde); }
 .taca-rondas button:disabled { opacity: 0.45; }
-.taca-jogo .clube-linha { min-width: 0; }
+.taca-jogo .clube-linha { min-width: 0; max-width: 100%; }
+.taca-jogo .clube-linha .nm-longo, .taca-jogo .clube-linha .nm-sigla { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.taca-jogo .clube-linha .div-tag, .taca-jogo .clube-linha .emblema { flex-shrink: 0; }
 .taca-jogo .pl-fora .clube-linha { justify-content: flex-end; }
 .taca-jogo .passa { font-weight: 700; color: var(--verde); }
 .taca-jogo .pl-min { width: auto; min-width: 32px; font-size: 12px; color: var(--texto-2); white-space: nowrap; }

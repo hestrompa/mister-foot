@@ -219,3 +219,6 @@
   .lv .meu-jogo > :not(.mj-min) { grid-column: 1 / -1; }
   .lv .meu-jogo > .mj-placar { grid-column: 2; grid-row: 1; margin: 0; }
 }
+
+/* Com o jogo parado (pausa, repetição, penálti) o ponto deixa de piscar e fica âmbar. */
+.mj-ponto.parado { background: var(--aviso); animation: none; }

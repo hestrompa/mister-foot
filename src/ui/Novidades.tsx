@@ -6,6 +6,7 @@ export const NOVIDADES: { data: string; itens: string[] }[] = [
   {
     data: '10/12',
     itens: [
+      'Pequenas correções: na Taça o resultado de cada ronda aparece do teu lado (ganhaste 6-0 fora já não aparece como 0-6) e os nomes compridos são cortados com reticências sem esconder a divisão; o mercado fechado diz "falta 1 jornada" em vez de "faltam 1".',
       'Clube e Mister com cara nova: cartão do clube com o emblema e as cores, números das contas com ícones, a direção, as finanças, o estádio e o banco arrumados em grupos; na Carreira a confiança da direção aparece em grande; Imprensa, História, conquistas, desafios e metas com ícones desenhados em vez de emojis.',
       'Identidade nova: logótipo do Mister-foot (um "M" desenhado como uma jogada no quadro tático), ecrã inicial com relvado, ícones próprios em vez de emojis nos botões, e um fim de época com o teu lugar em grande e o selo de subida, descida ou título.',
       'Pré-jogo com cara nova: cartão do jogo com as cores dos dois clubes, ícones em vez de emojis (tempo, árbitro, VAR), antevisão com etiquetas e conselho em destaque, plano de jogo em dois grupos (com e sem bola, bolas paradas) com escolhas lado a lado, ajuda do campo tático recolhida numa linha, pré-época e contrato do patrocinador em cartões curtos.',

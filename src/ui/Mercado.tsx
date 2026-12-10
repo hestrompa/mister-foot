@@ -63,7 +63,7 @@ const ICONES = {
 } satisfies Record<string, ReactNode>
 type NomeIcone = keyof typeof ICONES
 function Ic({ n, className }: { n: NomeIcone; className?: string }) {
-  return <svg className={`ic${className ? ` ${className}` : ''}`} viewBox="0 0 24 24" aria-hidden="true" focusable="false">{ICONES[n]}</svg>
+  return <svg className={`ic${className ? ` ${className}` : ''}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">{ICONES[n]}</svg>
 }
 const ICONE_SUB: Record<Sub, NomeIcone> = {
   lista: 'lista', procurar: 'procurar', livres: 'livre', juniores: 'junior', propostas: 'proposta',
@@ -93,7 +93,7 @@ export function Mercado({ jogo, atualizar }: { jogo: JogoComMercado; atualizar: 
         <span className="janela-ic"><Ic n={aberta ? 'aberto' : 'fechado'} /></span>
         <span className="janela-info">
           <span className="janela-estado">{aberta ? 'Mercado aberto' : 'Mercado fechado'}</span>
-          <span className="janela-txt">{textoJanela(jogo.epoca)}</span>
+          <span className="janela-txt">{textoJanela(jogo.epoca).replace(/^Mercado fechado: /, '').replace(/^./, (c) => c.toUpperCase())}</span>
         </span>
         <span className="janela-kpis">
           <span className="kpi"><Ic n="dinheiro" /><span className="kpi-t">Dinheiro</span><b>{euros(meu.dinheiro)}</b></span>
