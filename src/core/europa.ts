@@ -14,7 +14,7 @@ import { forcaClube, salarioDe, valorDe } from './mundo'
 import { publicoEsperado } from './financas'
 import { lotacaoAtual } from './estadio'
 import { tabela } from './epoca'
-import { garantirTaca, marcarPenaltis, prolongar, vencedorDe, textoResultado, type JogoComTaca } from './taca'
+import { eliminadoEm, garantirTaca, marcarPenaltis, prolongar, vencedorDe, textoResultado, type JogoComTaca } from './taca'
 import { CLUBES_EUROPA, CORES_EUROPA, PAISES_EUROPA } from './nomes-europa'
 import { divisoesDoPais, PAIS_BASE, PAISES, paisDe as paisDoClube, paisesDoMundo } from './ligas'
 
@@ -746,7 +746,7 @@ export function minhaSituacaoEuropa(jogo: JogoComEuropa): string {
   const info = COMPETICOES[comp.id]
   if (comp.vencedorId === jogo.clubeId) return `Vencedor da ${info.nome}!`
   const elim = comp.eliminados[jogo.clubeId]
-  if (elim) return elim === 'Final' ? `Finalista vencido da ${info.nome}.` : `Eliminado na ${elim.toLowerCase()} da ${info.nome}.`
+  if (elim) return elim === 'Final' ? `Finalista vencido da ${info.nome}.` : `Eliminado ${eliminadoEm(elim)} da ${info.nome}.`
   if (e.dia <= 5) {
     const g = comp.grupos.findIndex((gr) => gr.includes(jogo.clubeId))
     const pos = tabelaGrupo(comp, g).findIndex((l) => l.clubeId === jogo.clubeId) + 1

@@ -171,3 +171,15 @@ describe('Taça Nacional', () => {
     }
   })
 })
+
+describe('texto de eliminação', () => {
+  it('concorda com o nome da ronda', async () => {
+    const { eliminadoEm } = await import('./taca')
+    expect(eliminadoEm('Quartos de final')).toBe('nos quartos de final')
+    expect(eliminadoEm('Oitavos de final')).toBe('nos oitavos de final')
+    expect(eliminadoEm('Meias-finais')).toBe('nas meias-finais')
+    expect(eliminadoEm('Eliminatória preliminar')).toBe('na eliminatória preliminar')
+    expect(eliminadoEm('2.ª eliminatória')).toBe('na 2.ª eliminatória')
+    expect(eliminadoEm('Fase de grupos')).toBe('na fase de grupos')
+  })
+})

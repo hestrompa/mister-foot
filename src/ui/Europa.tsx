@@ -31,6 +31,7 @@ import { Quadro, type ColunaQuadro } from './Quadro'
 import { Marcadores } from './Taca'
 import './taca.css'
 import './europa.css'
+import { PenaltisVivo } from './PenaltisVivo'
 
 const MS_MINUTO = 450
 type FaseVivo = PausaVivo | 'jogo' | 'resumo' | 'repeticao'
@@ -389,14 +390,14 @@ export function AoVivoEuropa({ jogo, guardar, continuar }: { jogo: JogoComEuropa
       placar={(
         <div className="cartao meu-jogo">
           <div className="pj-cab">{info.nome} · {ronda.nome}</div>
-          <div className="mj-min">{terminou(meu) ? 'Final' : fase === 'intervalo' ? 'Intervalo' : `${meu.e.minuto}'${mp.prolongamento ? ' · prolongamento' : ''}`}</div>
+          <div className="mj-min">{terminou(meu) && !mon.escondido() ? 'Final' : fase === 'intervalo' ? 'Intervalo' : `${meu.e.minuto}'${mp.prolongamento ? ' · prolongamento' : ''}`}</div>
           <div className="mj-placar">
             <div className="mj-eq"><Emblema clube={casa} tamanho={40} /><span>{casa.nome}</span></div>
             <div className="mj-golos">{mp.golos[0]}<span>-</span>{mp.golos[1]}</div>
             <div className="mj-eq"><Emblema clube={fora} tamanho={40} /><span>{fora.nome}</span></div>
           </div>
           {ag && <p className="dica">No conjunto das duas mãos: {ag[0]}-{ag[1]}</p>}
-          {terminou(meu) && (meu.final ? mp.golos[0] === mp.golos[1] : ag && ag[0] === ag[1]) && <p className="dica">Empate depois do prolongamento: decide-se nos penáltis.</p>}
+          {terminou(meu) && !mon.escondido() && mp.prolongamento && (meu.final ? mp.golos[0] === mp.golos[1] : ag && ag[0] === ag[1]) && <p className="dica">Empate depois do prolongamento: decide-se nos penáltis.</p>}
         </div>
       )}
       controlos={<>
@@ -449,6 +450,9 @@ function ResumoEuropa({ jogo, m, comp, dia, p, premio, cenas, continuar }: { jog
   const titulo = r.fase === 'final' ? (passou ? `Vencedores da ${info.nome}!` : 'Finalista vencido') : ko ? (passou ? 'Passamos a eliminatória!' : `Eliminados da ${info.nome}`) : res === 'V' ? 'Vitória europeia!' : res === 'E' ? 'Empate na Europa' : 'Derrota na Europa'
   const outros = comp.rondas[dia].jogos.filter((x) => x.id !== p.id)
   const g = comp.grupos.findIndex((gr) => gr.includes(clubeId))
+  // Penáltis: primeiro vê-se a série remate a remate, só depois o resumo.
+  const [verPen, setVerPen] = useState(() => !!(p.penaltis && p.serie?.length))
+  if (verPen) return <PenaltisVivo mundo={m} p={p} cab={`${info.nome} · ${r.nome}`} fim={() => setVerPen(false)} />
   return (
     <div className="resumo-jornada">
       <div className={`cartao resumo-meu res-${ko ? (passou ? 'V' : 'D') : res}`}>

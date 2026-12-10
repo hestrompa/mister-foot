@@ -23,6 +23,7 @@ import { dadosPartilha } from '../core/partilhar'
 import type { CenaRepeticao } from '../core/repeticao'
 import { Icone } from './IconesProvas'
 import { Quadro, type ColunaQuadro } from './Quadro'
+import { PenaltisVivo } from './PenaltisVivo'
 import './taca.css'
 
 const MS_MINUTO = 450
@@ -308,13 +309,13 @@ export function AoVivoTaca({ jogo, guardar, continuar }: { jogo: JogoComTaca; gu
       placar={(
         <div className="cartao meu-jogo">
           <div className="pj-cab">{ronda.nome === NOME_SUPERTACA ? NOME_SUPERTACA : `${NOME_TACA} · ${ronda.nome}`}</div>
-          <div className="mj-min">{terminou(meu) ? 'Final' : fase === 'intervalo' ? 'Intervalo' : `${meu.minuto}'${mp.prolongamento ? ' · prolongamento' : ''}`}</div>
+          <div className="mj-min">{terminou(meu) && !mon.escondido() ? 'Final' : fase === 'intervalo' ? 'Intervalo' : `${meu.minuto}'${mp.prolongamento ? ' · prolongamento' : ''}`}</div>
           <div className="mj-placar">
             <div className="mj-eq"><Emblema clube={casa} tamanho={40} /><span>{casa.nome}</span></div>
             <div className="mj-golos">{mp.golos[0]}<span>-</span>{mp.golos[1]}</div>
             <div className="mj-eq"><Emblema clube={fora} tamanho={40} /><span>{fora.nome}</span></div>
           </div>
-          {terminou(meu) && mp.golos[0] === mp.golos[1] && <p className="dica">Empate depois do prolongamento: decide-se nos penáltis.</p>}
+          {terminou(meu) && !mon.escondido() && mp.prolongamento && mp.golos[0] === mp.golos[1] && <p className="dica">Empate depois do prolongamento: decide-se nos penáltis.</p>}
         </div>
       )}
       controlos={<>
@@ -368,6 +369,9 @@ function ResumoRonda({ jogo, r, continuar }: { jogo: JogoComTaca; r: ResumoTaca;
   const meuProx = meuJogoNaRonda(jogo, prox)
   const outros = r.ronda.jogos.filter((x) => x.id !== p.id)
   const premioEsperado = sup ? PREMIO_SUPERTACA[passou ? 0 : 1] : passou ? premioRonda(t, t.atual - 1) : final ? PREMIO_FINALISTA : 0
+  // Penáltis: primeiro vê-se a série remate a remate, só depois o resumo.
+  const [verPen, setVerPen] = useState(() => !!(p.penaltis && p.serie?.length))
+  if (verPen) return <PenaltisVivo mundo={mundo} p={p} cab={sup ? NOME_SUPERTACA : `${NOME_TACA} · ${r.ronda.nome}`} fim={() => setVerPen(false)} />
   return (
     <div className="resumo-jornada">
       <div className={`cartao resumo-meu res-${passou ? 'V' : 'D'}`}>

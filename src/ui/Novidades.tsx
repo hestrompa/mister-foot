@@ -6,6 +6,7 @@ export const NOVIDADES: { data: string; itens: string[] }[] = [
   {
     data: '10/12',
     itens: [
+      'Corrigido na taça e na Europa: um golo no último minuto, escondido enquanto passava a repetição, fazia o placar mostrar empate e a mensagem "decide-se nos penáltis" sem ter havido prolongamento. Agora os penáltis veem-se remate a remate, com o marcador a mudar, antes do resumo (podes saltar). E já se lê "Eliminado nos quartos de final".',
       'Clube e Mister com cara nova: cartão do clube com o emblema e as cores, números das contas com ícones, a direção, as finanças, o estádio e o banco arrumados em grupos; na Carreira a confiança da direção aparece em grande; Imprensa, História, conquistas, desafios e metas com ícones desenhados em vez de emojis.',
       'Identidade nova: logótipo do Mister-foot (um "M" desenhado como uma jogada no quadro tático), ecrã inicial com relvado, ícones próprios em vez de emojis nos botões, e um fim de época com o teu lugar em grande e o selo de subida, descida ou título.',
       'Pré-jogo com cara nova: cartão do jogo com as cores dos dois clubes, ícones em vez de emojis (tempo, árbitro, VAR), antevisão com etiquetas e conselho em destaque, plano de jogo em dois grupos (com e sem bola, bolas paradas) com escolhas lado a lado, ajuda do campo tático recolhida numa linha, pré-época e contrato do patrocinador em cartões curtos.',

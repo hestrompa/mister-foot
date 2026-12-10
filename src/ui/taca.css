@@ -94,3 +94,6 @@
 .taca-hist li.meu { font-weight: var(--peso-forte); }
 .taca-hist li.meu::before { content: ''; width: 3px; align-self: stretch; background: var(--verde); border-radius: 2px; }
 .pen .icp { width: 18px; height: 18px; stroke-width: 2.6; }
+.penaltis-vivo h2 { margin: 4px 0; }
+.penaltis-vivo .pen-relato { text-align: center; min-height: 1.4em; font-weight: 600; margin: 6px 0; }
+.penaltis-vivo .controlos { justify-content: center; }

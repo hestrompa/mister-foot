@@ -90,6 +90,13 @@ function mistura(...partes: number[]): number {
   return h >>> 0
 }
 
+/** "Eliminado nos quartos de final", "na eliminatória preliminar", "na 2.ª eliminatória", "na fase de grupos". */
+export function eliminadoEm(ronda: string): string {
+  const r = ronda.charAt(0).toLowerCase() + ronda.slice(1)
+  if (/^meias/.test(r)) return `nas ${r}`
+  return /^(quartos|oitavos)/.test(r) ? `nos ${r}` : `na ${r}`
+}
+
 function nomeRonda(clubes: number, preliminar: boolean, k: number): string {
   if (preliminar) return 'Eliminatória preliminar'
   if (clubes === 2) return 'Final'
@@ -517,7 +524,7 @@ export function minhaSituacao(jogo: JogoComTaca): string {
   const t = garantirTaca(jogo)
   if (t.semTaca) return `A ${NOME_TACA} começa na próxima época.`
   const elim = t.eliminados[jogo.clubeId]
-  if (elim !== undefined) return `Eliminado na ${t.rondas[elim].nome}.`
+  if (elim !== undefined) return `Eliminado ${eliminadoEm(t.rondas[elim].nome)}.`
   const h = t.historico.find((x) => x.ano === t.ano)
   if (h) return h.vencedorId === jogo.clubeId ? `Vencedor da ${NOME_TACA}!` : `Finalista vencido.`
   const r = t.rondas[t.atual]

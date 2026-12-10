@@ -616,6 +616,14 @@ try {
       const campos = await page.locator('canvas').count()
       esperar(campos > 0, 'a taça ao vivo devia ter o campo 2D')
       await saltarJogo()
+      // Empate depois do prolongamento: a série de penáltis aparece remate a remate antes do resumo.
+      const pen = page.getByTestId('penaltis-vivo')
+      await pen.or(page.locator('.taca-titulo')).first().waitFor({ timeout: 10000 })
+      if (await pen.count()) {
+        await foto('12b2-taca-penaltis.png')
+        await page.getByRole('button', { name: 'Saltar os penáltis' }).click()
+        await page.getByRole('button', { name: 'Ver o resumo' }).click()
+      }
       await page.locator('.taca-titulo').waitFor({ timeout: 10000 })
       await foto('12c-taca-resumo.png')
       esperar(await page.getByRole('button', { name: 'Partilhar o jogo' }).count() === 1, 'a taça devia ter o botão Partilhar o jogo')
