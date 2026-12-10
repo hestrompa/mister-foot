@@ -3,7 +3,7 @@
 .ct-cab { display: flex; align-items: center; justify-content: space-between; gap: var(--esp-2); }
 .ct-cab .sub-tit { margin: 0; }
 .ct-tit { display: flex; align-items: center; gap: var(--esp-2); }
-.ct-tit .ico { color: var(--verde); }
+.ct-tit .pjic { color: var(--verde); }
 .ct-form { font-family: var(--letra-titulos); font-size: var(--tl-base); letter-spacing: 0.4px; color: var(--verde); font-variant-numeric: tabular-nums; margin-left: 2px; text-transform: none; }
 .ct-repor { display: inline-flex; align-items: center; gap: var(--esp-1); padding: 5px var(--esp-3); font-size: var(--tl-xs); }
 .ct-svg { width: 100%; height: auto; max-height: 46vh; display: block; touch-action: none; user-select: none; -webkit-user-select: none; border-radius: var(--raio-2); }

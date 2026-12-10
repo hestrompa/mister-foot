@@ -38,9 +38,9 @@
 
 /* ---- Onze e banco ---- */
 .pj-instr { display: flex; align-items: center; gap: var(--esp-2); font-size: var(--tl-s); color: var(--texto-3); }
-.pj-instr .ico { color: var(--texto-3); }
+.pj-instr .pjic { color: var(--texto-3); }
 .pj-instr-ativa { color: var(--aviso); }
-.pj-instr-ativa .ico { color: var(--aviso); }
+.pj-instr-ativa .pjic { color: var(--aviso); }
 .pre-jogo .onze-grelha .sub-tit { display: flex; align-items: center; gap: var(--esp-2); font-size: var(--tl-xs); letter-spacing: 0.6px; color: var(--texto-3); }
 .pj-conta { font-family: var(--letra-titulos); font-size: var(--tl-s); letter-spacing: 0; color: var(--texto-2); padding: 0 var(--esp-2); border-radius: 999px; background: var(--fundo-2); border: 1px solid var(--linha); line-height: 1.4; }
 .pre-jogo .linha-jog { border-radius: var(--raio-2); gap: var(--esp-2); transition: border-color var(--dur-rapida), background var(--dur-rapida); }
@@ -62,7 +62,7 @@
 .pj-resumo-post { font-size: var(--tl-xs); font-weight: var(--peso-medio); text-transform: uppercase; letter-spacing: 0.5px; color: var(--texto-2); padding: 2px var(--esp-2); border-radius: 999px; border: 1px solid var(--linha); }
 .pj-jogar { display: inline-flex; align-items: center; justify-content: center; gap: var(--esp-2); font-family: var(--letra-titulos); font-size: var(--tl-xl) !important; font-weight: var(--peso-forte); letter-spacing: 0.4px; text-transform: uppercase; box-shadow: 0 4px 14px color-mix(in srgb, var(--verde) 30%, transparent); }
 .pj-jogar:disabled { box-shadow: none; }
-.pj-jogar .ico { width: 16px; height: 16px; }
+.pj-jogar .pjic { width: 16px; height: 16px; }
 @media (max-width: 640px) {
   .pj-resumo-form { font-size: var(--tl-l); }
   .pj-jogar { font-size: var(--tl-l) !important; }

@@ -24,7 +24,7 @@ function Duelo({ titulo, icone, meu, deles, dica }: { titulo: string; icone: str
   return (
     <div className={`duelo ${cls}`}>
       <div className="duelo-cab">
-        <Icone nome={icone} className="ico-s" />
+        <Icone nome={icone} className="pjic-s" />
         <span className="duelo-tit">{titulo}</span>
         <span className="duelo-pc">{pc}<small>%</small></span>
       </div>
@@ -57,7 +57,7 @@ function RelatorioOlheiro({ jogo, escAdv, aplicar }: { jogo: Jogo; escAdv: Escal
   const rel = relatorioAdversario(mundo, jogo.escalacao, escAdv, nivel)
   return (
     <div className="relatorio" data-testid="relatorio">
-      <h4 className="rel-tit"><Icone nome="olho" className="ico-s" />Relatório do olheiro{nivel ? <span className="rel-nivel">nível {nivel}</span> : null}</h4>
+      <h4 className="rel-tit"><Icone nome="olho" className="pjic-s" />Relatório do olheiro{nivel ? <span className="rel-nivel">nível {nivel}</span> : null}</h4>
       {!nivel && <p className="dica">Sem olheiro o relatório é curto. Contrata um no separador Staff para saberes mais.</p>}
       <ul className="rel-chave">
         {rel.chave.map((c) => {
@@ -66,7 +66,7 @@ function RelatorioOlheiro({ jogo, escAdv, aplicar }: { jogo: Jogo; escAdv: Escal
         })}
       </ul>
       {rel.habitos && <p className="dica">{rel.habitos}</p>}
-      {rel.sugestoes.length > 0 && <h4 className="rel-tit"><Icone nome="ideia" className="ico-s" />Ideias para este jogo</h4>}
+      {rel.sugestoes.length > 0 && <h4 className="rel-tit"><Icone nome="ideia" className="pjic-s" />Ideias para este jogo</h4>}
       <ul className="rel-sug">
         {rel.sugestoes.map((s, i) => {
           const novo = s.aplicar?.(jogo.escalacao.plano)

@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { forcaClube, gerarMundo } from './core/mundo'
 import { divisoesDoPais, nivelDivisao, nomeDivisao, PAISES, PAISES_ESTRANGEIROS, paisDivisao, paisesDoMundo } from './core/ligas'
-import { salariosPorJornada } from './core/financas'
-import { ObrasBanco } from './ui/ObrasBanco'
+import { ClubeSeparador } from './ui/Clube'
 import { AbrirCopia, descarregarCopia } from './ui/CopiaSeguranca'
 import { AvisoConquistas } from './ui/Conquistas'
 import { PainelMetas, ResumoGanhos } from './ui/Metas'
@@ -56,7 +55,7 @@ import { avancarTorneio, jogarTorneio } from './core/torneios'
 import { Balneario, conflitosPendentes } from './ui/Balneario'
 import { registarFichas } from './core/fichas'
 import { avancarImprensa, noticiaExtra, noticiasPorLer } from './core/imprensa'
-import { AvisoRival, ConferenciaCartao, GalaCartao, Noticias, PainelAdeptos } from './ui/Imprensa'
+import { AvisoRival, ConferenciaCartao, GalaCartao, Noticias } from './ui/Imprensa'
 import { avancarGala, avancarGalaFinal, noticiasGala } from './core/gala'
 import { Historia } from './ui/Historia'
 import { EventoCartao } from './ui/Eventos'
@@ -533,31 +532,7 @@ function Principal({ jogo, sair, atualizar }: { jogo: Jogo; sair: () => void; at
 
       {sep === 'mercado' && <Mercado jogo={jogo} atualizar={atualizar} />}
 
-      {sep === 'clube' && (editar === meu.id
-        ? <EditarClube jogo={jogo} clubeId={meu.id} atualizar={atualizar} fechar={() => setEditar(null)} />
-        : <button className="botao ed-abrir" onClick={() => setEditar(meu.id)}>Editar nome, cores e emblema</button>)}
-      {sep === 'clube' && (
-        <div className="cartoes-info">
-          <Info t="Estádio" v={meu.estadio.nome} d={`${lugares(meu.estadio.lugares)} lugares`} />
-          <div className="cartao info">
-            <span className="info-t">Bilhete</span>
-            <span className="info-v bilhete-ctl">
-              <button className="botao" aria-label="Baixar preço" onClick={() => { meu.bilhete = Math.max(1, meu.bilhete - 1); atualizar(jogo) }}>−</button>
-              {euros(meu.bilhete)}
-              <button className="botao" aria-label="Subir preço" onClick={() => { meu.bilhete = Math.min(100, meu.bilhete + 1); atualizar(jogo) }}>+</button>
-            </span>
-            <span className="info-d">mais caro rende mais por adepto, mas vai menos gente</span>
-          </div>
-          <Info t="Salários" v={euros(salariosPorJornada(mundo, meu.id))} d="por jornada" />
-          <Info t="Dinheiro" v={euros(meu.dinheiro)} d="em caixa" />
-          <Info t="Massa salarial" v={euros(meu.plantel.reduce((s, id) => s + mundo.jogadores[id].salario, 0))} d="por mês" />
-          <Info t="Valor do plantel" v={euros(meu.plantel.reduce((s, id) => s + mundo.jogadores[id].valor, 0))} d={`${meu.plantel.length} jogadores`} />
-          <Info t="Reputação" v={`${meu.reputacao}/100`} d={meu.cidade} />
-          <Info t="Força do onze" v={String(forcaClube(mundo, meu.id))} d="média dos 11 melhores" />
-        </div>
-      )}
-      {sep === 'clube' && <PainelAdeptos jogo={jogo} />}
-      {sep === 'clube' && <ObrasBanco jogo={jogo} atualizar={atualizar} />}
+      {sep === 'clube' && <ClubeSeparador jogo={jogo} atualizar={atualizar} editando={editar === meu.id} abrirEditar={() => setEditar(meu.id)} fecharEditar={() => setEditar(null)} />}
 
       {sep === 'divisoes' && !verClube && <DivisoesSep jogo={jogo} div={div} seletor={<Divisoes mundo={mundo} div={div} setDiv={setDiv} />} ver={setVerClube} />}
       {sep === 'divisoes' && verClube && (
@@ -578,12 +553,3 @@ function Principal({ jogo, sair, atualizar }: { jogo: Jogo; sair: () => void; at
   )
 }
 
-function Info({ t, v, d }: { t: string; v: string; d: string }) {
-  return (
-    <div className="cartao info">
-      <span className="info-t">{t}</span>
-      <span className="info-v">{v}</span>
-      <span className="info-d">{d}</span>
-    </div>
-  )
-}

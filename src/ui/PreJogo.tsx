@@ -141,9 +141,9 @@ export function PreJogo({ jogo, mudar, jogar, outro, avisos }: { jogo: Jogo; mud
       <div className={`cartao proximo-jogo ${outro ? 'aviso-taca' : ''}`} style={{ '--cor-meu': meu.cores[0], '--cor-adv': adv.cores[0] } as CSSProperties}>
         <div className="pj-cab">
           {outro
-            ? <span className="pj-cab-prova"><Icone nome="trofeu" className="ico-s" />{outro.titulo}</span>
-            : <><span className="pj-cab-jornada"><Icone nome="calendario" className="ico-s" />Jornada {epoca.jornada} de {epoca.totalJornadas}</span>
-              <span className={`pj-local ${p.casaId === clubeId ? 'pj-casa' : 'pj-fora'}`}><Icone nome={p.casaId === clubeId ? 'casa' : 'fora'} className="ico-s" />{p.casaId === clubeId ? 'em casa' : 'fora'}</span></>}
+            ? <span className="pj-cab-prova"><Icone nome="trofeu" className="pjic-s" />{outro.titulo}</span>
+            : <><span className="pj-cab-jornada"><Icone nome="calendario" className="pjic-s" />Jornada {epoca.jornada} de {epoca.totalJornadas}</span>
+              <span className={`pj-local ${p.casaId === clubeId ? 'pj-casa' : 'pj-fora'}`}><Icone nome={p.casaId === clubeId ? 'casa' : 'fora'} className="pjic-s" />{p.casaId === clubeId ? 'em casa' : 'fora'}</span></>}
         </div>
         <div className="pj-equipas">
           <div className="pj-eq pj-eq-meu"><Emblema clube={meu} tamanho={48} /><div className="pj-eq-info"><b>{meu.nome}</b>
@@ -165,7 +165,7 @@ export function PreJogo({ jogo, mudar, jogar, outro, avisos }: { jogo: Jogo; mud
       <div className="pj-colunas">
       <div className="sep-jogo-avisos pj-col-c" ref={avisosRef}>{avisos}</div>
       <div className="pj-col pj-col-a">
-      <p className={`nota pj-instr ${sel != null ? 'pj-instr-ativa' : ''}`} aria-live="polite"><Icone nome="troca" className="ico-s" />{sel == null ? 'Toca num titular e depois num jogador do banco para os trocar.' : `A trocar ${mundo.jogadores[sel].curto}: escolhe quem entra.`}</p>
+      <p className={`nota pj-instr ${sel != null ? 'pj-instr-ativa' : ''}`} aria-live="polite"><Icone nome="troca" className="pjic-s" />{sel == null ? 'Toca num titular e depois num jogador do banco para os trocar.' : `A trocar ${mundo.jogadores[sel].curto}: escolhe quem entra.`}</p>
 
       <div className="onze-grelha">
         <div>
@@ -232,7 +232,7 @@ export function PreJogo({ jogo, mudar, jogar, outro, avisos }: { jogo: Jogo; mud
             ))}
           </div>
         </div>
-        <button className="botao pj-auto" onClick={() => { setSel(null); mudar(manterPlano(escalarAuto(mundo, clubeId, indisp, esc.formacao), esc)) }}><Icone nome="auto" className="ico-s" />Escalação automática</button>
+        <button className="botao pj-auto" onClick={() => { setSel(null); mudar(manterPlano(escalarAuto(mundo, clubeId, indisp, esc.formacao), esc)) }}><Icone nome="auto" className="pjic-s" />Escalação automática</button>
       </div>
 
       <Antevisao jogo={jogo} partida={outro?.partida} indispAdv={outro?.indispAdv} aplicar={(pl) => mudar({ ...esc, plano: pl })} />

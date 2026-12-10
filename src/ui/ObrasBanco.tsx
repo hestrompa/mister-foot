@@ -9,6 +9,7 @@ import { MANUTENCAO_LUGAR } from '../core/financas'
 import './obras-banco.css'
 import { MelhoriasEstadio, PainelDirecao } from './Direcao'
 import { usarApoioObras } from '../core/orcamento'
+import { CabSeccao, TitCartao } from './icones-clube'
 import { ComparaDivisao, ContasDaEpoca, HistoricoFinancas, InicioEpoca, NamingEstadio, PrevisaoCaixa } from './InicioEpoca'
 
 const NOME_PRAZO: Record<number, string> = { 17: 'Meia época', 34: '1 época', 68: '2 épocas' }
@@ -27,15 +28,20 @@ export function ObrasBanco({ jogo, atualizar }: { jogo: Jogo; atualizar: (j: Jog
 
   return (
     <div className="obras-banco">
+      <CabSeccao icone="direcao" titulo="Direção e finanças" />
+      <div className="cl-colunas">
       <PainelDirecao jogo={jogo} atualizar={atualizar} />
       <InicioEpoca jogo={jogo} titulo="Arranque da época" atualizar={atualizar} />
       <ContasDaEpoca jogo={jogo} />
       <PrevisaoCaixa jogo={jogo} />
       <HistoricoFinancas jogo={jogo} />
       <ComparaDivisao jogo={jogo} />
+      </div>
+      <CabSeccao icone="estadio" titulo="Estádio e banco" />
+      <div className="cl-colunas">
       <NamingEstadio jogo={jogo} atualizar={atualizar} />
       <section className="cartao ob-cartao" aria-label="Obras no estádio">
-        <h3 className="sub-tit">Obras no estádio</h3>
+        <TitCartao icone="obras">Obras no estádio</TitCartao>
         {o ? (
           <>
             <p>A acrescentar <b>{lugares(o.lugares)} lugares</b>. Faltam <b>{o.falta}</b> {o.falta === 1 ? 'jornada' : 'jornadas'}.</p>
@@ -66,7 +72,7 @@ export function ObrasBanco({ jogo, atualizar }: { jogo: Jogo; atualizar: (j: Jog
       <MelhoriasEstadio jogo={jogo} atualizar={atualizar} />
 
       <section className="cartao ob-cartao" aria-label="Banco">
-        <h3 className="sub-tit">Banco</h3>
+        <TitCartao icone="banco">Banco</TitCartao>
         {e ? (
           <>
             <p>Empréstimo de <b>{euros(e.montante)}</b>: prestação de <b>{euros(e.prestacao)}</b> por jornada, faltam <b>{e.falta}</b>.</p>
@@ -100,6 +106,7 @@ export function ObrasBanco({ jogo, atualizar }: { jogo: Jogo; atualizar: (j: Jog
           </>
         )}
       </section>
+      </div>
     </div>
   )
 }

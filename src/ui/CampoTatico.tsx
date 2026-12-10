@@ -61,7 +61,7 @@ export function CampoTatico({ mundo, esc, emCasa, mover, repor, bloqueados, adve
     <div className="campo-tatico">
       <div className="ct-cab">
         <h3 className="sub-tit ct-tit"><Icone nome="campo" />{titulo} <span className="ct-form">{esc.formacao}</span></h3>
-        {repor && <button className="botao ct-repor" disabled={!mudou} onClick={repor} aria-label="Repor posições" title="Repor posições"><Icone nome="repor" className="ico-s" /><span className="ct-repor-t">Repor posições</span></button>}
+        {repor && <button className="botao ct-repor" disabled={!mudou} onClick={repor} aria-label="Repor posições" title="Repor posições"><Icone nome="repor" className="pjic-s" /><span className="ct-repor-t">Repor posições</span></button>}
       </div>
       <svg ref={svg} className="ct-svg" viewBox={`-2 -2 ${COMP + 4} ${LARG + 4}`} role="img" aria-label="Campo tático: arrasta os jogadores"
         onPointerMove={(ev) => { if (arr) { const p = ponto(ev); if (p) setArr({ id: arr.id, p }) } }}
@@ -123,13 +123,13 @@ export function CampoTatico({ mundo, esc, emCasa, mover, repor, bloqueados, adve
           return (
             <div key={k} className={`ct-setor ${d > 0 ? 'positivo' : d < 0 ? 'negativo' : ''}`}>
               <span className="ct-setor-t">{t}</span>
-              <span className="ct-setor-v">{d !== 0 && <Icone nome={d > 0 ? 'sobe' : 'desce'} className="ico-s" />}<b className={d > 0 ? 'positivo' : d < 0 ? 'negativo' : ''}>{d > 0 ? '+' : ''}{d}%</b></span>
+              <span className="ct-setor-v">{d !== 0 && <Icone nome={d > 0 ? 'sobe' : 'desce'} className="pjic-s" />}<b className={d > 0 ? 'positivo' : d < 0 ? 'negativo' : ''}>{d > 0 ? '+' : ''}{d}%</b></span>
             </div>
           )
         })}
       </div>
       <details className="ct-ajuda">
-        <summary><Icone nome="info" className="ico-s" />Arrasta as caricas para mudar posições</summary>
+        <summary><Icone nome="info" className="pjic-s" />Arrasta as caricas para mudar posições</summary>
         <p>Mais recuado defende mais e ataca menos; mais adiantado o contrário. Quem passa para outra zona muda de papel (e a formação muda). As percentagens comparam com a formação base.</p>
       </details>
     </div>

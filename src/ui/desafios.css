@@ -1,12 +1,19 @@
-.ds-sec { padding: 14px; margin-top: 12px; }
-.ds-lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 8px; margin-bottom: 10px; }
-.ds-ativo, .ds-livre { display: flex; flex-direction: column; gap: 5px; padding: 10px 12px; }
-.ds-ativo { border-color: var(--verde); }
-.ds-livre .botao { align-self: flex-start; margin-top: 2px; }
-.ds-topo { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.ds-sec { margin-top: var(--esp-2); }
+.ds-lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: var(--esp-2); margin-bottom: var(--esp-3); }
+.ds-ativo, .ds-livre { display: flex; flex-direction: column; gap: 6px; padding: var(--esp-3); }
+.ds-ativo { border-color: var(--verde); background: linear-gradient(160deg, color-mix(in srgb, var(--verde) 10%, var(--cartao)), var(--cartao) 60%); }
+.ds-livre .botao { align-self: flex-start; margin-top: auto; }
+.ds-livre .nota { margin: 0; }
+.ds-nome { display: flex; align-items: center; gap: var(--esp-2); }
+.ds-nome .ic, .ds-topo .ic { color: var(--verde); }
+.ds-bloq .ds-nome .ic { color: var(--texto-3); }
+.ds-topo { display: flex; align-items: center; gap: var(--esp-2); }
+.ds-topo b { flex: 1; min-width: 0; }
 .ds-barra { display: block; height: 6px; background: var(--linha); border-radius: 3px; overflow: hidden; }
 .ds-barra span { display: block; height: 100%; background: var(--verde); }
-.ds-prog { font-size: 12px; font-weight: 600; color: var(--verde); }
-.ds-nao { font-size: 12px; font-style: italic; }
-.ds-sub { margin: 6px 0; font-size: 14px; }
-.ds-feitos { margin: 0; padding-left: 4px; list-style: none; display: flex; flex-direction: column; gap: 4px; }
+.ds-prog { font-size: var(--tl-xs); font-weight: var(--peso-medio); color: var(--verde); font-variant-numeric: tabular-nums; }
+.ds-nao { font-size: var(--tl-xs); font-style: italic; margin-top: auto !important; }
+.ds-sub { margin: var(--esp-2) 0; font-size: var(--tl-m); color: var(--texto-2); }
+.ds-feitos { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: var(--esp-2); }
+.ds-feitos li { display: inline-flex; align-items: center; gap: 6px; padding: 6px var(--esp-3); border-radius: 999px; background: color-mix(in srgb, var(--aviso) 12%, transparent); font-size: var(--tl-s); }
+.ds-feitos .ic { color: var(--aviso); width: 16px; height: 16px; }

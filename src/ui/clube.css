@@ -1,0 +1,65 @@
+/* Clube e Mister: ícones, cabeçalhos de secção, separador Clube (renovação da UI, 2026-12-10). */
+.ic { width: var(--icone); height: var(--icone); flex: none; vertical-align: -0.2em; }
+
+/* Cabeçalho de secção com ícone */
+.cs-cab { display: flex; align-items: center; gap: var(--esp-2); margin: var(--esp-5) 0 var(--esp-3); }
+.cs-cab:first-child { margin-top: 0; }
+.cs-ic { width: 30px; height: 30px; flex: none; display: grid; place-items: center; border-radius: var(--raio-2); background: color-mix(in srgb, var(--verde) 14%, transparent); color: var(--verde); }
+.cs-tit { font-family: var(--letra-titulos); font-size: var(--tl-xl); font-weight: var(--peso-medio); letter-spacing: 0.02em; line-height: 1.1; min-width: 0; }
+.cs-extra { color: var(--texto-2); font-size: var(--tl-s); font-variant-numeric: tabular-nums; padding: 2px var(--esp-2); border: 1px solid var(--linha); border-radius: 999px; white-space: nowrap; }
+.cs-cab > .botao { margin-left: auto; }
+
+/* Título dentro de um cartão */
+.sub-tit.tc-tit { display: flex; align-items: center; gap: var(--esp-2); }
+.sub-tit.tc-tit .ic { color: var(--verde); width: 16px; height: 16px; }
+
+/* Estado vazio */
+.vazio-cl { display: flex; align-items: center; gap: var(--esp-3); margin: 0; padding: var(--esp-3) var(--esp-4); border: 1px dashed var(--linha); border-radius: var(--raio-3); color: var(--texto-2); font-size: var(--tl-m); }
+.vazio-cl .ic { color: var(--texto-3); width: 22px; height: 22px; }
+
+/* Cartão grande de topo (Clube e Carreira) */
+.cl-hero { position: relative; display: flex; align-items: center; gap: var(--esp-4); padding: var(--esp-4) var(--esp-5); overflow: hidden; border-left: 5px solid var(--cor-clube, var(--verde)); }
+.cl-hero::after { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, color-mix(in srgb, var(--cor-clube, var(--verde)) 16%, transparent), transparent 55%); pointer-events: none; }
+.cl-hero > * { position: relative; z-index: 1; }
+.cl-hero-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.cl-kicker { color: var(--texto-2); font-size: var(--tl-xs); text-transform: uppercase; letter-spacing: 0.06em; font-weight: var(--peso-medio); }
+.cl-nome { font-family: var(--letra-titulos); font-size: var(--tl-xxl); font-weight: var(--peso-forte); line-height: 1.05; overflow-wrap: anywhere; }
+.cl-hero-det { display: flex; flex-wrap: wrap; gap: var(--esp-1) var(--esp-4); color: var(--texto-2); font-size: var(--tl-m); }
+.cl-hero-det span { display: inline-flex; align-items: center; gap: 6px; }
+.cl-hero-det .ic { width: 16px; height: 16px; color: var(--texto-3); }
+.cl-hero .botao { display: inline-flex; align-items: center; gap: var(--esp-2); flex: none; }
+
+/* Números do clube */
+.cl-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--esp-2); }
+.cartao.info.cl-kpi { display: grid; text-align: left; justify-items: start; align-content: start; grid-template-columns: auto 1fr; grid-template-rows: auto auto auto; column-gap: var(--esp-3); row-gap: 2px; align-items: center; padding: var(--esp-3) var(--esp-4); }
+.cl-kpi > .ic { grid-row: 1 / span 3; align-self: start; width: 22px; height: 22px; margin-top: 2px; color: var(--texto-3); }
+.cl-kpi.cl-real > .ic { color: var(--verde); }
+.cl-kpi .info-v { font-family: var(--letra-titulos); font-size: var(--tl-xl); font-weight: var(--peso-forte); font-variant-numeric: tabular-nums; line-height: 1.1; overflow-wrap: anywhere; }
+.cl-kpi.cl-real .info-v { color: var(--verde); }
+.cl-kpi .info-d { font-size: var(--tl-xs); }
+.cl-kpi .bilhete-ctl { display: flex; align-items: center; gap: var(--esp-2); }
+.cl-kpi .bilhete-ctl .botao { width: 30px; height: 30px; padding: 0; display: grid; place-items: center; font-family: var(--letra); font-size: var(--tl-l); }
+.clube-sep .im-adeptos { margin-top: var(--esp-2); }
+
+/* Grupos de cartões em colunas (sem buracos entre cartões de alturas diferentes) */
+.cl-colunas { columns: 3 320px; column-gap: var(--esp-3); }
+.cl-colunas > * { break-inside: avoid; margin: 0 0 var(--esp-3); }
+.cl-colunas .inicio-epoca { margin-bottom: var(--esp-3); }
+
+/* Títulos dos cartões do Clube: mais legíveis que a etiqueta pequena */
+.clube-sep .cartao > .sub-tit:first-child,
+.carreira .cartao > .sub-tit:first-child { color: var(--texto); font-family: var(--letra-titulos); font-size: var(--tl-l); font-weight: var(--peso-medio); text-transform: none; letter-spacing: 0.01em; margin: 0 0 var(--esp-1); }
+
+@media (max-width: 720px) {
+  .cl-hero { flex-wrap: wrap; padding: var(--esp-3) var(--esp-4); gap: var(--esp-3); }
+  .cl-nome { font-size: var(--tl-xl); }
+  .cl-hero .botao { width: 100%; justify-content: center; }
+  .cl-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cartao.info.cl-kpi { padding: var(--esp-2) var(--esp-3); grid-template-columns: 1fr; }
+  .cl-kpi > .ic { display: none; }
+  .cs-tit { font-size: var(--tl-l); }
+  .cs-cab { margin-top: var(--esp-4); }
+}
+
+/* Cor local dos adeptos e acontecimentos (roxo), usada em imprensa.css e eventos.css */
+:root { --roxo: #b388ff; }

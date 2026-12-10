@@ -2,7 +2,7 @@
 .plano-jogo { display: flex; flex-direction: column; gap: var(--esp-3); }
 .plano-jogo .sub-tit { margin: 0; }
 .plano-tit { display: flex; align-items: center; gap: var(--esp-2); }
-.plano-tit .ico { color: var(--verde); }
+.plano-tit .pjic { color: var(--verde); }
 .plano-grupo { display: flex; flex-direction: column; gap: var(--esp-3); padding-top: var(--esp-3); border-top: 1px solid var(--linha); }
 .plano-grupo-tit { margin: 0; font-size: var(--tl-xs); font-weight: var(--peso-medio); text-transform: uppercase; letter-spacing: 0.5px; color: var(--texto-3); }
 .plano-dica { font-weight: var(--peso-normal); font-size: var(--tl-xs); color: var(--texto-3); line-height: 1.35; }

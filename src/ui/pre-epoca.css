@@ -2,7 +2,7 @@
 .pre-epoca { display: flex; flex-direction: column; gap: var(--esp-3); border-color: color-mix(in srgb, var(--aviso) 45%, var(--linha)); }
 .pre-epoca .sub-tit { margin: 0; }
 .pe-tit { display: flex; align-items: center; gap: var(--esp-2); flex-wrap: wrap; color: var(--texto); }
-.pe-tit .ico { color: var(--aviso); }
+.pe-tit .pjic { color: var(--aviso); }
 .pe-quando { text-transform: none; letter-spacing: 0; font-weight: var(--peso-normal); color: var(--texto-3); font-size: var(--tl-xs); }
 .pe-opcoes { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: var(--esp-2); }
 .pre-epoca .pe-opcao { font-weight: var(--peso-normal); font-size: var(--tl-s); display: flex; flex-direction: column; align-items: stretch; gap: var(--esp-2); padding: var(--esp-3); border-radius: var(--raio-3); background: var(--fundo-2); transition: border-color var(--dur-rapida), transform var(--dur-rapida); }
