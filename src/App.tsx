@@ -293,6 +293,8 @@ function Principal({ jogo, sair, atualizar }: { jogo: Jogo; sair: () => void; at
   const [editar, setEditar] = useState<number | null>(null)
   const ultimoSep = useRef<Partial<Record<Seccao, Separador>>>({})
   const irPara = (k: Separador) => { ultimoSep.current[SECCAO_DE[k]] = k; setSep(k); setVerClube(null); setEditar(null) }
+  // Cada separador abre no topo (antes ficava com o scroll do separador anterior).
+  useEffect(() => { document.querySelector('.conteudo')?.scrollTo(0, 0) }, [sep])
   const [aoVivo, setAoVivo] = useState<string | null>(null)
   const [tacaVivo, setTacaVivo] = useState<string | null>(null)
   const pendTaca = meuJogoPendente(jogo as JogoComTaca)

@@ -127,7 +127,10 @@ export function AvisoRival({ jogo }: { jogo: Jogo }) {
   )
 }
 
+const JORNADAS_VISIVEIS = 4
+
 function ListaNoticias({ noticias, novas }: { noticias: Noticia[]; novas: number }) {
+  const [todas, setTodas] = useState(false)
   const porJornada = new Map<string, Noticia[]>()
   for (const n of [...noticias].reverse()) {
     const k = `${n.ano}-${n.jornada}`
@@ -136,7 +139,7 @@ function ListaNoticias({ noticias, novas }: { noticias: Noticia[]; novas: number
   }
   return (
     <div className="im-lista">
-      {[...porJornada.entries()].map(([k, ns]) => (
+      {[...porJornada.entries()].slice(0, todas ? undefined : JORNADAS_VISIVEIS).map(([k, ns]) => (
         <div key={k}>
           <h4 className="im-jornada"><span>{ns[0].jornada ? `Depois da jornada ${ns[0].jornada}` : 'Antes da época'}</span> <span className="im-jornada-ep">{ns[0].ano}/{String(ns[0].ano + 1).slice(2)}</span></h4>
           <ul className="im-noticias">
@@ -150,6 +153,9 @@ function ListaNoticias({ noticias, novas }: { noticias: Noticia[]; novas: number
           </ul>
         </div>
       ))}
+      {!todas && porJornada.size > JORNADAS_VISIVEIS && (
+        <button className="botao fantasma im-mais" onClick={() => setTodas(true)}>Ver notícias mais antigas ({porJornada.size - JORNADAS_VISIVEIS} jornadas)</button>
+      )}
     </div>
   )
 }
