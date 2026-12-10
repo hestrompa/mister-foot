@@ -32,3 +32,43 @@
   .bn-tabela .bn-barra-txt { display: none; }
 }
 .bn-premios { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; } .bn-premios .botao.ativo { border-color: var(--verde); color: var(--verde); }
+
+/* ---- Renovação da UI (2026-12-10): hierarquia, cartões compactos e ícones ---- */
+.balneario { gap: var(--esp-3); }
+.bn-cartao { gap: var(--esp-2); padding: var(--esp-3) var(--esp-4); }
+.bn-valor { display: flex; align-items: center; justify-content: space-between; gap: var(--esp-3); flex-wrap: wrap; }
+.bn-grande { font-family: var(--letra-titulos); font-size: var(--tl-xl); font-weight: 700; line-height: 1.15; }
+.bn-cartao .nota { font-size: var(--tl-s); color: var(--texto-3); }
+.bn-valor .bn-barra-fundo { width: 110px; height: 8px; border-radius: 4px; }
+/* Prémios: controlo segmentado em vez de três botões grandes. */
+.bn-premios { gap: 0; margin: 0; border: 1px solid var(--linha); border-radius: var(--raio-2); overflow: hidden; flex-wrap: nowrap; }
+.bn-premios .botao { flex: 1 1 0; min-width: 0; border: none; border-radius: 0; padding: 7px 8px; font-size: var(--tl-s); line-height: 1.25; background: var(--fundo); }
+.bn-premios .botao + .botao { border-left: 1px solid var(--linha); }
+.bn-premios .botao.ativo { background: color-mix(in srgb, var(--verde) 16%, var(--fundo)); color: var(--verde); box-shadow: inset 0 -2px 0 var(--verde); }
+.bn-escolha select { padding: 6px 10px; }
+/* Assuntos à espera do treinador: destacados. */
+.bn-conflitos { background: color-mix(in srgb, var(--aviso) 7%, var(--cartao)); }
+.bn-conflitos > .tit-eq, .bn-conflitos > .tit-eq .ic-eq { color: var(--aviso); }
+.bn-conflito p { color: var(--texto); }
+/* Tabela dos jogadores. */
+.bn-jogadores > .nota { margin: 0 0 var(--esp-2); font-size: var(--tl-s); color: var(--texto-3); }
+.bn-jogadores > .nota:last-child { margin: var(--esp-2) 0 0; }
+.bn-tabela .nome-jogador { font-weight: var(--peso-medio); }
+.bn-cap { display: inline-flex; align-items: center; gap: 3px; }
+.bn-cap .ic-eq { width: 12px; height: 12px; }
+.bn-prometer { display: inline-flex; align-items: center; gap: 4px; background: transparent; color: var(--texto-2); }
+.bn-prometer .ic-eq { width: 13px; height: 13px; }
+.bn-prometer:hover { color: var(--verde); border-color: var(--verde-escuro); }
+.bn-tabela tbody tr:hover td { background: var(--fundo-2); }
+.bn-lesao { padding: var(--esp-2) 0; border-top: 1px solid var(--linha); }
+.bn-lesao:first-child { border-top: none; padding-top: 0; }
+.bn-msgs li { padding-left: var(--esp-3); border-left: 2px solid var(--linha); }
+.bn-msgs li.bn-bom { border-left-color: var(--f-alta); }
+.bn-msgs li.bn-mau { border-left-color: var(--f-baixa); }
+/* No computador largo a coluna da esquerda leva os três cartões empilhados, compactos. */
+@media (min-width: 1200px) {
+  .shell .balneario > .bn-topo { grid-template-columns: minmax(0, 1fr); gap: var(--esp-2); }
+}
+@media (max-width: 480px) {
+  .bn-prometer { padding: 4px 6px; }
+}

@@ -39,3 +39,25 @@ tr.st-nova td { background: color-mix(in srgb, var(--verde) 12%, transparent); }
   .st-planos li { grid-template-columns: auto 1fr auto; }
   .st-plano { grid-column: 1 / -1; }
 }
+
+/* ---- Renovação da UI (2026-12-10): cartões de função com ícone, escolhas em fichas ---- */
+.staff { gap: var(--esp-3); }
+.st-custo { margin: 0; }
+.st-cartao { padding: var(--esp-3) var(--esp-4); }
+.st-cartao .st-pessoa b { font-family: var(--letra-titulos); font-size: var(--tl-l); font-weight: 700; letter-spacing: 0.2px; }
+.st-cartao .st-efeito { font-size: var(--tl-s); color: var(--texto-3); flex: 1; }
+.st-cartao .ob-opcoes .botao { padding: 6px 12px; font-size: var(--tl-s); }
+.st-cartao-vazio { border-style: dashed; background: transparent; }
+.st-cartao-vazio .tit-eq .ic-eq { color: var(--texto-3); }
+.st-vazio { font-style: normal; color: var(--texto-3); }
+.st-nivel span { width: 8px; height: 8px; border-color: var(--verde-escuro); }
+.st-sub { font-size: var(--tl-xs); text-transform: uppercase; letter-spacing: 0.4px; color: var(--texto-2); font-weight: var(--peso-medio); margin: var(--esp-2) 0 0; }
+h3.st-sub { margin-top: var(--esp-2); }
+/* Foco, intensidade, atributo, região: fichas compactas em vez de botões grandes. */
+.st-treino .ob-opcoes[role="radiogroup"] { gap: var(--esp-1) 6px; }
+.st-treino .ob-opcoes[role="radiogroup"] .botao { padding: 5px 12px; font-size: var(--tl-s); border-radius: 999px; background: var(--fundo); color: var(--texto-2); }
+.st-treino .ob-opcoes[role="radiogroup"] .botao.sel { color: var(--verde); background: color-mix(in srgb, var(--verde) 14%, var(--fundo)); border-color: var(--verde); box-shadow: none; }
+.st-treino > .nota { font-size: var(--tl-s); }
+.st-evol li { padding: 3px 0; }
+.st-mais { font-variant-numeric: tabular-nums; }
+.st-novo-plano .botao { padding: 7px 14px; font-size: var(--tl-m); }
