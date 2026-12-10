@@ -26,6 +26,9 @@ import { MelhoresMomentos } from './MelhoresMomentos'
 import { PartilharJogo } from './Partilhar'
 import { dadosPartilha } from '../core/partilhar'
 import type { CenaRepeticao } from '../core/repeticao'
+import { Icone, Local } from './IconesProvas'
+import { Quadro, type ColunaQuadro } from './Quadro'
+import { Marcadores } from './Taca'
 import './taca.css'
 import './europa.css'
 
@@ -62,14 +65,16 @@ function JogoEu({ jogo, m, p, ida, meuId }: { jogo: JogoComEuropa; m: Mundo; p: 
 
 function Grupo({ jogo, m, comp, g }: { jogo: JogoComEuropa; m: Mundo; comp: CompEuropa; g: number }) {
   const linhas = tabelaGrupo(comp, g)
+  const tem = linhas.some((l) => l.clubeId === jogo.clubeId)
   return (
-    <div className="eu-grupo">
-      <h4>Grupo {letraGrupo(g)}</h4>
+    <div className={`eu-grupo ${tem ? 'tem-meu' : ''}`}>
+      <h4><span className="eu-letra">{letraGrupo(g)}</span> Grupo {letraGrupo(g)}</h4>
       <table className="tabela compacta">
-        <thead><tr><th>Clube</th><th className="num">J</th><th className="num">DG</th><th className="num">Pts</th></tr></thead>
+        <thead><tr><th className="num">#</th><th>Clube</th><th className="num">J</th><th className="num">DG</th><th className="num">Pts</th></tr></thead>
         <tbody>
           {linhas.map((l, i) => (
             <tr key={l.clubeId} className={`${i < 2 ? 'sobe' : ''} ${l.clubeId === jogo.clubeId ? 'meu' : ''}`}>
+              <td className="num eu-pos">{i + 1}</td>
               <td><Nome jogo={jogo} m={m} id={l.clubeId} sigla /></td>
               <td className="num">{l.j}</td>
               <td className="num">{l.gm - l.gs > 0 ? '+' : ''}{l.gm - l.gs}</td>
@@ -84,9 +89,50 @@ function Grupo({ jogo, m, comp, g }: { jogo: JogoComEuropa; m: Mundo; comp: Comp
 
 type Fase = 'grupos' | 'quartos' | 'meias' | 'final'
 const FASE_RONDAS: Record<Fase, number[]> = { grupos: [0, 1, 2, 3, 4, 5], quartos: [6, 7], meias: [8, 9], final: [10] }
+const NOME_FASE: Record<Fase, string> = { grupos: 'Grupos', quartos: 'Quartos', meias: 'Meias', final: 'Final' }
 
 function faseAtual(dia: number): Fase {
   return dia <= 5 ? 'grupos' : dia <= 7 ? 'quartos' : dia <= 9 ? 'meias' : 'final'
+}
+
+/** Quadro das eliminatórias europeias: quartos e meias pelo conjunto das duas mãos, e a final. */
+function QuadroEuropa({ jogo, m, comp }: { jogo: JogoComEuropa; m: Mundo; comp: CompEuropa }) {
+  if (!comp.rondas[6].jogos.length) return null
+  const nome = (id: number) => <Nome jogo={jogo} m={m} id={id} sigla />
+  const elims = (ida: number, volta: number) => {
+    const r2 = comp.rondas[volta]
+    const lista = r2.jogos.length ? r2.jogos : comp.rondas[ida].jogos
+    return lista.map((p) => {
+      const i = r2.jogos.length ? idaDe(comp, volta, p) : undefined
+      // A da 1.ª mão (casa da ida) fica em cima.
+      const [a, b] = i ? [p.foraId, p.casaId] : [p.casaId, p.foraId]
+      const ag = i && p.jogada ? agregado(p, i) : null
+      const so = !i && p.jogada ? p.golos : null
+      const gA = ag ? ag[1] : so ? so[0] : undefined
+      const gB = ag ? ag[0] : so ? so[1] : undefined
+      const pen = p.penaltis && (i ? [p.penaltis[1], p.penaltis[0]] : p.penaltis)
+      const nota = pen ? `${pen[0]}-${pen[1]} g.p.` : i && !p.jogada && i.jogada ? `1.ª mão ${i.golos[0]}-${i.golos[1]}` : p.prolongamento ? 'a.p.' : undefined
+      return {
+        chave: p.id, nota,
+        a: { id: a, nome: nome(a), golos: gA != null ? String(gA) : undefined },
+        b: { id: b, nome: nome(b), golos: gB != null ? String(gB) : undefined },
+        vencedor: p.jogada && (i || ida === volta) ? vencedorEuropa(p, i) : undefined,
+      }
+    })
+  }
+  const colunas: ColunaQuadro[] = [
+    { titulo: 'Quartos', elims: elims(6, 7) },
+    { titulo: 'Meias', elims: elims(8, 9) },
+    { titulo: 'Final', elims: elims(10, 10) },
+  ]
+  const fin = comp.rondas[10].jogos[0]
+  return (
+    <section className="cartao eu-quadro">
+      <h3 className="sub-tit"><Icone nome="europa" /> Quadro · {COMPETICOES[comp.id].nome}</h3>
+      <Quadro colunas={colunas} meu={jogo.clubeId} campeao={fin?.jogada ? nome(vencedorEuropa(fin)) : undefined} rotulo={`Quadro da ${COMPETICOES[comp.id].nome}`} />
+      <p className="dica">Quartos e meias a duas mãos: conta o resultado das duas. A final é num só jogo, em campo neutro.</p>
+    </section>
+  )
 }
 
 /** Separador Europa. */
@@ -108,83 +154,87 @@ export function EuropaSeparador({ jogo }: { jogo: JogoComEuropa }) {
 
   return (
     <div className="taca europa">
-      <div className="cartao destaque taca-cab">
-        <div className="pj-cab">Europa {e.ano}/{String(e.ano + 1).slice(2)}</div>
-        <h2>{minhaSituacaoEuropa(jogo)}</h2>
-        {ganho > 0 && <p className="dica">Já ganhaste {euros(ganho)} na Europa (prémios e bilheteira).</p>}
-        <p className="dica">Jogos a meio da semana, sem salários. Grupos de 4 a duas voltas, quartos e meias a duas mãos, final em campo neutro. Empate no conjunto dá prolongamento e penáltis.</p>
-      </div>
+      <header className="cartao tc-cab">
+        <span className="tc-trofeu"><Icone nome="europa" /></span>
+        <div className="tc-cab-txt">
+          <div className="tc-prova">Europa {e.ano}/{String(e.ano + 1).slice(2)}</div>
+          <h2>{minhaSituacaoEuropa(jogo)}</h2>
+          <p className="dica">Jogos a meio da semana, sem salários. Grupos de 4 a duas voltas, quartos e meias a duas mãos, final em campo neutro. Empate no conjunto dá prolongamento e penáltis.</p>
+        </div>
+        {ganho > 0 && <div className="tc-ganho"><span className="tc-ganho-v">{euros(ganho)}</span><span className="dica">ganhos na Europa</span></div>}
+      </header>
 
       {!e.semEuropa && comp && (
         <>
-          <nav className="separadores" aria-label="Competições europeias">
-            {ORDEM_COMPS.map((id) => (
-              <button key={id} className={`${compId === id ? 'ativo' : ''} ${minha?.id === id ? 'tem-meu' : ''}`} onClick={() => setComp(id)}>{COMPETICOES[id].nome}</button>
-            ))}
-          </nav>
-          <nav className="separadores taca-rondas" aria-label="Fases">
-            {(['grupos', 'quartos', 'meias', 'final'] as Fase[]).map((f) => (
-              <button key={f} className={fase === f ? 'ativo' : ''} disabled={!comp.rondas[FASE_RONDAS[f][0]].jogos.length} onClick={() => setFase(f)}>
-                {{ grupos: 'Grupos', quartos: 'Quartos', meias: 'Meias', final: 'Final' }[f]}
-              </button>
-            ))}
-          </nav>
+          <div className="eu-escolhas">
+            <nav className="eu-seg" aria-label="Competições europeias">
+              {ORDEM_COMPS.map((id) => (
+                <button key={id} className={`${compId === id ? 'ativo' : ''} ${minha?.id === id ? 'tem-meu' : ''}`} aria-pressed={compId === id} onClick={() => setComp(id)}>{COMPETICOES[id].nome}</button>
+              ))}
+            </nav>
+            <nav className="eu-seg eu-fases" aria-label="Fases">
+              {(['grupos', 'quartos', 'meias', 'final'] as Fase[]).map((f) => (
+                <button key={f} className={fase === f ? 'ativo' : ''} aria-pressed={fase === f} disabled={!comp.rondas[FASE_RONDAS[f][0]].jogos.length} onClick={() => setFase(f)}>
+                  {NOME_FASE[f]}
+                </button>
+              ))}
+            </nav>
+          </div>
 
           {fase === 'grupos' && (
             <>
               <div className="eu-grupos">{comp.grupos.map((_, g) => <Grupo key={g} jogo={jogo} m={m} comp={comp} g={g} />)}</div>
-              <div className="cartao placares">
-                <h3 className="sub-tit">
-                  <span className="eu-nav">
-                    <button className="botao" aria-label="Jornada anterior" disabled={jornada === 0} onClick={() => setJornada(jornada - 1)}>‹</button>
-                    {comp.rondas[jornada].nome} · {comp.rondas[jornada].jogada ? 'jogada' : `depois da ${e.datas[jornada]}.ª jornada`}
-                    <button className="botao" aria-label="Jornada seguinte" disabled={jornada === 5} onClick={() => setJornada(jornada + 1)}>›</button>
-                  </span>
-                </h3>
-                <ul>{comp.rondas[jornada].jogos.map((p) => <JogoEu key={p.id} jogo={jogo} m={m} p={p} meuId={jogo.clubeId} />)}</ul>
+              <section className="cartao placares">
+                <div className="eu-nav">
+                  <button className="botao eu-seta" aria-label="Jornada anterior" disabled={jornada === 0} onClick={() => setJornada(jornada - 1)}><Icone nome="anterior" /></button>
+                  <h3 className="sub-tit">{comp.rondas[jornada].nome} · {comp.rondas[jornada].jogada ? 'jogada' : `depois da ${e.datas[jornada]}.ª jornada`}</h3>
+                  <button className="botao eu-seta" aria-label="Jornada seguinte" disabled={jornada === 5} onClick={() => setJornada(jornada + 1)}><Icone nome="seguinte" /></button>
+                </div>
+                <ul className="tc-jogos">{comp.rondas[jornada].jogos.map((p) => <JogoEu key={p.id} jogo={jogo} m={m} p={p} meuId={jogo.clubeId} />)}</ul>
                 <p className="dica">Passam os 2 primeiros de cada grupo. Vitória {euros(info.premios.vitoria)}, empate {euros(info.premios.empate)}.</p>
-              </div>
+              </section>
             </>
           )}
+          {fase !== 'grupos' && <QuadroEuropa jogo={jogo} m={m} comp={comp} />}
           {fase !== 'grupos' && (
-            <div className="cartao placares">
+            <section className="cartao placares">
               {FASE_RONDAS[fase].map((d) => {
                 const r: RondaEuropa = comp.rondas[d]
                 return (
                   <div key={d}>
                     <h3 className="sub-tit">{r.nome} · {r.jogada ? 'jogada' : `depois da ${e.datas[d]}.ª jornada`}{r.fase === 'final' ? ' · campo neutro' : ''}</h3>
-                    <ul>{r.jogos.map((p) => <JogoEu key={p.id} jogo={jogo} m={m} p={p} ida={idaDe(comp, d, p)} meuId={jogo.clubeId} />)}</ul>
+                    <ul className="tc-jogos">{r.jogos.map((p) => <JogoEu key={p.id} jogo={jogo} m={m} p={p} ida={idaDe(comp, d, p)} meuId={jogo.clubeId} />)}</ul>
                   </div>
                 )
               })}
               <p className="dica">
                 Prémios: {fase === 'quartos' ? `${euros(info.premios.quartos)} por chegar aos quartos` : fase === 'meias' ? `${euros(info.premios.meias)} por chegar às meias` : `${euros(info.premios.final)} por chegar à final, mais ${euros(info.premios.vencedor)} ao vencedor`}.
               </p>
-            </div>
+            </section>
           )}
         </>
       )}
 
       <div className="taca-grelha">
-        <div className="cartao">
-          <h3 className="sub-tit">Notícias da Europa</h3>
+        <section className="cartao">
+          <h3 className="sub-tit"><Icone nome="noticias" /> Notícias da Europa</h3>
           {noticias.length === 0 ? <p className="dica">Ainda sem notícias.</p> : (
             <ul className="noticias taca-noticias">{noticias.map((n, i) => <li key={i} className={n.minha ? 'minha' : ''}>{n.texto}</li>)}</ul>
           )}
           <Apuramento jogo={jogo} />
-        </div>
-        <div className="cartao">
+        </section>
+        <section className="cartao">
           {comp && <>
-            <h3 className="sub-tit">Marcadores · {info.nome}</h3>
+            <h3 className="sub-tit"><Icone nome="bola" /> Marcadores · {info.nome}</h3>
             {marc.length === 0 ? <p className="dica">Ainda ninguém marcou.</p> : (
-              <ol className="taca-marc">{marc.map((x) => <li key={x.id}>{m.jogadores[x.id]?.curto ?? '?'} <span className="dica">{m.clubes[m.jogadores[x.id]?.clubeId]?.sigla ?? ''}</span> <b>{x.g}</b></li>)}</ol>
+              <Marcadores lista={marc.map((x) => ({ id: x.id, g: x.g, nome: m.jogadores[x.id]?.curto ?? '?', clube: m.clubes[m.jogadores[x.id]?.clubeId]?.sigla ?? '', meu: m.jogadores[x.id]?.clubeId === jogo.clubeId }))} />
             )}
           </>}
           {ORDEM_COMPS.map((id) => {
             const h = e.historico.filter((x) => x.comp === id)
             return (
               <div key={id}>
-                <h3 className="sub-tit">Vencedores · {COMPETICOES[id].nome}</h3>
+                <h3 className="sub-tit"><Icone nome="coroa" /> Vencedores · {COMPETICOES[id].nome}</h3>
                 {h.length === 0 ? <p className="dica">A primeira final ainda está por jogar.</p> : (
                   <ul className="taca-hist">{[...h].reverse().slice(0, 10).map((x) => (
                     <li key={`${x.ano}-${id}`} className={x.vencedorId === jogo.clubeId ? 'meu' : ''}>
@@ -195,7 +245,7 @@ export function EuropaSeparador({ jogo }: { jogo: JogoComEuropa }) {
               </div>
             )
           })}
-        </div>
+        </section>
       </div>
     </div>
   )
@@ -210,7 +260,7 @@ function Apuramento({ jogo }: { jogo: JogoComEuropa }) {
   const nomes = (ids: number[]) => ids.map((id) => mundo.clubes[id]?.nome ?? '?').join(', ')
   return (
     <>
-      <h3 className="sub-tit">Apuramento</h3>
+      <h3 className="sub-tit"><Icone nome="bandeira" /> Apuramento</h3>
       <p className="dica">{COMPETICOES.liga.nome}: 1.º e 2.º da 1.ª Divisão. {COMPETICOES.taca.nome}: 3.º, 4.º e o vencedor da Taça Nacional (se já estiver apurado, vai o 5.º).</p>
       {q && <p className="dica">Próxima época: {COMPETICOES.liga.nome} {nomes(q.liga)}; {COMPETICOES.taca.nome} {nomes(q.taca)}.</p>}
       {linhas && jogo.epoca.jornada > 1 && <p className="dica">Se a época acabasse hoje: {COMPETICOES.liga.nome} {nomes(linhas.slice(0, 2))}; {COMPETICOES.taca.nome} {nomes(linhas.slice(2))}.</p>}
@@ -481,9 +531,9 @@ export function LinhasEuropa({ jogo, j, abrir }: { jogo: Jogo; j: number; abrir?
         const res = ko ? (vencedorEuropa(p, ida) === jogo.clubeId ? 'V' : 'D') : a > b ? 'V' : a < b ? 'D' : 'E'
         return (
           <tr key={p.id} className={`linha-taca linha-europa ${p.jogada ? 'clicavel' : ''}`} onClick={() => abrir?.(p, nome)}>
-            <td className="num">E</td>
-            <td><span className="casa-fora">{comp.rondas[dia].fase === 'final' ? 'N' : p.casaId === jogo.clubeId ? 'C' : 'F'}</span></td>
-            <td><span className="clube-linha">{c && <Emblema clube={c} tamanho={22} />} {c?.nome ?? '?'} <span className="dica">{nome}</span></span></td>
+            <td className="cal-prova"><span className="cal-icone prova-europa" title={COMPETICOES[comp.id].nome}><Icone nome="europa" /></span></td>
+            <td><Local onde={comp.rondas[dia].fase === 'final' ? 'N' : p.casaId === jogo.clubeId ? 'C' : 'F'} /></td>
+            <td><span className="clube-linha">{c && <Emblema clube={c} tamanho={22} />} <span className="cal-adv">{c?.nome ?? '?'}</span> <span className="cal-ronda">{nome}</span></span></td>
             <td className="num">{p.jogada ? <span className={`resultado res-${res}`}>{textoResultado(p)}</span> : <span className="dica">Europa</span>}</td>
           </tr>
         )

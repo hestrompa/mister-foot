@@ -16,6 +16,7 @@ import { TorneioSelecoes } from './Torneio'
 import { estadoSelecao, PAISES, PARAGENS, textoJogoSelecao, type JogoComSelecao } from '../core/selecao'
 import { euros } from '../core/formato'
 import { Forca } from './Plantel'
+import { IconeEq, TituloEq } from './IconesEquipa'
 import './balneario.css'
 
 const ORDEM_POS: Record<Posicao, number> = { GR: 0, DEF: 1, MED: 2, AV: 3 }
@@ -77,14 +78,14 @@ export function Balneario({ jogo, atualizar }: { jogo: Jogo; atualizar: (j: Jogo
 
       <div className="bn-topo">
         <section className="cartao bn-cartao" aria-label="Ambiente">
-          <h3 className="sub-tit">Ambiente</h3>
-          <p className="bn-grande" style={{ color: corMoral(amb) }}>{textoMoral(amb)}</p>
-          <Barra v={amb} cor={corMoral(amb)} rotulo={`${Math.round(amb)}/100`} />
+          <TituloEq n="ambiente">Ambiente</TituloEq>
+          <div className="bn-valor"><p className="bn-grande" style={{ color: corMoral(amb) }}>{textoMoral(amb)}</p>
+          <Barra v={amb} cor={corMoral(amb)} rotulo={`${Math.round(amb)}/100`} /></div>
           <p className="nota">Ganhar, jogar e ver promessas cumpridas sobe a moral. Uma equipa motivada rende um pouco mais; uma revoltada, menos.</p>
         </section>
         <PremiosJogo jogo={jogo} atualizar={atualizar} />
         <section className="cartao bn-cartao" aria-label="Capitão">
-          <h3 className="sub-tit">Capitão</h3>
+          <TituloEq n="capitao">Capitão</TituloEq>
           {cap && <p className="bn-grande">{mundo.jogadores[cap].nome}</p>}
           {cap && <p className="nota">Liderança {Math.round(lideranca(mundo, mundo.jogadores[cap]) * 100)}/100: amortece as derrotas, acalma conflitos e ajuda nas conversas.</p>}
           <label className="bn-escolha">
@@ -100,7 +101,7 @@ export function Balneario({ jogo, atualizar }: { jogo: Jogo; atualizar: (j: Jogo
 
       {st.conflitos.length > 0 && (
         <section className="cartao bn-conflitos" aria-label="Conflitos">
-          <h3 className="sub-tit">Precisam de ti ({st.conflitos.length})</h3>
+          <TituloEq n="conflito">Precisam de ti ({st.conflitos.length})</TituloEq>
           <p className="nota">Se não responderes até à próxima jornada, o jogador sente-se ignorado.</p>
           {st.conflitos.map((k) => {
             const j = mundo.jogadores[k.jogadorId]
@@ -125,7 +126,7 @@ export function Balneario({ jogo, atualizar }: { jogo: Jogo; atualizar: (j: Jogo
 
       {st.promessas.length > 0 && (
         <section className="cartao" aria-label="Promessas">
-          <h3 className="sub-tit">Promessas</h3>
+          <TituloEq n="promessa">Promessas</TituloEq>
           <ul className="bn-lista">
             {st.promessas.map((p) => {
               const j = mundo.jogadores[p.jogadorId]
@@ -135,8 +136,8 @@ export function Balneario({ jogo, atualizar }: { jogo: Jogo; atualizar: (j: Jogo
         </section>
       )}
 
-      <section aria-label="Jogadores">
-        <h3 className="sub-tit">Jogadores</h3>
+      <section className="bn-jogadores" aria-label="Jogadores">
+        <TituloEq n="jogadores">Jogadores</TituloEq>
         <p className="nota">Prometer jogos: titular em {PROMESSA_JOGOS} dos próximos {PROMESSA_JANELA} jogos do campeonato (máximo {MAX_PROMESSAS} de cada vez). Quebrar a promessa custa caro.</p>
         <div className="tabela-wrap">
           <table className="tabela bn-tabela">
@@ -154,7 +155,7 @@ export function Balneario({ jogo, atualizar }: { jogo: Jogo; atualizar: (j: Jogo
                     <td><span className={`pos pos-${j.posicao}`}>{j.posicao}</span></td>
                     <td>
                       <span className="nome-jogador">{j.curto}</span>
-                      {j.id === cap && <span className="craque" title="Capitão">C</span>}
+                      {j.id === cap && <span className="craque bn-cap" title="Capitão"><IconeEq n="capitao" />C</span>}
                       {ind && ind.jogos > 0 && <span className={`baixa baixa-${ind.motivo}`}>{ind.motivo === 'lesao' ? 'Lesionado' : 'Castigado'}</span>}
                     </td>
                     <td className="esconde-m">{NOME_ESTATUTO[est.get(j.id) ?? 'reserva']}</td>
@@ -163,7 +164,7 @@ export function Balneario({ jogo, atualizar }: { jogo: Jogo; atualizar: (j: Jogo
                     <td className="num esconde-m">{st.titular[j.id] ?? 0}/{st.jogos[j.id] ?? 0}</td>
                     <td>
                       {!prometido && st.promessas.length < MAX_PROMESSAS && !(ind && ind.jogos > 0) && (
-                        <button className="botao mini" onClick={() => feito(prometer(g, j.id))}>Prometer</button>
+                        <button className="botao mini bn-prometer" onClick={() => feito(prometer(g, j.id))}><IconeEq n="promessa" />Prometer</button>
                       )}
                     </td>
                   </tr>
@@ -176,7 +177,7 @@ export function Balneario({ jogo, atualizar }: { jogo: Jogo; atualizar: (j: Jogo
       </section>
 
       <section className="cartao" aria-label="Departamento médico">
-        <h3 className="sub-tit">Departamento médico</h3>
+        <TituloEq n="medico">Departamento médico</TituloEq>
         {lesionados.length === 0 ? <p className="nota">Ninguém lesionado.</p> : (
           <ul className="bn-lista">
             {lesionados.map((j) => {
@@ -195,7 +196,7 @@ export function Balneario({ jogo, atualizar }: { jogo: Jogo; atualizar: (j: Jogo
       </section>
 
       <section className="cartao" aria-label="Seleções">
-        <h3 className="sub-tit">Seleções</h3>
+        <TituloEq n="bandeira">Seleções</TituloEq>
         {ultima ? (
           <>
             <p>{textoJogoSelecao(ultima)} (paragem depois da jornada {ultima.jornada})</p>
@@ -217,7 +218,7 @@ export function Balneario({ jogo, atualizar }: { jogo: Jogo; atualizar: (j: Jogo
 
       {st.mensagens.length > 0 && (
         <section className="cartao" aria-label="Notícias do balneário">
-          <h3 className="sub-tit">Notícias do balneário</h3>
+          <TituloEq n="noticias">Notícias do balneário</TituloEq>
           <ul className="bn-lista bn-msgs">
             {st.mensagens.slice(0, 12).map((m, i) => <li key={i} className={`bn-${m.tom}`}>J{m.jornada} · {m.texto}</li>)}
           </ul>
@@ -264,7 +265,7 @@ function PremiosJogo({ jogo, atualizar }: { jogo: Jogo; atualizar: (j: Jogo) => 
   const st = estadoPremios(jogo)
   return (
     <section className="cartao bn-cartao" aria-label="Prémios de jogo">
-      <h3 className="sub-tit">Prémios de jogo</h3>
+      <TituloEq n="premio">Prémios de jogo</TituloEq>
       <div className="bn-premios" role="radiogroup" aria-label="Prémio por vitória">
         {([0, 1, 2] as NivelPremio[]).map((n) => (
           <button key={n} role="radio" aria-checked={st.nivel === n} className={`botao ${st.nivel === n ? 'ativo' : ''}`} onClick={() => { escolherPremio(jogo, n); atualizar(jogo) }}>

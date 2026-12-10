@@ -3,6 +3,7 @@ import { useRef, useState } from 'react'
 import type { Jogo } from '../core/types'
 import { exportarTexto, importarTexto } from '../jogo/gravar'
 import { trocarPara } from '../jogo/espacos'
+import { Icone } from './icones'
 
 export function descarregarCopia(jogo: Jogo): void {
   try {
@@ -25,7 +26,7 @@ export function AbrirCopia({ temJogo, livre, aberto }: { temJogo: boolean; livre
   const [erro, setErro] = useState('')
   return (
     <div className="abrir-copia">
-      <button type="button" className="botao" onClick={() => ref.current?.click()}>Abrir cópia de segurança</button>
+      <button type="button" className="botao" onClick={() => ref.current?.click()}><Icone nome="carregar" />Abrir cópia de segurança</button>
       <input ref={ref} type="file" accept=".json,application/json" hidden aria-label="Ficheiro da cópia de segurança" onChange={async (e) => {
         const f = e.target.files?.[0]
         e.target.value = ''

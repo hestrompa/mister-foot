@@ -1,14 +1,27 @@
-.cond-linha { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 12px; font-size: 0.78rem; opacity: 0.85; margin-top: 2px; }
-.cond-arb.perfil-rigoroso { color: #f0c040; }
-.cond-arb.perfil-caseiro { color: #e8945a; }
-.cond-cartao { margin: 10px 0; padding: 8px 10px; border-radius: 8px; background: rgba(127, 127, 127, 0.08); }
-.cond-cartao h4 { margin: 0 0 6px; }
-.cond-cartao p { margin: 3px 0; }
-.cond-icone { display: inline-block; width: 1.4em; }
-.cond-dicas { margin: 6px 0 0; padding-left: 18px; font-size: 0.85rem; opacity: 0.9; }
-.cond-arb.perfil-polemico { color: #ff8a80; }
-.cond-arb.perfil-permissivo { color: #9cd67a; }
-.cond-var { padding: 0 6px; border-radius: 4px; background: rgba(61, 123, 255, 0.18); color: #9bbcff; font-weight: 700; }
+.cond-linha { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--esp-1) var(--esp-3); font-size: var(--tl-xs); color: var(--texto-2); margin-top: 2px; }
+.cond-item { display: inline-flex; align-items: center; gap: var(--esp-1); }
+/* Cor do perfil do árbitro (linha ao vivo e cartão da antevisão). */
+.perfil-rigoroso { --cor-perfil: var(--aviso); }
+.perfil-caseiro { --cor-perfil: var(--f-baixa); }
+.perfil-polemico { --cor-perfil: var(--perigo); }
+.perfil-permissivo { --cor-perfil: var(--f-alta); }
+.cond-arb[class*="perfil-"] { color: var(--cor-perfil, inherit); }
+.cond-var { padding: 0 var(--esp-2); border-radius: var(--raio-1); background: color-mix(in srgb, var(--info) 18%, transparent); color: var(--info); font-weight: var(--peso-forte); }
+
+/* Cartão da antevisão: três blocos com ícone (tempo, árbitro, VAR) e as dicas por baixo. */
+.cond-cartao { display: flex; flex-direction: column; gap: var(--esp-2); }
+.cond-tit { margin: 0; font-size: var(--tl-xs); font-weight: var(--peso-medio); text-transform: uppercase; letter-spacing: 0.5px; color: var(--texto-3); }
+.cond-grelha { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: var(--esp-2); }
+.cond-bloco { display: flex; align-items: flex-start; gap: var(--esp-2); padding: var(--esp-2) var(--esp-3); border-radius: var(--raio-2); background: var(--fundo-2); border: 1px solid var(--linha); min-width: 0; }
+.cond-bloco > div { display: flex; flex-direction: column; gap: 1px; min-width: 0; font-size: var(--tl-xs); color: var(--texto-2); line-height: 1.3; }
+.cond-bloco b { color: var(--texto); font-size: var(--tl-s); font-weight: var(--peso-medio); }
+.cond-bloco .cond-rot { color: var(--texto-2); font-size: var(--tl-s); }
+.cond-bloco > .ico { margin-top: 1px; color: var(--texto-2); }
+.cond-bloco[class*="perfil-"] { border-left: 3px solid var(--cor-perfil, var(--linha)); }
+.cond-bloco.com-var > .ico { color: var(--info); }
+.cond-ico-tempo.tempo-sol, .cond-ico-tempo.tempo-calor { color: var(--aviso); }
+.cond-ico-tempo.tempo-chuva, .cond-ico-tempo.tempo-temporal, .cond-ico-tempo.tempo-neve { color: var(--info); }
+.cond-dicas { margin: 0; padding-left: var(--esp-4); font-size: var(--tl-xs); color: var(--texto-2); display: flex; flex-direction: column; gap: 2px; }
 /* VAR e pedidos de revisão no relato e nos controlos do jogo ao vivo. */
 .ev-var { color: #9bbcff; font-weight: 600; }
 .controlos.revisao { align-items: center; }

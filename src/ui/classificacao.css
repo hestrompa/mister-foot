@@ -1,0 +1,46 @@
+/* Classificação e Divisões (remodelação 2026-12). Tudo dentro de .cl-ecra para não mexer na tabela do jogo ao vivo. */
+.cl-ecra { display: flex; flex-direction: column; gap: var(--esp-3); }
+.cl-seletor .separadores { margin-bottom: 0; }
+.cl-seletor .separadores + .separadores { margin-top: var(--esp-1); }
+.cl-resumo { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: var(--esp-2); }
+.cl-num { display: flex; flex-direction: column; gap: 2px; background: var(--cartao); border: 1px solid var(--linha); border-radius: var(--raio-3); padding: var(--esp-2) var(--esp-3); min-width: 0; border-left-width: 4px; }
+.cl-num.sobe { border-left-color: var(--verde); }
+.cl-num.desce { border-left-color: var(--perigo); }
+.cl-num-t { font-size: var(--tl-xs); text-transform: uppercase; letter-spacing: 0.06em; color: var(--texto-2); font-weight: var(--peso-medio); }
+.cl-num-v { font-family: var(--letra-titulos); font-size: var(--tl-xl); font-weight: var(--peso-forte); line-height: 1.1; font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cl-num-v .icp { width: 22px; height: 22px; stroke-width: 2.4; }
+.cl-num.sobe .cl-num-v .icp { color: var(--verde); }
+.cl-num.desce .cl-num-v .icp { color: var(--perigo); }
+.cl-num-d { font-size: var(--tl-xs); color: var(--texto-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cl-de { font-size: var(--tl-m); color: var(--texto-3); font-weight: var(--peso-normal); }
+.cl-lider { display: inline-flex; align-items: center; gap: var(--esp-2); font-size: var(--tl-l); }
+
+/* Tabela: posição em letra de títulos, zonas com barra à esquerda, pontos em destaque. */
+.cl-ecra .classificacao td { padding-top: 6px; padding-bottom: 6px; }
+.cl-ecra .classificacao .pos-tab { font-family: var(--letra-titulos); font-size: var(--tl-base); font-weight: var(--peso-medio); color: var(--texto-2); width: 40px; }
+.cl-ecra .classificacao tr.sobe .pos-tab { color: var(--verde); }
+.cl-ecra .classificacao tr.desce .pos-tab { color: var(--perigo); }
+.cl-ecra .classificacao .pts { font-family: var(--letra-titulos); font-size: var(--tl-l); }
+.cl-ecra .classificacao tr.meu td { background: rgba(61, 220, 132, 0.12); }
+.cl-ecra .classificacao tr.meu .nome-tab { color: var(--verde); }
+.cl-ecra .classificacao tbody tr:nth-child(even):not(.meu) td { background: rgba(255, 255, 255, 0.015); }
+/* Linha mais forte a separar as zonas de subida e de descida do resto. */
+.cl-ecra .classificacao tr.sobe + tr:not(.sobe) td { border-top: 2px solid rgba(61, 220, 132, 0.45); }
+.cl-ecra .classificacao tr:not(.desce) + tr.desce td { border-top: 2px solid rgba(229, 103, 92, 0.45); }
+.cl-ecra .forma-p { width: 20px; height: 20px; border-radius: 50%; font-size: 10px; }
+
+.cl-legenda { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--esp-2) var(--esp-4); font-size: var(--tl-xs); color: var(--texto-2); }
+.cl-legenda li { display: inline-flex; align-items: center; gap: 6px; }
+.cl-legenda .forma-p { width: 16px; height: 16px; border-radius: 50%; font-size: 9px; margin-right: -3px; }
+.cl-chip { width: 12px; height: 12px; border-radius: 3px; }
+.cl-chip.sobe { background: var(--verde); }
+.cl-chip.desce { background: var(--perigo); }
+.cl-chip.meu { background: rgba(61, 220, 132, 0.25); border: 1px solid var(--verde-escuro); }
+
+.cl-divisao .cl-pos { font-family: var(--letra-titulos); font-size: var(--tl-base); color: var(--texto-2); width: 40px; }
+.cl-divisao tr.meu .clube-linha { color: var(--verde); }
+.cl-ecra > .nota { margin: 0; }
+@media (max-width: 640px) {
+  .cl-resumo { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cl-num-v { font-size: var(--tl-l); }
+}

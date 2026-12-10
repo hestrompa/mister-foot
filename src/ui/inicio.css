@@ -1,0 +1,86 @@
+/* Ecrã inicial e escolha de clube: a primeira impressão do jogo (marca, relvado, cartões). */
+
+/* ---- Estrutura ---- */
+.ecra.inicio { max-width: 1080px; display: flex; flex-direction: column; gap: var(--esp-4); padding-top: var(--esp-4); }
+.inicio-lado { display: flex; flex-direction: column; gap: var(--esp-4); min-width: 0; }
+@media (min-width: 900px) {
+  .ecra.inicio { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); align-items: start; column-gap: var(--esp-5); row-gap: var(--esp-5); padding-top: var(--esp-5); }
+  .ecra.inicio > .inicio-hero, .ecra.inicio > .rodape { grid-column: 1 / -1; }
+  .ecra.inicio > .novo-jogo { grid-column: 1; grid-row: auto; }
+  .ecra.inicio > .inicio-lado { grid-column: 2; }
+}
+
+/* ---- Cabeçalho: relvado com as linhas do meio-campo ---- */
+.inicio-hero {
+  position: relative; overflow: hidden; isolation: isolate;
+  display: flex; flex-direction: column; align-items: center; gap: var(--esp-2);
+  padding: var(--esp-6) var(--esp-4) var(--esp-5);
+  border: 1px solid var(--linha); border-radius: var(--raio-3);
+  background:
+    radial-gradient(ellipse 70% 90% at 50% 0%, rgb(61 220 132 / 0.16), transparent 70%),
+    repeating-linear-gradient(90deg, #15301f 0 56px, #12291b 56px 112px);
+  text-align: center;
+}
+/* Linha do meio-campo e círculo central, em traço de giz. */
+.inicio-hero::before, .inicio-hero::after { content: ''; position: absolute; z-index: -1; pointer-events: none; }
+.inicio-hero::before { left: 50%; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: rgb(232 241 236 / 0.08); }
+.inicio-hero::after { left: 50%; top: 50%; width: 220px; height: 220px; margin: -110px 0 0 -110px; border-radius: 50%; border: 2px solid rgb(232 241 236 / 0.08); }
+.inicio-hero h1 { margin: 0; font-size: inherit; line-height: 1; }
+.inicio-hero .lema { font-family: var(--letra-titulos); font-weight: 600; font-size: var(--tl-l); text-transform: uppercase; letter-spacing: 2px; color: var(--texto-2); margin: 0; }
+.inicio-hero .linguas { margin-top: var(--esp-1); }
+.inicio-hero .linguas .botao { background: rgb(15 26 20 / 0.6); }
+.inicio-continuar { margin-top: var(--esp-3); min-width: min(320px, 100%); box-shadow: 0 6px 24px rgb(61 220 132 / 0.25); }
+.inicio-continuar .ico { width: 20px; height: 20px; fill: currentColor; stroke-width: 1.4; }
+
+/* ---- Cartões do ecrã inicial ---- */
+.ecra.inicio .cartao { border-radius: var(--raio-3); }
+.ecra.inicio .cartao > h2, .ecra.inicio .cartao > div > h2 {
+  display: flex; align-items: center; gap: var(--esp-2);
+  font-family: var(--letra-titulos); font-weight: 700; font-size: var(--tl-xl); text-transform: uppercase; letter-spacing: 0.5px; line-height: 1.1;
+  margin: 0 0 var(--esp-2);
+}
+.ecra.inicio .cartao h2 .ico { color: var(--verde); width: 20px; height: 20px; }
+.ecra.inicio .novo-jogo { gap: var(--esp-4); padding: var(--esp-5); border-top: 3px solid var(--verde); }
+.ecra.inicio .novo-jogo > h2 { margin: 0; }
+.ecra.inicio .novo-jogo > .botao.principal { padding: 13px; font-size: var(--tl-l); font-family: var(--letra-titulos); font-weight: 700; text-transform: uppercase; letter-spacing: 1px; }
+.ecra.inicio .novo-jogo > .botao.principal .ico { width: 20px; height: 20px; }
+
+/* Novidades: data em pastilha, lista com marcador próprio. */
+.novidades-data { margin-left: auto; font-family: var(--letra); font-size: var(--tl-xs); font-weight: var(--peso-forte); letter-spacing: 0; padding: 2px 8px; border-radius: 999px; background: var(--verde-escuro); color: #fff; }
+.ecra.inicio .novidades ul { list-style: none; padding-left: 0; gap: var(--esp-2); }
+.ecra.inicio .novidades li { position: relative; padding-left: var(--esp-4); }
+.ecra.inicio .novidades li::before { content: ''; position: absolute; left: 2px; top: 0.55em; width: 6px; height: 6px; border-radius: 50%; background: var(--verde); }
+
+/* Carreiras guardadas. */
+.ecra.inicio .espaco { position: relative; background: var(--fundo-2); border-radius: var(--raio-2); }
+.ecra.inicio .espaco.ativo { box-shadow: inset 3px 0 0 var(--verde); }
+.ecra.inicio .espaco.vazio { background: transparent; border-style: dashed; }
+.ecra.inicio .espaco-n { font-family: var(--letra-titulos); font-size: var(--tl-l); }
+.ecra.inicio .espaco .botao { padding: 7px 12px; }
+.ecra.inicio .espaco-apagar { color: var(--texto-2); }
+.ecra.inicio .espaco-apagar:hover { color: var(--perigo); }
+@media (max-width: 520px) {
+  .espaco-apagar-t { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .ecra.inicio .espaco-apagar { padding: 7px 9px; }
+}
+
+@media (max-width: 600px) {
+  .ecra.inicio { padding-top: var(--esp-3); gap: var(--esp-3); }
+  .inicio-hero { padding: var(--esp-5) var(--esp-3) var(--esp-4); }
+  .inicio-hero::after { width: 160px; height: 160px; margin: -80px 0 0 -80px; }
+  .ecra.inicio .novo-jogo { padding: var(--esp-4); }
+}
+
+/* ---- Escolher clube ---- */
+.escolher-topo h2 { font-family: var(--letra-titulos); font-weight: 700; font-size: var(--tl-xxl); text-transform: uppercase; letter-spacing: 0.5px; line-height: 1; }
+.escolher-topo .logotipo { margin-left: auto; }
+.escolher-topo .logotipo-nome { font-size: 24px; }
+.escolher .grelha-clubes .cartao.clube { transition: border-color var(--dur-rapida), transform var(--dur-rapida), background var(--dur-rapida); }
+.escolher .grelha-clubes .cartao.clube:hover { transform: translateY(-1px); background: #1f3327; }
+.escolher .grelha-clubes .cartao.clube.sel { background: #1f3a2a; }
+.escolher .clube-nome { font-family: var(--letra-titulos); font-weight: 700; font-size: var(--tl-l); letter-spacing: 0.3px; }
+.escolher .barra-acao > span { font-family: var(--letra-titulos); font-size: var(--tl-xl); text-transform: uppercase; }
+@media (max-width: 600px) {
+  .escolher-topo .logotipo { display: none; }
+  .escolher-topo h2 { font-size: var(--tl-xl); }
+}

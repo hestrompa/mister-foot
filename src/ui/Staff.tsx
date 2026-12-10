@@ -18,7 +18,10 @@ import { ATRIBUTOS, DICA_ATRIBUTO, NOME_ATRIBUTO, PESOS, atributo, type Atributo
 import { POSICOES } from '../core/types'
 
 const NOME_POS = { GR: 'guarda-redes', DEF: 'defesas', MED: 'médios', AV: 'avançados' } as const
+import { TituloEq, type NomeIcone } from './IconesEquipa'
 import './staff.css'
+
+const ICONE_FUNCAO: Record<Funcao, NomeIcone> = { adjunto: 'adjunto', gr: 'luva', fisico: 'fisico', olheiro: 'olheiro', tdef: 'setor', tmed: 'setor', tav: 'setor' }
 
 const DICA_FOCO: Record<string, string> = {
   equilibrado: 'Todos treinam por igual.',
@@ -56,7 +59,7 @@ export function Staff({ jogo, atualizar }: { jogo: Jogo; atualizar: (j: Jogo) =>
 
   return (
     <div className="staff">
-      <p className="nota">A equipa técnica custa <b>{euros(mensal)}</b> por mês ({euros(custoStaffPorJornada(c))} por jornada, já incluído nos salários). Contratar ou trocar faz-se a qualquer altura; quem sai leva 3 meses de indemnização.</p>
+      <p className="nota st-custo">A equipa técnica custa <b>{euros(mensal)}</b> por mês ({euros(custoStaffPorJornada(c))} por jornada, já incluído nos salários). Contratar ou trocar faz-se a qualquer altura; quem sai leva 3 meses de indemnização.</p>
       {msg && <p className={msg.ok ? 'msg-ok' : 'erro'} role="status">{msg.texto}</p>}
 
       {[FUNCOES.filter((f) => !(FUNCOES_SETOR as readonly string[]).includes(f)), [...FUNCOES_SETOR]].map((grupo, gi) => (
@@ -66,8 +69,8 @@ export function Staff({ jogo, atualizar }: { jogo: Jogo; atualizar: (j: Jogo) =>
         {grupo.map((f) => {
           const m = membro(c, f)
           return (
-            <section key={f} className="cartao st-cartao" aria-label={NOME_FUNCAO[f]}>
-              <h3 className="sub-tit">{NOME_FUNCAO[f]}</h3>
+            <section key={f} className={`cartao st-cartao ${m ? '' : 'st-cartao-vazio'}`} aria-label={NOME_FUNCAO[f]}>
+              <TituloEq n={ICONE_FUNCAO[f]}>{NOME_FUNCAO[f]}</TituloEq>
               {m ? (
                 <p className="st-pessoa"><b>{m.nome}</b> <Nivel n={m.nivel} /> <span className="st-sal">{euros(m.salario)}/mês</span></p>
               ) : <p className="st-pessoa st-vazio">Ninguém nesta função</p>}
@@ -101,7 +104,7 @@ export function Staff({ jogo, atualizar }: { jogo: Jogo; atualizar: (j: Jogo) =>
       ))}
 
       <section className="cartao st-treino" aria-label="Treino">
-        <h3 className="sub-tit">Treino</h3>
+        <TituloEq n="treino">Treino</TituloEq>
         <p className="nota">Todas as semanas, quem não está lesionado pode ganhar força até ao seu potencial. Os jovens evoluem mais, a partir dos 30 anos já ninguém evolui. Um bom adjunto (e um bom treinador de guarda-redes) acelera tudo.</p>
         <div className="ob-opcoes" role="radiogroup" aria-label="Foco do treino">
           {FOCOS.map((k) => (
@@ -154,7 +157,7 @@ export function Staff({ jogo, atualizar }: { jogo: Jogo; atualizar: (j: Jogo) =>
       <Prospecao jogo={jogo} feito={feito} novas={novas} />
 
       <section className="cartao st-treino" aria-label="Potencial dos jovens">
-        <h3 className="sub-tit">Potencial dos jovens (até 23 anos)</h3>
+        <TituloEq n="jovem">Potencial dos jovens (até 23 anos)</TituloEq>
         <p className="nota">É a estimativa do teu olheiro: quanto melhor ele for, mais estreito e certo é o intervalo. Sem olheiro, é quase um palpite.</p>
         {jovens.length === 0 ? <p className="nota">Não há jovens no plantel.</p> : (
           <div className="tabela-wrap">
@@ -209,7 +212,7 @@ function TreinoIndividual({ jogo, feito }: { jogo: Jogo; feito: (r: Resultado) =
   const polis = plantel.filter((x) => posicoesExtra(x, 1).length > 0 && !planos[x.id])
   return (
     <section className="cartao st-treino" aria-label="Treino individual">
-      <h3 className="sub-tit">Treino individual</h3>
+      <TituloEq n="alvo">Treino individual</TituloEq>
       <p className="nota">Até {PLANOS_MAX} jogadores com um plano só deles: puxar um atributo (sobe bem mais depressa do que no treino específico) ou aprender uma posição nova. Quem aprende uma posição rende quase como lá jogasse desde sempre (fora da posição, sem treino, vale cerca de 74%; aprendida, 94%). Bom para mexer na tática sem perder o jogador.</p>
       {Object.keys(planos).length > 0 && (
         <ul className="st-planos">
@@ -279,7 +282,7 @@ function Prospecao({ jogo, feito, novas }: { jogo: Jogo; feito: (r: Resultado) =
   const porJornada = Math.round(chanceDescoberta(nivel) * 100)
   return (
     <section className="cartao st-treino" aria-label="Prospeção">
-      <h3 className="sub-tit">Prospeção do olheiro</h3>
+      <TituloEq n="olheiro">Prospeção do olheiro</TituloEq>
       {nivel === 0 ? <p className="nota">Contrata um olheiro para o mandar à procura de talentos jovens (16 a 20 anos) fora do campeonato.</p> : (
         <>
           <p className="nota">Escolhe para onde vai o olheiro. Em cada jornada tem cerca de {porJornada}% de hipóteses de encontrar um talento; quanto melhor ele for, mais vezes encontra e mais alto é o teto de quem encontra. Cada talento fica à espera {ESPERA} jornadas e depois outro clube leva-o. Pode-se contratar a qualquer altura, pagando a compensação ao clube de formação.</p>

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import type { Jogo, Posicao } from '../core/types'
 import type { Partida } from '../core/partida'
 import { FORMACOES, type Escalacao, type Formacao, type Postura } from '../core/partida'
@@ -14,6 +14,8 @@ import { PlanoJogoCartao } from './PlanoJogo'
 import { manterPlano } from '../core/plano'
 import { contagem, formacaoPredefinida, moverJogador, semPosicoes } from '../core/posicoes'
 import { CampoTatico } from './CampoTatico'
+import { Icone } from './IconesJogo'
+import './prejogo.css'
 
 export const POSTURAS: { v: Postura; t: string }[] = [
   { v: 'defensiva', t: 'Defensiva' }, { v: 'equilibrada', t: 'Equilibrada' }, { v: 'ofensiva', t: 'Ofensiva' },
@@ -136,15 +138,22 @@ export function PreJogo({ jogo, mudar, jogar, outro, avisos }: { jogo: Jogo; mud
 
   return (
     <div className="pre-jogo" data-vista={vista}>
-      <div className={`cartao proximo-jogo ${outro ? 'aviso-taca' : ''}`}>
-        <div className="pj-cab">{outro ? outro.titulo : `Jornada ${epoca.jornada} de ${epoca.totalJornadas} · ${p.casaId === clubeId ? 'em casa' : 'fora'}`}</div>
+      <div className={`cartao proximo-jogo ${outro ? 'aviso-taca' : ''}`} style={{ '--cor-meu': meu.cores[0], '--cor-adv': adv.cores[0] } as CSSProperties}>
+        <div className="pj-cab">
+          {outro
+            ? <span className="pj-cab-prova"><Icone nome="trofeu" className="ico-s" />{outro.titulo}</span>
+            : <><span className="pj-cab-jornada"><Icone nome="calendario" className="ico-s" />Jornada {epoca.jornada} de {epoca.totalJornadas}</span>
+              <span className={`pj-local ${p.casaId === clubeId ? 'pj-casa' : 'pj-fora'}`}><Icone nome={p.casaId === clubeId ? 'casa' : 'fora'} className="ico-s" />{p.casaId === clubeId ? 'em casa' : 'fora'}</span></>}
+        </div>
         <div className="pj-equipas">
-          <div className="pj-eq"><Emblema clube={meu} tamanho={48} /><b>{meu.nome}</b>{epoca.jornada > 1 && <span className="dica">{posMeu + 1}.º · {tab[posMeu]?.pts ?? 0} pts</span>}
-            {tab[posMeu] && tab[posMeu].forma.length > 0 && <FormaPills forma={tab[posMeu].forma} />}</div>
-          <span className="pj-vs">vs</span>
-          <div className="pj-eq"><Emblema clube={adv} tamanho={48} /><b>{adv.nome}</b>{epoca.jornada > 1 && posAdv >= 0 && <span className="dica">{posAdv + 1}.º · {tab[posAdv]?.pts ?? 0} pts</span>}
+          <div className="pj-eq pj-eq-meu"><Emblema clube={meu} tamanho={48} /><div className="pj-eq-info"><b>{meu.nome}</b>
+            <span className="pj-eq-det">{epoca.jornada > 1 && <span className="dica">{posMeu + 1}.º · {tab[posMeu]?.pts ?? 0} pts</span>}
+            {tab[posMeu] && tab[posMeu].forma.length > 0 && <FormaPills forma={tab[posMeu].forma} />}</span></div></div>
+          <span className="pj-vs" aria-label="contra">vs</span>
+          <div className="pj-eq pj-eq-adv"><Emblema clube={adv} tamanho={48} /><div className="pj-eq-info"><b>{adv.nome}</b>
+            <span className="pj-eq-det">{epoca.jornada > 1 && posAdv >= 0 && <span className="dica">{posAdv + 1}.º · {tab[posAdv]?.pts ?? 0} pts</span>}
             {posAdv < 0 && <span className="dica">{mundo.divisoes[adv.divisao - 1]?.nome}</span>}
-            {tab[posAdv] && tab[posAdv].forma.length > 0 && <FormaPills forma={tab[posAdv].forma} />}</div>
+            {tab[posAdv] && tab[posAdv].forma.length > 0 && <FormaPills forma={tab[posAdv].forma} />}</span></div></div>
         </div>
       </div>
 
@@ -156,11 +165,11 @@ export function PreJogo({ jogo, mudar, jogar, outro, avisos }: { jogo: Jogo; mud
       <div className="pj-colunas">
       <div className="sep-jogo-avisos pj-col-c" ref={avisosRef}>{avisos}</div>
       <div className="pj-col pj-col-a">
-      <p className="nota">{sel == null ? 'Toca num titular e depois num jogador do banco para os trocar.' : `A trocar ${mundo.jogadores[sel].curto}: escolhe quem entra.`}</p>
+      <p className={`nota pj-instr ${sel != null ? 'pj-instr-ativa' : ''}`} aria-live="polite"><Icone nome="troca" className="ico-s" />{sel == null ? 'Toca num titular e depois num jogador do banco para os trocar.' : `A trocar ${mundo.jogadores[sel].curto}: escolhe quem entra.`}</p>
 
       <div className="onze-grelha">
         <div>
-          <h3 className="sub-tit">Onze inicial</h3>
+          <h3 className="sub-tit">Onze inicial <span className="pj-conta">11</span></h3>
           <ul className="lista-jog">
             {esc.titulares.map((id, i) => {
               const j = mundo.jogadores[id]
@@ -180,7 +189,7 @@ export function PreJogo({ jogo, mudar, jogar, outro, avisos }: { jogo: Jogo; mud
           </ul>
         </div>
         <div>
-          <h3 className="sub-tit">Banco e restantes</h3>
+          <h3 className="sub-tit">Banco e restantes <span className="pj-conta">{banco.length}</span></h3>
           <ul className="lista-jog">
             {banco.map((id, i) => {
               const j = mundo.jogadores[id]
@@ -223,7 +232,7 @@ export function PreJogo({ jogo, mudar, jogar, outro, avisos }: { jogo: Jogo; mud
             ))}
           </div>
         </div>
-        <button className="botao" onClick={() => { setSel(null); mudar(manterPlano(escalarAuto(mundo, clubeId, indisp, esc.formacao), esc)) }}>Escalação automática</button>
+        <button className="botao pj-auto" onClick={() => { setSel(null); mudar(manterPlano(escalarAuto(mundo, clubeId, indisp, esc.formacao), esc)) }}><Icone nome="auto" className="ico-s" />Escalação automática</button>
       </div>
 
       <Antevisao jogo={jogo} partida={outro?.partida} indispAdv={outro?.indispAdv} aplicar={(pl) => mudar({ ...esc, plano: pl })} />
@@ -234,8 +243,8 @@ export function PreJogo({ jogo, mudar, jogar, outro, avisos }: { jogo: Jogo; mud
       </div>
 
       <div className="barra-acao">
-        {erro ? <span className="erro">{erro}</span> : <span>{esc.formacao} · {POSTURAS.find((x) => x.v === esc.postura)?.t}</span>}
-        <button className="botao principal grande" disabled={!!erro} onClick={jogar}>{outro ? (outro.botao ?? 'Jogar a taça') : 'Jogar jornada'}</button>
+        {erro ? <span className="erro">{erro}</span> : <span className="pj-resumo"><span className="pj-resumo-form">{esc.formacao}</span><span className="pj-resumo-post">{POSTURAS.find((x) => x.v === esc.postura)?.t}</span></span>}
+        <button className="botao principal grande pj-jogar" disabled={!!erro} onClick={jogar}><Icone nome="jogar" />{outro ? (outro.botao ?? 'Jogar a taça') : 'Jogar jornada'}</button>
       </div>
     </div>
   )
