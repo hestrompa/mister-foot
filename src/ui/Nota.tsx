@@ -4,6 +4,7 @@ import type { EstadoEpoca, Lado, Partida } from '../core/partida'
 import { cartoesDoJogo, cartoesDosEventos, contaDoJogador, notasDoJogo, type CartaoJogo, type EstadoJogo } from '../core/motor'
 import { classeNota, jogosComNota, mediaEpoca, melhorEmCampo, textoNota, ultimasNotas, type ContaJogo } from '../core/notas'
 import './notas.css'
+import { Icone } from './IconesVivo'
 
 /** Uma nota com cor (verde forte >= 8, verde >= 7, amarelo >= 6, laranja >= 5, vermelho). */
 export function Nota({ n, titulo, grande }: { n: number | undefined; titulo?: string; grande?: boolean }) {
@@ -90,7 +91,7 @@ export function NotasEquipa({ mundo, partida, lado, estado, titulo }: {
           return (
             <li key={id} className={saiu ? 'fora-campo' : ''}>
               <span className={`pos pos-${c?.pos ?? j?.posicao}`}>{c?.pos ?? j?.posicao}</span>
-              <span className="nj-nome">{j?.curto ?? '?'}{id === melhor && partida.jogada ? ' ★' : ''} <Cartao c={cartoes[id]} /></span>
+              <span className="nj-nome">{j?.curto ?? '?'}{id === melhor && partida.jogada ? <> <Icone n="estrela" className="nj-melhor" titulo="Melhor em campo" /></> : ''} <Cartao c={cartoes[id]} /></span>
               {c && <span className="nj-feitos">{feitosDe(c)}</span>}
               <Nota n={notas[id]} />
             </li>
@@ -106,5 +107,5 @@ export function MelhorEmCampo({ mundo, partida }: { mundo: Mundo; partida: Parti
   const id = melhorEmCampo(partida.notas)
   if (id == null || !partida.notas) return null
   const j = mundo.jogadores[id]
-  return <p className="melhor-em-campo">Melhor em campo: <b>{j?.nome ?? '?'}</b> <Nota n={partida.notas[id]} /></p>
+  return <p className="melhor-em-campo"><Icone n="estrela" className="nj-melhor" />Melhor em campo: <b>{j?.nome ?? '?'}</b> <Nota n={partida.notas[id]} /></p>
 }
