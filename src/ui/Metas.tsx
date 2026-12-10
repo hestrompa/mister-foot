@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { estadoMetas, metaAtual, nivelMister, podeTreinar, proximosMarcos, TEXTO_META, usarCartaFolga, usarCartaTreino } from '../core/metas'
 import { euros } from '../core/formato'
 import './metas.css'
+import { Icone } from './icones-clube'
 
 export function BarraNivel({ jogo }: { jogo: Jogo }) {
   const n = nivelMister(estadoMetas(jogo).xp)
@@ -49,9 +50,9 @@ export function PainelMetas({ jogo, atualizar }: { jogo: Jogo; atualizar: (j: Jo
         <div className="mt-meta">
           <span className="mt-t">Séries</span>
           <span className="mt-series">
-            <span title="Vitórias seguidas">🔥 {st.series.v} V</span>
-            <span title="Jogos seguidos sem perder">🛡️ {st.series.inv} sem perder</span>
-            <span title="Jogos seguidos sem sofrer golos">🧤 {st.series.limpas} sem sofrer</span>
+            <span title="Vitórias seguidas"><Icone nome="fogo" /> {st.series.v} V</span>
+            <span title="Jogos seguidos sem perder"><Icone nome="escudo" /> {st.series.inv} sem perder</span>
+            <span title="Jogos seguidos sem sofrer golos"><Icone nome="luva" /> {st.series.limpas} sem sofrer</span>
           </span>
           {marcos.length > 0
             ? marcos.map((m) => <span key={m.nome} className="mt-sub">Falta{m.falta > 1 ? 'm' : ''} {m.falta} para o prémio de {m.nome}</span>)
@@ -76,7 +77,7 @@ function Cartas({ jogo, atualizar }: { jogo: Jogo; atualizar: (j: Jogo) => void 
       <span className="mt-t">Cartas ganhas</span>
       {c.treino > 0 && (
         <div className="mt-carta">
-          <span>🃏 <b>{c.treino}</b> de treino: +1 de força a um jogador (uma vez por época cada)</span>
+          <span className="mt-carta-txt"><Icone nome="carta" /> <b>{c.treino}</b> de treino: +1 de força a um jogador (uma vez por época cada)</span>
           <span className="mt-carta-acao">
             <select value={escolha} onChange={(e) => setEscolha(e.target.value === '' ? '' : Number(e.target.value))} aria-label="Jogador para a carta de treino">
               <option value="">Escolher jogador</option>
@@ -93,7 +94,7 @@ function Cartas({ jogo, atualizar }: { jogo: Jogo; atualizar: (j: Jogo) => void 
       )}
       {c.folga > 0 && (
         <div className="mt-carta">
-          <span>🃏 <b>{c.folga}</b> de folga: a moral do plantel sobe</span>
+          <span className="mt-carta-txt"><Icone nome="carta" /> <b>{c.folga}</b> de folga: a moral do plantel sobe</span>
           <button className="botao" onClick={() => { setErro(usarCartaFolga(jogo) ?? ''); atualizar(jogo) }}>Dar folga</button>
         </div>
       )}

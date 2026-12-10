@@ -1,0 +1,12 @@
+/* Ícones de traço e marca (logótipo). */
+.ico { width: var(--icone); height: var(--icone); flex: none; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; vertical-align: -0.2em; }
+.botao:has(> .ico) { display: inline-flex; align-items: center; justify-content: center; gap: var(--esp-2); }
+
+.logotipo { display: inline-flex; align-items: center; gap: var(--esp-3); }
+.logotipo .simbolo { flex: none; }
+.logotipo-nome { font-family: var(--letra-titulos); font-weight: 700; font-size: 30px; line-height: 0.9; text-transform: uppercase; letter-spacing: 0.5px; font-style: italic; }
+.logotipo-nome .lt-a { color: var(--texto); }
+.logotipo-nome .lt-b, .logotipo-nome .lt-h { color: var(--verde); }
+.logotipo-nome .lt-h { margin: 0 0.04em; }
+.logotipo.grande { gap: var(--esp-4); }
+.logotipo.grande .logotipo-nome { font-size: clamp(48px, 8vw, 76px); letter-spacing: 1px; }

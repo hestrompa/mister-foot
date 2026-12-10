@@ -1,5 +1,6 @@
 // Botão para instalar o jogo como app (telemóvel ou computador), com dica para iPhone/iPad.
 import { useEffect, useState } from 'react'
+import { Icone } from './icones'
 
 interface PedidoInstalar extends Event { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> }
 
@@ -38,7 +39,7 @@ export function Instalar() {
     return (
       <div className="cartao instalar" role="region" aria-label="Instalar">
         <div>
-          <h2>Instalar o Mister-foot</h2>
+          <h2><Icone nome="instalar" />Instalar o Mister-foot</h2>
           <p className="dica">Fica com ícone próprio, abre em ecrã inteiro e joga-se sem internet.</p>
         </div>
         <button type="button" className="botao principal" onClick={async () => {
@@ -47,7 +48,7 @@ export function Instalar() {
           await p.prompt()
           const r = await p.userChoice.catch(() => ({ outcome: '' }))
           if (r.outcome === 'accepted') { guardado = null; setFeito(true) }
-        }}>Instalar</button>
+        }}><Icone nome="instalar" />Instalar</button>
       </div>
     )
   }
@@ -55,7 +56,7 @@ export function Instalar() {
     return (
       <div className="cartao instalar" role="region" aria-label="Instalar">
         <div>
-          <h2>Instalar no iPhone ou iPad</h2>
+          <h2><Icone nome="instalar" />Instalar no iPhone ou iPad</h2>
           <p className="dica">No Safari, toca em Partilhar e depois em "Adicionar ao ecrã principal". Fica com ícone próprio e joga-se sem internet.</p>
         </div>
       </div>

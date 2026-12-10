@@ -1,10 +1,13 @@
 // Novidades das últimas versões, no ecrã inicial (acrescentar no topo a cada versão).
 import { useState } from 'react'
+import { Icone } from './icones'
 
 export const NOVIDADES: { data: string; itens: string[] }[] = [
   {
     data: '10/12',
     itens: [
+      'Clube e Mister com cara nova: cartão do clube com o emblema e as cores, números das contas com ícones, a direção, as finanças, o estádio e o banco arrumados em grupos; na Carreira a confiança da direção aparece em grande; Imprensa, História, conquistas, desafios e metas com ícones desenhados em vez de emojis.',
+      'Identidade nova: logótipo do Mister-foot (um "M" desenhado como uma jogada no quadro tático), ecrã inicial com relvado, ícones próprios em vez de emojis nos botões, e um fim de época com o teu lugar em grande e o selo de subida, descida ou título.',
       'Pré-jogo com cara nova: cartão do jogo com as cores dos dois clubes, ícones em vez de emojis (tempo, árbitro, VAR), antevisão com etiquetas e conselho em destaque, plano de jogo em dois grupos (com e sem bola, bolas paradas) com escolhas lado a lado, ajuda do campo tático recolhida numa linha, pré-época e contrato do patrocinador em cartões curtos.',
       'Competições com cara nova: a Taça mostra o caminho do teu clube ronda a ronda (passou, caiu, por jogar) e o quadro dos oitavos à final; a Europa tem o quadro dos quartos à final pelo resultado das duas mãos; a Classificação abre com a tua posição, os pontos e a distância à subida e à descida; o Calendário mostra com ícones se o jogo é da liga, da taça ou da Europa e se é em casa ou fora.',
       'Mercado remodelado: o estado da janela, o dinheiro e o plantel numa faixa só, separadores com ícones e contadores, filtros numa linha e, no PC, o jogador que escolhes abre ao lado da lista (sem empurrar a tabela para baixo), com os passos clube e empresário à vista.',
@@ -163,7 +166,7 @@ export function Novidades() {
   const itens = aberto ? ultima.itens : ultima.itens.slice(0, 3)
   return (
     <div className="cartao novidades" aria-label="Novidades">
-      <h2>Novidades · {ultima.data}</h2>
+      <h2><Icone nome="novidades" />Novidades <span className="novidades-data">{ultima.data}</span></h2>
       <ul>{itens.map((t) => <li key={t}>{t}</li>)}</ul>
       {ultima.itens.length > 3 && <button type="button" className="botao fantasma" onClick={() => setAberto(!aberto)}>{aberto ? 'Ver menos' : `Ver todas (${ultima.itens.length})`}</button>}
     </div>

@@ -2,6 +2,7 @@
 import type { Jogo } from '../core/types'
 import { CONQUISTAS, estadoConquistas, vistasConquistas } from '../core/conquistas'
 import './conquistas.css'
+import { CabSeccao, Icone } from './icones-clube'
 
 export function AvisoConquistas({ jogo, atualizar }: { jogo: Jogo; atualizar: (j: Jogo) => void }) {
   const st = estadoConquistas(jogo)
@@ -9,7 +10,7 @@ export function AvisoConquistas({ jogo, atualizar }: { jogo: Jogo; atualizar: (j
   if (!novas.length) return null
   return (
     <div className="cartao aviso-conquista" role="status" data-testid="aviso-conquista">
-      <span className="ac-icone" aria-hidden="true">🏆</span>
+      <span className="ac-icone"><Icone nome="trofeu" /></span>
       <div className="ac-texto">
         <b>{novas.length === 1 ? 'Conquista desbloqueada' : `${novas.length} conquistas desbloqueadas`}</b>
         <span>{novas.map((c) => `${c.nome} (${c.texto.replace(/\.$/, '').toLowerCase()})`).join(' · ')}</span>
@@ -24,7 +25,9 @@ export function ListaConquistas({ jogo }: { jogo: Jogo }) {
   const feitas = CONQUISTAS.filter((c) => st.feitas[c.id] !== undefined).length
   return (
     <>
-      <h3 className="sub-tit">Conquistas · {feitas}/{CONQUISTAS.length}</h3>
+      <CabSeccao icone="trofeu" titulo="Conquistas" extra={`${feitas}/${CONQUISTAS.length}`}>
+        <span className="cq-total" aria-hidden="true"><span style={{ width: `${Math.round((100 * feitas) / CONQUISTAS.length)}%` }} /></span>
+      </CabSeccao>
       <div className="lista-conquistas">
         {CONQUISTAS.map((c) => {
           const ano = st.feitas[c.id]
@@ -32,7 +35,7 @@ export function ListaConquistas({ jogo }: { jogo: Jogo }) {
           const pct = Math.max(0, Math.min(100, Math.round((100 * a) / alvo)))
           return (
             <div key={c.id} className={`cartao conquista ${ano !== undefined ? 'feita' : ''}`}>
-              <span className="cq-icone" aria-hidden="true">{ano !== undefined ? '🏆' : '🔒'}</span>
+              <span className="cq-icone"><Icone nome={ano !== undefined ? 'trofeu' : 'cadeado'} /></span>
               <div className="cq-txt">
                 <b>{c.nome}</b>
                 <span>{c.texto}</span>

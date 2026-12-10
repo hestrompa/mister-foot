@@ -1,18 +1,19 @@
-.aviso-conquista { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; border-color: var(--aviso); }
-.aviso-conquista .ac-icone { font-size: 28px; }
+.aviso-conquista { display: flex; align-items: center; gap: var(--esp-3); margin-bottom: var(--esp-3); border-color: var(--aviso); background: linear-gradient(100deg, color-mix(in srgb, var(--aviso) 14%, var(--cartao)), var(--cartao) 60%); }
+.aviso-conquista .ac-icone { flex: none; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: color-mix(in srgb, var(--aviso) 20%, transparent); color: var(--aviso); }
+.aviso-conquista .ac-icone .ic { width: 24px; height: 24px; }
 .aviso-conquista .ac-texto { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.aviso-conquista .ac-texto span { color: var(--texto-2); font-size: 14px; }
-.lista-conquistas { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 8px; margin-bottom: 16px; }
-.conquista { display: flex; gap: 10px; align-items: flex-start; opacity: 0.6; }
-.conquista.feita { opacity: 1; border-color: var(--verde-escuro); }
-.conquista .cq-icone { font-size: 22px; }
+.aviso-conquista .ac-texto span { color: var(--texto-2); font-size: var(--tl-m); }
+.cq-total { flex: 1; max-width: 220px; height: 6px; border-radius: 3px; background: var(--linha); overflow: hidden; margin-left: var(--esp-2); }
+.cq-total span { display: block; height: 100%; background: var(--aviso); }
+.lista-conquistas { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: var(--esp-2); margin-bottom: var(--esp-4); }
+.conquista { display: flex; gap: var(--esp-3); align-items: flex-start; padding: var(--esp-3); }
+.conquista:not(.feita) b { color: var(--texto-2); }
+.conquista.feita { border-color: color-mix(in srgb, var(--aviso) 55%, var(--linha)); }
+.conquista .cq-icone { flex: none; width: 34px; height: 34px; border-radius: var(--raio-2); display: grid; place-items: center; background: var(--fundo-2); color: var(--texto-3); }
+.conquista.feita .cq-icone { background: color-mix(in srgb, var(--aviso) 18%, transparent); color: var(--aviso); }
 .conquista .cq-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
-.conquista .cq-txt span { color: var(--texto-2); font-size: 13px; }
-.conquista .cq-ano { color: var(--verde) !important; }
-.conquista .cq-barra { display: block; height: 5px; background: var(--linha); border-radius: 3px; overflow: hidden; margin-top: 4px; }
+.conquista .cq-txt span { color: var(--texto-2); font-size: var(--tl-s); }
+.conquista .cq-ano { color: var(--aviso) !important; font-weight: var(--peso-medio); }
+.conquista .cq-barra { display: block; height: 5px; background: var(--linha); border-radius: 3px; overflow: hidden; margin-top: var(--esp-1); }
 .conquista .cq-barra span { display: block; height: 100%; background: var(--verde); }
-.pre-epoca { margin-bottom: 12px; }
-.pe-opcoes { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; }
-.pe-opcao { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left; white-space: normal; height: auto; padding: 10px; }
-.pe-opcao span { color: var(--texto-2); font-size: 13px; font-weight: 400; }
-.pe-opcao .pe-efeito { color: var(--aviso); font-weight: 600; }
+@media (max-width: 720px) { .cq-total { display: none; } }

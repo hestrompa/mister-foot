@@ -1,6 +1,7 @@
 // Ecrã inicial: as 3 carreiras guardadas (abrir, apagar).
 import { useState } from 'react'
 import { apagarEspaco, listarEspacos, trocarPara } from '../jogo/espacos'
+import { Icone } from './icones'
 
 function quando(iso: string): string {
   if (!iso) return ''
@@ -16,7 +17,7 @@ export function Espacos({ aberto, mudou }: { aberto: () => void; mudou: () => vo
   const espacos = listarEspacos()
   return (
     <div className="cartao espacos" aria-label="Carreiras guardadas" role="region">
-      <h2>Carreiras guardadas</h2>
+      <h2><Icone nome="guardadas" />Carreiras guardadas</h2>
       <p className="dica">Até {espacos.length} carreiras neste aparelho. Começar um jogo novo guarda a atual num espaço livre.</p>
       <ul className="espacos-lista">
         {espacos.map((e) => (
@@ -39,13 +40,13 @@ export function Espacos({ aberto, mudou }: { aberto: () => void; mudou: () => vo
                       setOcupado(false)
                       if (msg) setErro(msg)
                       else { setErro(''); aberto() }
-                    }}>Abrir</button>}
-                <button type="button" className="botao fantasma" aria-label={`Apagar carreira do espaço ${e.n}`} disabled={ocupado} onClick={() => {
+                    }}><Icone nome="pasta" />Abrir</button>}
+                <button type="button" className="botao fantasma espaco-apagar" aria-label={`Apagar carreira do espaço ${e.n}`} disabled={ocupado} onClick={() => {
                   if (!confirm(`Apagar a carreira de ${e.resumo!.clube} (espaço ${e.n})? Não dá para desfazer.`)) return
                   apagarEspaco(e.n)
                   mudou()
                   refrescar((x) => x + 1)
-                }}>Apagar</button>
+                }}><Icone nome="apagar" /><span className="espaco-apagar-t">Apagar</span></button>
               </>
             ) : (
               <span className="espaco-info dica">Vazio</span>

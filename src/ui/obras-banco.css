@@ -1,11 +1,11 @@
-.obras-banco { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 10px; margin-top: 10px; }
+.obras-banco { margin-top: var(--esp-2); }
 .ob-cartao { display: flex; flex-direction: column; gap: 10px; }
 .ob-cartao p { margin: 0; }
 .ob-cartao .sub-tit { margin: 0; }
 .ob-opcoes { display: flex; flex-wrap: wrap; gap: 6px; }
 .ob-opcoes .botao { padding: 6px 12px; }
 .ob-opcoes .botao.sel { border-color: var(--verde); box-shadow: 0 0 0 1px var(--verde); }
-.ob-aviso { color: var(--texto-2); font-size: 14px; }
+.ob-aviso { color: var(--aviso); font-size: var(--tl-s); }
 .ob-montante { display: flex; flex-direction: column; gap: 6px; }
 .ob-montante input { width: 100%; accent-color: var(--verde); }
 .ob-barra { height: 10px; border-radius: 5px; background: var(--fundo-2); border: 1px solid var(--linha); overflow: hidden; }
@@ -35,5 +35,15 @@
 .dir-pedidos li > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .dir-pedidos .nota { font-size: 13px; }
 .dir-pedidos .botao { flex-shrink: 0; }
-.dir-nivel { color: var(--verde); letter-spacing: 2px; font-weight: 400; margin-left: 4px; }
+.dir-nivel { display: inline-flex; gap: 3px; margin-left: 6px; vertical-align: middle; }
+.dir-nivel i { width: 14px; height: 6px; border-radius: 3px; background: var(--linha); }
+.dir-nivel i.on { background: var(--verde); }
 .ie-escolha .grupo-botoes { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* Renovação da UI: pedidos e melhorias como linhas com respiro; números alinhados */
+.dir-pedidos li b { font-size: var(--tl-m); }
+.ob-cartao b { font-variant-numeric: tabular-nums; }
+.ob-opcoes .botao { font-variant-numeric: tabular-nums; }
+.ob-barra { height: 8px; border-radius: 4px; border: 0; background: var(--linha); }
+.ob-barra span { border-radius: 4px; }
+.carreira .direcao-painel .dir-pedidos { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: var(--esp-2) var(--esp-5); }

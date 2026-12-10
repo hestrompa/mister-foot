@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { forcaClube, gerarMundo } from './core/mundo'
 import { divisoesDoPais, nivelDivisao, nomeDivisao, PAISES, PAISES_ESTRANGEIROS, paisDivisao, paisesDoMundo } from './core/ligas'
-import { salariosPorJornada } from './core/financas'
-import { ObrasBanco } from './ui/ObrasBanco'
+import { ClubeSeparador } from './ui/Clube'
 import { AbrirCopia, descarregarCopia } from './ui/CopiaSeguranca'
 import { AvisoConquistas } from './ui/Conquistas'
 import { PainelMetas, ResumoGanhos } from './ui/Metas'
@@ -28,6 +27,9 @@ import { espacoLivre, trocarPara } from './jogo/espacos'
 import { aplicarDificuldade, DIFICULDADES, type Dificuldade } from './core/dificuldade'
 import { Espacos } from './ui/Espacos'
 import { Instalar } from './ui/Instalar'
+import { Logotipo } from './ui/Marca'
+import { Icone } from './ui/icones'
+import './ui/inicio.css'
 import { linguaAtual, mudarLingua, type Lingua } from './ui/lingua'
 import { Emblema } from './ui/Emblema'
 import { Dicas } from './ui/Dicas'
@@ -53,7 +55,7 @@ import { avancarTorneio, jogarTorneio } from './core/torneios'
 import { Balneario, conflitosPendentes } from './ui/Balneario'
 import { registarFichas } from './core/fichas'
 import { avancarImprensa, noticiaExtra, noticiasPorLer } from './core/imprensa'
-import { AvisoRival, ConferenciaCartao, GalaCartao, Noticias, PainelAdeptos } from './ui/Imprensa'
+import { AvisoRival, ConferenciaCartao, GalaCartao, Noticias } from './ui/Imprensa'
 import { avancarGala, avancarGalaFinal, noticiasGala } from './core/gala'
 import { Historia } from './ui/Historia'
 import { EventoCartao } from './ui/Eventos'
@@ -130,9 +132,8 @@ function Inicio({ temJogo, continuar, novo, copia, aberto, mudou }: { temJogo: b
   const [paises, setPaises] = useState<string[]>([...PAISES_ESTRANGEIROS])
   return (
     <div className="ecra inicio">
-      <div className="logo">
-        <img src="./favicon.svg" alt="" width={72} height={72} />
-        <h1>Mister-foot</h1>
+      <header className="logo inicio-hero">
+        <h1><Logotipo grande /></h1>
         <p className="lema">Só mais uma jornada.</p>
         <div className="linguas" role="group" aria-label="Idioma / Language">
           {([['pt', 'Português'], ['en', 'English (beta)']] as [Lingua, string][]).map(([l, t]) => (
@@ -140,10 +141,10 @@ function Inicio({ temJogo, continuar, novo, copia, aberto, mudou }: { temJogo: b
               onClick={() => { if (linguaAtual() !== l) mudarLingua(l) }}>{t}</button>
           ))}
         </div>
-      </div>
-      {temJogo && (
-        <button className="botao principal grande" onClick={continuar}>Continuar carreira</button>
-      )}
+        {temJogo && (
+          <button className="botao principal grande inicio-continuar" onClick={continuar}><Icone nome="jogar" />Continuar carreira</button>
+        )}
+      </header>
       <form
         className="cartao novo-jogo"
         onSubmit={async (e) => {
@@ -157,7 +158,7 @@ function Inicio({ temJogo, continuar, novo, copia, aberto, mudou }: { temJogo: b
           novo(treinador.trim() || 'Mister', s, estrangeiros ? paises : [], dificuldade)
         }}
       >
-        <h2>Novo jogo</h2>
+        <h2><Icone nome="novo" />Novo jogo</h2>
         <label>
           O teu nome
           <input value={treinador} onChange={(e) => setTreinador(e.target.value)} placeholder="Mister" maxLength={30} />
@@ -195,18 +196,20 @@ function Inicio({ temJogo, continuar, novo, copia, aberto, mudou }: { temJogo: b
         )}
         {temJogo && <p className="dica">{livre ? `A carreira atual fica guardada no espaço ${livre}.` : 'Os 3 espaços estão ocupados: o jogo novo substitui a carreira atual.'}</p>}
         {erro && <p className="erro" role="alert">{erro}</p>}
-        <button className="botao principal" type="submit">Gerar mundo</button>
+        <button className="botao principal" type="submit"><Icone nome="novo" />Gerar mundo</button>
       </form>
+      <div className="inicio-lado">
       <Espacos aberto={aberto} mudou={mudou} />
       <Instalar />
-      <Novidades />
       <div className="cartao copia-seguranca">
-        <h2>Cópia de segurança</h2>
+        <h2><Icone nome="descarregar" />Cópia de segurança</h2>
         <p className="dica">As carreiras ficam gravadas neste browser. Guarda uma cópia da carreira em uso num ficheiro para a passar para outro aparelho ou não a perder se limpares o browser. Abrir uma cópia põe-na num espaço livre.</p>
         <div className="copia-botoes">
-          {copia && <button type="button" className="botao" onClick={copia}>Guardar cópia num ficheiro</button>}
+          {copia && <button type="button" className="botao" onClick={copia}><Icone nome="descarregar" />Guardar cópia num ficheiro</button>}
           <AbrirCopia temJogo={temJogo} livre={livre} aberto={aberto} />
         </div>
+      </div>
+      <Novidades />
       </div>
       <Rodape />
     </div>
@@ -219,10 +222,11 @@ function EscolherClube({ mundo, escolher, voltar }: { mundo: Mundo; escolher: (i
   const d = mundo.divisoes[div - 1]
   const clubes = d.clubes.map((id) => mundo.clubes[id]).sort((a, b) => forcaClube(mundo, b.id) - forcaClube(mundo, a.id))
   return (
-    <div className="ecra">
-      <header className="topo">
-        <button className="botao fantasma" onClick={voltar}>Voltar</button>
+    <div className="ecra escolher">
+      <header className="topo escolher-topo">
+        <button className="botao fantasma" onClick={voltar}><Icone nome="voltar" />Voltar</button>
         <h2>Escolhe o teu clube</h2>
+        <Logotipo />
       </header>
       <p className="nota">Começar na 4.ª Divisão e subir até ao topo é a forma clássica de jogar. Podes começar onde quiseres{paisesDoMundo(mundo).length > 1 ? `, também lá fora: ${paisesDoMundo(mundo).filter((p) => p !== 'PT').map((p) => PAISES[p]?.nome ?? p).join(', ')} (a Taça Nacional é só em Portugal)` : ''}.</p>
       <Divisoes mundo={mundo} div={div} setDiv={(n) => { setDiv(n); setSel(null) }} />
@@ -241,7 +245,7 @@ function EscolherClube({ mundo, escolher, voltar }: { mundo: Mundo; escolher: (i
       {sel && (
         <div className="barra-acao">
           <span>{mundo.clubes[sel].nome}</span>
-          <button className="botao principal" onClick={() => escolher(sel)}>Assinar contrato</button>
+          <button className="botao principal" onClick={() => escolher(sel)}><Icone nome="assinar" />Assinar contrato</button>
         </div>
       )}
       <Rodape />
@@ -528,31 +532,7 @@ function Principal({ jogo, sair, atualizar }: { jogo: Jogo; sair: () => void; at
 
       {sep === 'mercado' && <Mercado jogo={jogo} atualizar={atualizar} />}
 
-      {sep === 'clube' && (editar === meu.id
-        ? <EditarClube jogo={jogo} clubeId={meu.id} atualizar={atualizar} fechar={() => setEditar(null)} />
-        : <button className="botao ed-abrir" onClick={() => setEditar(meu.id)}>Editar nome, cores e emblema</button>)}
-      {sep === 'clube' && (
-        <div className="cartoes-info">
-          <Info t="Estádio" v={meu.estadio.nome} d={`${lugares(meu.estadio.lugares)} lugares`} />
-          <div className="cartao info">
-            <span className="info-t">Bilhete</span>
-            <span className="info-v bilhete-ctl">
-              <button className="botao" aria-label="Baixar preço" onClick={() => { meu.bilhete = Math.max(1, meu.bilhete - 1); atualizar(jogo) }}>−</button>
-              {euros(meu.bilhete)}
-              <button className="botao" aria-label="Subir preço" onClick={() => { meu.bilhete = Math.min(100, meu.bilhete + 1); atualizar(jogo) }}>+</button>
-            </span>
-            <span className="info-d">mais caro rende mais por adepto, mas vai menos gente</span>
-          </div>
-          <Info t="Salários" v={euros(salariosPorJornada(mundo, meu.id))} d="por jornada" />
-          <Info t="Dinheiro" v={euros(meu.dinheiro)} d="em caixa" />
-          <Info t="Massa salarial" v={euros(meu.plantel.reduce((s, id) => s + mundo.jogadores[id].salario, 0))} d="por mês" />
-          <Info t="Valor do plantel" v={euros(meu.plantel.reduce((s, id) => s + mundo.jogadores[id].valor, 0))} d={`${meu.plantel.length} jogadores`} />
-          <Info t="Reputação" v={`${meu.reputacao}/100`} d={meu.cidade} />
-          <Info t="Força do onze" v={String(forcaClube(mundo, meu.id))} d="média dos 11 melhores" />
-        </div>
-      )}
-      {sep === 'clube' && <PainelAdeptos jogo={jogo} />}
-      {sep === 'clube' && <ObrasBanco jogo={jogo} atualizar={atualizar} />}
+      {sep === 'clube' && <ClubeSeparador jogo={jogo} atualizar={atualizar} editando={editar === meu.id} abrirEditar={() => setEditar(meu.id)} fecharEditar={() => setEditar(null)} />}
 
       {sep === 'divisoes' && !verClube && <DivisoesSep jogo={jogo} div={div} seletor={<Divisoes mundo={mundo} div={div} setDiv={setDiv} />} ver={setVerClube} />}
       {sep === 'divisoes' && verClube && (
@@ -573,12 +553,3 @@ function Principal({ jogo, sair, atualizar }: { jogo: Jogo; sair: () => void; at
   )
 }
 
-function Info({ t, v, d }: { t: string; v: string; d: string }) {
-  return (
-    <div className="cartao info">
-      <span className="info-t">{t}</span>
-      <span className="info-v">{v}</span>
-      <span className="info-d">{d}</span>
-    </div>
-  )
-}

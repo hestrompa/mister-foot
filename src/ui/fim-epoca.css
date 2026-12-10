@@ -1,0 +1,25 @@
+/* Fim de época: cartão de destaque com o lugar, o rumo (subida, descida, manutenção) e o título. */
+.fim-hero.destaque { flex-direction: row; align-items: center; gap: var(--esp-5); text-align: left; padding: var(--esp-5); border-width: 1px 1px 1px 4px; --rumo: var(--texto-2);
+  background: linear-gradient(100deg, color-mix(in srgb, var(--rumo) 14%, var(--cartao)), var(--cartao) 60%); border-color: var(--linha); border-left-color: var(--rumo); }
+.fim-hero.fim-subida { --rumo: var(--verde); }
+.fim-hero.fim-descida { --rumo: var(--perigo); }
+.fim-hero.fim-campeao { --rumo: var(--aviso); }
+.fim-hero-pos { position: relative; flex: none; display: flex; align-items: center; justify-content: center; width: 112px; height: 112px; border-radius: 50%; border: 3px solid var(--rumo); background: var(--fundo); }
+.fim-hero-n { font-family: var(--letra-titulos); font-weight: 700; font-size: 60px; line-height: 1; color: var(--texto); font-variant-numeric: tabular-nums; }
+.fim-hero-n small { font-size: 0.45em; color: var(--texto-2); }
+.fim-hero-selo { position: absolute; right: -4px; bottom: -4px; width: 38px; height: 38px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--rumo); color: #0c1a12; box-shadow: 0 0 0 3px var(--cartao); }
+.fim-hero-selo .ico { width: 22px; height: 22px; stroke-width: 2.4; }
+.fim-hero-texto { display: flex; flex-direction: column; gap: var(--esp-1); min-width: 0; }
+.fim-hero-texto .pj-cab { text-align: left; }
+.fim-hero-texto h2 { font-family: var(--letra-titulos); font-weight: 700; font-size: clamp(26px, 3.2vw, 38px); text-transform: uppercase; letter-spacing: 0.3px; line-height: 1.05; }
+.fim-hero-texto p { margin: 0; color: var(--texto); font-size: var(--tl-base); }
+.fim-epoca .info-t { display: inline-flex; align-items: center; gap: 6px; }
+.fim-epoca .info-t .ico { width: 15px; height: 15px; color: var(--verde); }
+.fim-epoca .barra-acao .botao .ico { fill: currentColor; stroke-width: 1.4; }
+@media (max-width: 600px) {
+  .fim-hero.destaque { gap: var(--esp-4); padding: var(--esp-4); }
+  .fim-hero-pos { width: 80px; height: 80px; }
+  .fim-hero-n { font-size: 42px; }
+  .fim-hero-selo { width: 30px; height: 30px; }
+  .fim-hero-selo .ico { width: 18px; height: 18px; }
+}

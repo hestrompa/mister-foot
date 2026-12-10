@@ -1,5 +1,5 @@
-.ev-cartao { border-color: #b388ff; }
-.im-etq.ev { background: #b388ff22; color: #c7a6ff; }
+.ev-cartao { border-color: var(--roxo); }
+.im-etq.ev { background: color-mix(in srgb, var(--roxo) 14%, transparent); color: var(--roxo); }
 .ev-tit { margin: 8px 0 4px; font-size: 17px; }
 .ev-texto { margin: 0 0 10px; color: var(--texto-2); line-height: 1.4; }
 .ev-prazo { margin: 8px 0 0; font-size: 12px; }

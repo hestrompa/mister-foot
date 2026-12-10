@@ -13,6 +13,7 @@ import { Emblema } from './Emblema'
 import { Forca } from './Plantel'
 import './carreira.css'
 import { PainelDirecao } from './Direcao'
+import { CabSeccao, Icone, TitCartao } from './icones-clube'
 
 const AVAL: Record<Avaliacao, string> = { superado: 'Superado', cumprido: 'Cumprido', quase: 'Quase', falhado: 'Falhado' }
 
@@ -33,7 +34,7 @@ function BarraConfianca({ valor, limiar }: { valor: number; limiar?: number }) {
         <span className={`cr-${nivel}`} style={{ width: `${Math.round(valor)}%` }} />
         <i style={{ left: `${limiar ?? LIMIAR_DESPEDIMENTO}%` }} title="Despedimento" />
       </div>
-      <span className={`cr-conf-txt cr-t-${nivel}`}>{textoConfianca(valor)} · {Math.round(valor)}/100</span>
+      <span className={`cr-conf-txt cr-t-${nivel}`}><b className="cr-conf-num">{Math.round(valor)}</b><span className="cr-conf-de">/100</span> {textoConfianca(valor)}</span>
     </div>
   )
 }
@@ -68,18 +69,21 @@ export function Carreira({ jogo, atualizar, mudouClube }: { jogo: Jogo; atualiza
   const dinheiroOk = meu.dinheiro >= o.dinheiroMin
   return (
     <div className="carreira">
+      <div className="cr-topo">
       <section className="cartao cr-direcao" aria-label="Direção">
-        <h3 className="sub-tit">Confiança da direção</h3>
+        <TitCartao icone="direcao">Confiança da direção</TitCartao>
         <BarraConfianca valor={st.confianca} limiar={parametros(jogo).limiarDespedir} />
         {st.confianca < LIMIAR_AVISO && <p className="aviso-txt">O teu lugar está em risco. Abaixo de {parametros(jogo).limiarDespedir} a direção despede.</p>}
         <p className="dica">Dificuldade: {nomeDificuldade(jogo)}</p>
         <h3 className="sub-tit">Objetivos da época</h3>
         <ul className="cr-obj">
           <li>
+            <Icone nome="alvo" />
             <span>Liga: <b>{textoObjetivo(o)}</b></span>
             <span className={`cr-t-${sit.nivel}`}>{sit.texto}</span>
           </li>
           <li>
+            <Icone nome="dinheiro" />
             <span>Contas: <b>{o.dinheiroMin > 0 ? `acabar com pelo menos ${euros(o.dinheiroMin)}` : o.dinheiroMin === 0 ? 'não acabar no vermelho' : `não dever mais de ${euros(-o.dinheiroMin)}`}</b></span>
             <span className={dinheiroOk ? 'cr-t-bem' : 'cr-t-mal'}>Hoje: {euros(meu.dinheiro)}</span>
           </li>
@@ -87,24 +91,25 @@ export function Carreira({ jogo, atualizar, mudouClube }: { jogo: Jogo; atualiza
         <p className="nota">A direção esperava o {o.esperado}.º lugar, pelas contas da força do plantel, dos salários e da reputação do clube.</p>
       </section>
 
-      <PainelDirecao jogo={jogo} atualizar={atualizar} />
-
-      <div className="cartoes-info">
-        <div className="cartao info">
+      <div className="cr-lado">
+        <div className="cartao info cr-kpi">
+          <Icone nome="estrela" />
           <span className="info-t">Reputação do treinador</span>
           <span className="info-v">{st.reputacao}/100</span>
           <span className="info-d">clubes até ~{Math.min(100, st.reputacao + 12)} podem chamar-te</span>
         </div>
-        <div className="cartao info">
+        <div className="cartao info cr-kpi">
+          <Icone nome="trofeu" />
           <span className="info-t">Carreira</span>
           <span className="info-v">{st.historico.filter((e) => e.jogos > 0).length} {st.historico.filter((e) => e.jogos > 0).length === 1 ? 'época' : 'épocas'}</span>
           <span className="info-d">{st.historico.filter((e) => e.campeao).length} títulos · {st.historico.filter((e) => e.subiu).length} subidas</span>
         </div>
       </div>
+      </div>
 
       {ofertas.length > 0 && (
         <section aria-label="Ofertas">
-          <h3 className="sub-tit">Ofertas de outros clubes</h3>
+          <CabSeccao icone="aperto" titulo="Ofertas de outros clubes" extra={ofertas.length} />
           <p className="nota">Aceitar muda-te já para o clube novo, com objetivos novos. Valem até à próxima jornada.</p>
           {ofertas.map((of) => (
             <CartaoOferta key={of.clubeId} jogo={jogo} o={of}
@@ -119,14 +124,16 @@ export function Carreira({ jogo, atualizar, mudouClube }: { jogo: Jogo; atualiza
 
       {msgs.length > 0 && (
         <section aria-label="Mensagens da direção">
-          <h3 className="sub-tit">Mensagens</h3>
+          <CabSeccao icone="mensagem" titulo="Mensagens da direção" />
           <ul className="cr-msgs">
-            {msgs.map((m, i) => <li key={i}><span className="ev-min">J{Math.max(1, m.jornada)}</span> {m.texto}</li>)}
+            {msgs.map((m, i) => <li key={i}><span className="cr-msg-j">J{Math.max(1, m.jornada)}</span> <span>{m.texto}</span></li>)}
           </ul>
         </section>
       )}
 
-      <h3 className="sub-tit">Histórico</h3>
+      <PainelDirecao jogo={jogo} atualizar={atualizar} />
+
+      <CabSeccao icone="livro" titulo="Histórico" />
       <div className="tabela-wrap">
         <table className="tabela">
           <thead><tr><th>Época</th><th>Clube</th><th className="esconde-m">Objetivo</th><th className="num">Pos.</th><th>Resultado</th></tr></thead>
@@ -172,7 +179,7 @@ export function Despedido({ jogo, atualizar, mudouClube }: { jogo: Jogo; atualiz
         <h2>Foste despedido do {jogo.mundo.clubes[jogo.clubeId].nome}</h2>
         <p>{d.motivo}</p>
       </div>
-      <h3 className="sub-tit">Clubes que te querem</h3>
+      <CabSeccao icone="aperto" titulo="Clubes que te querem" extra={d.ofertas.length} />
       <p className="nota">Escolhe o próximo desafio. A época continua no clube novo.</p>
       {d.ofertas.map((o) => (
         <CartaoOferta key={o.clubeId} jogo={jogo} o={o} aceitar={() => { if (aceitarOferta(jc, o.clubeId)) { atualizar(jogo); mudouClube() } }} />
