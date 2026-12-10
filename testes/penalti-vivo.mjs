@@ -4,6 +4,7 @@
 import { mkdirSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { join } from 'node:path'
+import { irSep } from './nav.mjs'
 const require = createRequire(import.meta.url)
 const { chromium } = require('playwright')
 const URL_BASE = process.argv[2] || 'http://localhost:4173/'
@@ -26,7 +27,7 @@ try {
   await page.locator('button.cartao.clube').first().click()
   await page.getByRole('button', { name: 'Assinar contrato' }).click()
   for (let j = 1; j <= MAX && !ok; j++) {
-    await page.getByRole('button', { name: 'Jogo', exact: true }).click().catch(() => {})
+    await irSep(page, 'Jogo').catch(() => {})
     const jogar = page.getByRole('button', { name: 'Jogar jornada' })
     await jogar.waitFor({ timeout: 15000 })
     await jogar.click()

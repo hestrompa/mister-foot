@@ -4,6 +4,7 @@
 import { mkdirSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { join } from 'node:path'
+import { irSep } from './nav.mjs'
 
 const require = createRequire(import.meta.url)
 const { chromium } = require('playwright')
@@ -87,7 +88,7 @@ try {
     await page.getByRole('button', { name: 'Jogar jornada' }).waitFor({ timeout: 10000 })
     await page.getByRole('region', { name: 'Pré-época' }).waitFor({ timeout: 5000 })
     await foto('3a-jogo.png')
-    await page.getByRole('button', { name: 'Plantel', exact: true }).click()
+    await irSep(page, 'Plantel')
     await page.locator('table.plantel').first().waitFor({ timeout: 10000 })
   })
 
@@ -110,7 +111,7 @@ try {
   })
 
   await passo('separador Clube mostra "Estádio"', async () => {
-    await page.getByRole('button', { name: 'Clube', exact: true }).or(page.getByRole('tab', { name: 'Clube', exact: true })).first().click()
+    await irSep(page, 'Clube')
     await page.getByText('Estádio').first().waitFor({ timeout: 5000 })
   })
 
@@ -165,7 +166,7 @@ try {
   })
 
   await passo('editar nome, sigla e emblema do clube', async () => {
-    await page.getByRole('button', { name: 'Clube', exact: true }).click()
+    await irSep(page, 'Clube')
     await page.getByRole('button', { name: 'Editar nome, cores e emblema' }).click()
     const f = page.locator('.ed-clube')
     await f.getByLabel('Nome do clube').fill('Mister Futebol Clube')
@@ -179,7 +180,7 @@ try {
   })
 
   await passo('separador Divisões com 18 linhas', async () => {
-    await page.getByRole('button', { name: 'Divisões', exact: true }).or(page.getByRole('tab', { name: 'Divisões', exact: true })).first().click()
+    await irSep(page, 'Divisões')
     await page.locator('table tbody tr').first().waitFor({ timeout: 5000 })
     const n = await page.locator('table tbody tr').count()
     esperar(n === 18, `esperava 18 linhas, encontrei ${n}`)
@@ -193,7 +194,7 @@ try {
     const n = await page.locator('table tbody tr').count()
     esperar(n === 18, `Espanha 2.ª: esperava 18 clubes, encontrei ${n}`)
     await foto('4c-espanha.png')
-    await page.getByRole('button', { name: 'Classificação', exact: true }).or(page.getByRole('tab', { name: 'Classificação', exact: true })).first().click()
+    await irSep(page, 'Classificação')
     await page.locator('nav[aria-label="Países"] button', { hasText: 'Inglaterra' }).click()
     await page.locator('table.classificacao tbody tr').first().waitFor({ timeout: 5000 })
     const m = await page.locator('table.classificacao tbody tr').count()
@@ -205,7 +206,7 @@ try {
   })
 
   await passo('separador Carreira: confiança, objetivos e histórico', async () => {
-    await page.getByRole('button', { name: /^Carreira/ }).first().click()
+    await irSep(page, 'Carreira')
     await page.getByText('Confiança da direção').first().waitFor({ timeout: 5000 })
     await page.getByText(/Liga: /).first().waitFor({ timeout: 5000 })
     await page.getByText('Dificuldade: Normal').waitFor({ timeout: 3000 })
@@ -215,7 +216,7 @@ try {
   })
 
   await passo('mercado: fazer oferta e pôr um jogador em leilão', async () => {
-    await page.getByRole('button', { name: /^Mercado/ }).first().click()
+    await irSep(page, 'Mercado')
     await page.getByText('Mercado aberto').first().waitFor({ timeout: 5000 })
     await page.getByLabel('Divisão').selectOption('4')
     await page.getByLabel('Ordenar por atributo').selectOption('rem')
@@ -276,7 +277,7 @@ try {
   })
 
   await passo('separador Staff: treino, foco e contratar', async () => {
-    await page.getByRole('button', { name: 'Staff', exact: true }).click()
+    await irSep(page, 'Staff')
     await page.getByRole('region', { name: 'Treinador adjunto' }).waitFor({ timeout: 5000 })
     await page.getByRole('radio', { name: 'Médios' }).click()
     await page.getByText(/médios evoluem mais depressa/).waitFor({ timeout: 5000 })
@@ -301,7 +302,7 @@ try {
   })
 
   await passo('separador Balneário: ambiente, capitão, promessa e médico', async () => {
-    await page.getByRole('button', { name: /^Balneário/ }).click()
+    await irSep(page, 'Balneário')
     await page.getByRole('region', { name: 'Ambiente' }).waitFor({ timeout: 5000 })
     await page.getByRole('region', { name: 'Departamento médico' }).waitFor({ timeout: 5000 })
     await page.locator('.bn-tabela').getByRole('button', { name: 'Prometer' }).last().click()
@@ -314,14 +315,13 @@ try {
 
   await passo('recarregar mantém a carreira', async () => {
     await page.reload({ waitUntil: 'networkidle' })
-    const plantel = page.getByRole('button', { name: 'Plantel', exact: true }).or(page.getByRole('tab', { name: 'Plantel', exact: true })).first()
-    await plantel.waitFor({ timeout: 10000 })
-    if (!(await page.locator('table.plantel').count())) await plantel.click()
+    await page.locator('.seccoes').waitFor({ timeout: 10000 })
+    if (!(await page.locator('table.plantel').count())) await irSep(page, 'Plantel')
     await page.locator('table.plantel').first().waitFor({ timeout: 5000 })
   })
 
   await passo('conferência de imprensa antes da 1.ª jornada', async () => {
-    await page.getByRole('button', { name: 'Jogo', exact: true }).click()
+    await irSep(page, 'Jogo')
     const conf = page.locator('.im-conf')
     await conf.waitFor({ timeout: 5000 })
     await foto('5c-conferencia.png')
@@ -339,7 +339,7 @@ try {
   })
 
   await passo('plano de jogo e relatório do olheiro no pré-jogo', async () => {
-    await page.getByRole('button', { name: 'Jogo', exact: true }).click()
+    await irSep(page, 'Jogo')
     const plano = page.getByTestId('plano-jogo')
     await plano.waitFor({ timeout: 5000 })
     await page.getByTestId('relatorio').waitFor({ timeout: 5000 })
@@ -361,7 +361,7 @@ try {
   })
 
   await passo('campo tático: arrastar um médio para trás e para a frente', async () => {
-    await page.getByRole('button', { name: 'Jogo', exact: true }).click()
+    await irSep(page, 'Jogo')
     const ct = page.locator('.campo-tatico').first()
     await ct.waitFor({ timeout: 5000 })
     const form = await ct.locator('.ct-form').textContent()
@@ -376,7 +376,7 @@ try {
   })
 
   await passo('jogar jornada ao vivo a 2x', async () => {
-    await page.getByRole('button', { name: 'Jogo', exact: true }).click()
+    await irSep(page, 'Jogo')
     await page.getByRole('button', { name: 'Jogar jornada' }).click()
     await page.getByRole('button', { name: '2x' }).click()
     await page.getByTestId('campo-vivo').or(page.getByTestId('repeticao')).first().waitFor({ timeout: 8000 })
@@ -521,15 +521,15 @@ try {
     await foto('8a-conferencia-depois.png')
     await flash.locator('.im-opcao').first().click()
     esperar(await page.locator('.im-flash').count() === 0, 'a conferência depois do jogo não fechou')
-    await page.getByRole('button', { name: 'Classificação', exact: true }).click()
+    await irSep(page, 'Classificação')
     await foto('8-classificacao.png')
-    await page.getByRole('button', { name: 'Calendário', exact: true }).click()
+    await irSep(page, 'Calendário')
     await page.locator('.res-V, .res-E, .res-D').first().waitFor({ timeout: 5000 })
-    await page.getByRole('button', { name: 'Jogo', exact: true }).click()
+    await irSep(page, 'Jogo')
   })
 
   await passo('ficha do jogo 1: táticas e onzes das duas equipas', async () => {
-    await page.getByRole('button', { name: 'Calendário', exact: true }).click()
+    await irSep(page, 'Calendário')
     await page.locator('.calendario tr.clicavel').first().click()
     await page.locator('.ficha').waitFor({ timeout: 5000 })
     const onzes = await page.locator('.fi-onze .fi-lista:not(.fi-sup) li').count()
@@ -537,24 +537,24 @@ try {
     esperar(await page.locator('.fi-tatica').count() === 2, 'falta a tática de uma das equipas')
     await foto('8b-ficha-jogo.png')
     await page.getByRole('button', { name: 'Voltar', exact: true }).click()
-    await page.getByRole('button', { name: 'Jogo', exact: true }).click()
+    await irSep(page, 'Jogo')
   })
 
   await passo('notícias da jornada e história (recordes, rivais)', async () => {
-    await page.getByRole('button', { name: /^Imprensa( \(\d+\))?$/ }).click()
+    await irSep(page, 'Imprensa')
     await page.locator('.im-noticia').first().waitFor({ timeout: 5000 })
     const n = await page.locator('.im-noticia').count()
     esperar(n >= 2, `esperava notícias da jornada e da conferência (vi ${n})`)
     await page.getByTestId('adeptos').waitFor({ timeout: 5000 })
     await foto('8c-noticias.png')
-    await page.getByRole('button', { name: 'História', exact: true }).click()
+    await irSep(page, 'História')
     await page.locator('.historia').waitFor({ timeout: 5000 })
     const rivais = await page.locator('.historia table').first().locator('tbody tr').count()
     esperar(rivais >= 4, `esperava os rivais da região (vi ${rivais})`)
     const cq = await page.locator('.lista-conquistas .conquista').count()
     esperar(cq >= 15, `esperava a lista de conquistas (vi ${cq})`)
     await foto('8d-historia.png')
-    await page.getByRole('button', { name: 'Jogo', exact: true }).click()
+    await irSep(page, 'Jogo')
   })
 
   await passo('dicas de primeiros passos fecham-se', async () => {
@@ -591,7 +591,7 @@ try {
     const seps = ['Plantel', 'Balneário', 'Staff', 'Mercado', 'Taça', 'Europa', 'Classificação', 'Calendário', 'Clube', 'Carreira', 'Divisões', 'Imprensa', 'História', 'Jogo']
     const largos = []
     for (const [i, nome] of seps.entries()) {
-      await page.getByRole('button', { name: new RegExp(`^${nome}( \\(\\d+\\))?$`) }).click()
+      await irSep(page, nome)
       await page.waitForTimeout(150)
       await foto(`11-${i + 1}-telemovel-${nome.normalize('NFD').replace(/[^a-zA-Z]/g, '').toLowerCase()}.png`)
       const { sw, iw } = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, iw: window.innerWidth }))
@@ -629,7 +629,7 @@ try {
       await page.getByRole('button', { name: 'Continuar', exact: true }).click()
       await page.getByText(/Jornada 4 de/).waitFor({ timeout: 5000 })
     }
-    await page.getByRole('button', { name: /^Taça/ }).click()
+    await irSep(page, 'Taça')
     await page.getByText('Notícias da taça').waitFor({ timeout: 5000 })
     const jogados = await page.locator('.taca-jogo').count()
     esperar(jogados >= 8, `esperava jogos da taça no quadro, vi ${jogados}`)
@@ -641,7 +641,7 @@ try {
   })
 
   await passo('Europa: grupos das duas provas, jornadas já jogadas e notícias', async () => {
-    await page.getByRole('button', { name: /^Europa/ }).click()
+    await irSep(page, 'Europa')
     await page.getByText('Notícias da Europa').waitFor({ timeout: 5000 })
     const grupos = await page.locator('.eu-grupo').count()
     esperar(grupos === 4, `esperava 4 grupos, vi ${grupos}`)
@@ -654,7 +654,7 @@ try {
     await foto('13b-europa-telemovel.png')
     const { sw, iw } = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, iw: window.innerWidth }))
     esperar(sw <= iw + 1, `scrollWidth ${sw} > innerWidth ${iw}`)
-    await page.getByRole('button', { name: 'Calendário' }).click()
+    await irSep(page, 'Calendário')
     await foto('13c-calendario-telemovel.png')
   })
 
@@ -686,7 +686,7 @@ try {
     await foto('14a-acontecimento.png')
     await ev.getByRole('button', { name: /Aceitar o dinheiro/ }).click()
     await ev.waitFor({ state: 'detached', timeout: 5000 })
-    await page.getByRole('button', { name: 'História', exact: true }).click()
+    await irSep(page, 'História')
     await page.getByText('Momentos da carreira').waitFor({ timeout: 5000 })
     await foto('14b-momentos.png')
     const pt = page.getByTestId('panteao')
@@ -696,7 +696,7 @@ try {
     await pt.getByRole('button', { name: /Retirar a camisola/ }).first().click()
     await pt.getByText(/retirada em/).waitFor({ timeout: 3000 })
     await foto('14c-panteao.png')
-    await page.getByRole('button', { name: /^Carreira/ }).click()
+    await irSep(page, 'Carreira')
     const ds = page.getByTestId('desafios')
     await ds.scrollIntoViewIfNeeded()
     await ds.locator('.ds-livre', { hasText: 'Invencíveis' }).getByRole('button', { name: 'Aceitar desafio' }).click()
@@ -720,7 +720,7 @@ try {
       localStorage.setItem('mister-foot:jogo', JSON.stringify(j))
     })
     await page.reload()
-    await page.getByRole('button', { name: 'Jogo', exact: true }).click()
+    await irSep(page, 'Jogo')
     const ct = page.getByTestId('cartas-treino')
     await ct.waitFor({ timeout: 5000 }).catch(async (e) => { await page.screenshot({ path: `${OUT}/14e-erro.png`, fullPage: true }); throw e })
     await ct.scrollIntoViewIfNeeded()
@@ -796,7 +796,8 @@ try {
     await p3.locator('button.cartao.clube').first().click()
     await p3.getByRole('button', { name: 'Sign contract' }).click()
     await p3.getByRole('button', { name: 'Play matchday' }).waitFor({ timeout: 10000 })
-    await p3.getByRole('button', { name: 'Squad', exact: true }).click()
+    await irSep(p3, 'Plantel')
+    await p3.getByRole('button', { name: 'Squad', exact: true }).waitFor({ timeout: 5000 })
     await p3.waitForTimeout(300)
     await p3.screenshot({ path: join(OUT, '17-ingles.png') })
     await p3.getByRole('button', { name: 'Menu' }).click()

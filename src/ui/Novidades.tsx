@@ -5,6 +5,7 @@ export const NOVIDADES: { data: string; itens: string[] }[] = [
   {
     data: '10/12',
     itens: [
+      'Navegação nova: 5 secções (Jogo, Equipa, Competições, Clube, Mister) em vez de 14 separadores. No PC ficam numa linha com os separadores da secção ao lado; no telemóvel há uma barra em baixo com ícones, e os avisos (propostas, notícias, jogo da taça) aparecem na secção. Títulos e marcadores com letra própria.',
       'Aspeto mais limpo: no separador Jogo os nomes do onze já não são cortados (nota e força numa só linha), os cartões do Clube ficam em grelha certa, os separadores no telemóvel mostram que há mais para a direita e acompanham o que escolhes, e todas as listas de escolha têm o mesmo aspeto.',
       'Teclado e acessibilidade: anel de foco visível ao navegar com Tab e menos animações para quem pediu "reduzir movimento" no sistema.',
     ],

@@ -14,8 +14,21 @@
   --f-baixa: #f59e51;
   --f-fraca: #e5675c;
   --gx: clamp(12px, 2.5vw, 40px);
+  /* Tokens partilhados (renovação da UI, 2026-12-10). Usar estes em vez de valores soltos. */
+  --texto-3: #7d9387;
+  --perigo: var(--f-fraca);
+  --info: #6fa8ff;
+  --raio-1: 6px; --raio-2: 8px; --raio-3: 12px;
+  --esp-1: 4px; --esp-2: 8px; --esp-3: 12px; --esp-4: 16px; --esp-5: 24px; --esp-6: 32px;
+  --tl-xs: 12px; --tl-s: 13px; --tl-m: 14px; --tl-base: 16px; --tl-l: 18px; --tl-xl: 22px; --tl-xxl: 32px;
+  --peso-normal: 400; --peso-medio: 600; --peso-forte: 750;
+  --letra: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --letra-titulos: 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif;
+  --icone: 18px;
+  --sombra-1: 0 1px 2px rgb(0 0 0 / 0.3);
+  --dur-rapida: 0.15s; --dur-media: 0.25s;
   color-scheme: dark;
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-family: var(--letra);
   color: var(--texto);
   background: var(--fundo);
   line-height: 1.4;
@@ -533,3 +546,17 @@ select:hover { border-color: var(--verde-escuro); }
 }
 /* Números alinhados em marcadores e tabelas. */
 .mj-golos, .info-v, .topo-dinheiro { font-variant-numeric: tabular-nums; }
+
+/* Letra de títulos e marcadores (Barlow Condensed, SIL OFL 1.1, ficheiros em src/assets/fontes). */
+@font-face { font-family: 'Barlow Condensed'; font-weight: 600; font-display: swap; src: url('./assets/fontes/barlow-condensed-latin-600-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Barlow Condensed'; font-weight: 700; font-display: swap; src: url('./assets/fontes/barlow-condensed-latin-700-normal.woff2') format('woff2'); }
+.titulo-marca, .logo h1, .shell > .clube-topo .topo-info h2, .mj-golos, .topo-dinheiro { font-family: var(--letra-titulos); letter-spacing: 0.2px; }
+.logo h1 { font-size: 52px; font-weight: 700; letter-spacing: 0; }
+.shell > .clube-topo .topo-info h2 { font-weight: 700; font-size: 24px; }
+.topo-dinheiro { font-size: 22px; font-weight: 700; }
+.mj-golos { font-weight: 700; }
+@media (max-width: 640px) {
+  .shell > .clube-topo .topo-info h2 { font-size: 19px; }
+  .topo-dinheiro, .shell > .clube-topo .topo-dinheiro { font-size: 17px; }
+  .topo-menu { padding: 5px 9px; font-size: 13px; }
+}

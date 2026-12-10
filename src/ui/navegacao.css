@@ -1,0 +1,38 @@
+/* Navegação: secções + separadores da secção. PC: uma linha. Telemóvel: secções numa barra em baixo. */
+.shell > .nav-linha { flex: none; display: flex; align-items: stretch; gap: var(--esp-3); padding: 0 var(--gx); border-bottom: 1px solid var(--linha); min-width: 0; }
+.seccoes { display: flex; gap: 2px; flex: none; }
+.seccoes button { position: relative; display: inline-flex; align-items: center; gap: 8px; background: none; border: none; border-bottom: 3px solid transparent; padding: 9px 12px; color: var(--texto-2); font-weight: 650; white-space: nowrap; transition: color .15s, border-color .15s; }
+.seccoes button svg { width: var(--icone); height: var(--icone); fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.seccoes button:hover { color: var(--texto); }
+.seccoes button.ativo { color: var(--texto); border-bottom-color: var(--verde); }
+.seccoes button.ativo svg { stroke: var(--verde); }
+.sec-conta, .sub-conta { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--aviso); color: #1d1500; font-size: 12px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; line-height: 1; font-variant-numeric: tabular-nums; }
+.sub-conta { margin-left: 6px; background: var(--linha); color: var(--texto); }
+.nav-linha > .sub-nav { flex: 1 1 auto; min-width: 0; border-bottom: none; margin: 0; padding-left: var(--esp-3); border-left: 1px solid var(--linha); align-self: center; }
+.nav-linha > .sub-nav button { padding-top: 7px; padding-bottom: 7px; border-bottom-width: 2px; font-weight: 600; }
+.topo-menu { padding: 6px 12px; font-size: 14px; }
+
+/* Ecrãs médios: secções em cima, separadores numa segunda linha. */
+@media (max-width: 1180px) {
+  .shell > .nav-linha { flex-wrap: wrap; row-gap: 0; }
+  .nav-linha > .seccoes { width: 100%; }
+  .nav-linha > .sub-nav { padding-left: 0; border-left: none; flex-basis: 100%; border-top: 1px solid var(--linha); }
+}
+/* Telemóvel: barra de secções fixa em baixo, com ícone e nome; separadores em cima. */
+@media (max-width: 720px) {
+  .shell > .nav-linha { display: contents; }
+  .shell > .nav-linha > .sub-nav { order: 1; flex: none; padding: 0 var(--gx); border-top: none; border-bottom: 1px solid var(--linha); }
+  .shell > .conteudo { order: 2; }
+  .shell > .nav-linha > .seccoes { order: 3; flex: none; width: 100%; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0; background: var(--fundo-2); border-top: 1px solid var(--linha); padding-bottom: env(safe-area-inset-bottom); }
+  .seccoes button { flex-direction: column; gap: 2px; padding: 7px 2px 6px; font-size: 12px; border-bottom: none; border-top: 3px solid transparent; min-height: 52px; justify-content: center; min-width: 0; }
+  .seccoes button.ativo { border-top-color: var(--verde); }
+  .seccoes button svg { width: 22px; height: 22px; }
+  .sec-nome { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+  .sec-conta { position: absolute; top: 4px; left: calc(50% + 6px); }
+  .shell .barra-acao { padding-bottom: 8px; }
+}
+.sec-curto { display: none; }
+@media (max-width: 720px) {
+  .seccoes button:has(.sec-curto) .sec-nome { display: none; }
+  .sec-curto { display: inline; }
+}

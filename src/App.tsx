@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { forcaClube, gerarMundo } from './core/mundo'
 import { divisoesDoPais, nivelDivisao, nomeDivisao, PAISES, PAISES_ESTRANGEIROS, paisDivisao, paisesDoMundo } from './core/ligas'
 import { salariosPorJornada } from './core/financas'
@@ -62,9 +62,16 @@ import { avancarPanteao } from './core/panteao'
 import { avancarDesafios } from './core/desafios'
 import { ofertasValidas as ofertasValidasDe } from './core/direcao'
 import { EditarClube } from './ui/EditarClube'
+import { Navegacao, type Seccao } from './ui/Navegacao'
 import { AvisoDirecao, Carreira, Despedido, despedido, ofertasPendentes } from './ui/Carreira'
 
 type Ecra = 'inicio' | 'escolher' | 'jogo'
+const SECCAO_DE: Record<Separador, Seccao> = {
+  jogo: 'jogo', calendario: 'jogo', plantel: 'equipa', balneario: 'equipa', staff: 'equipa', mercado: 'equipa',
+  classificacao: 'competicoes', divisoes: 'competicoes', taca: 'competicoes', europa: 'competicoes',
+  clube: 'clube', carreira: 'mister', noticias: 'mister', historia: 'mister',
+}
+const PRIMEIRO: Record<Seccao, Separador> = { jogo: 'jogo', equipa: 'plantel', competicoes: 'classificacao', clube: 'clube', mister: 'carreira' }
 type Separador = 'jogo' | 'plantel' | 'balneario' | 'staff' | 'mercado' | 'taca' | 'europa' | 'classificacao' | 'calendario' | 'clube' | 'carreira' | 'divisoes' | 'noticias' | 'historia'
 
 export default function App() {
@@ -280,6 +287,8 @@ function Principal({ jogo, sair, atualizar }: { jogo: Jogo; sair: () => void; at
   const [div, setDiv] = useState(meu.divisao)
   const [verClube, setVerClube] = useState<number | null>(null)
   const [editar, setEditar] = useState<number | null>(null)
+  const ultimoSep = useRef<Partial<Record<Seccao, Separador>>>({})
+  const irPara = (k: Separador) => { ultimoSep.current[SECCAO_DE[k]] = k; setSep(k); setVerClube(null); setEditar(null) }
   const [aoVivo, setAoVivo] = useState<string | null>(null)
   const [tacaVivo, setTacaVivo] = useState<string | null>(null)
   const pendTaca = meuJogoPendente(jogo as JogoComTaca)
@@ -413,6 +422,7 @@ function Principal({ jogo, sair, atualizar }: { jogo: Jogo; sair: () => void; at
         <span className="topo-det">{nomeDivisao(mundo, meu.divisao)} · Época {mundo.epoca}/{String(mundo.epoca + 1).slice(2)} · Mister {jogo.treinador} · Nível {nivelMister(estadoMetas(jogo).xp).nivel}</span>
       </div>
       <div className="topo-dinheiro" title="Dinheiro em caixa">{euros(meu.dinheiro)}</div>
+      <button className="botao fantasma topo-menu" onClick={sair}>Menu</button>
     </header>
   )
 
@@ -468,12 +478,19 @@ function Principal({ jogo, sair, atualizar }: { jogo: Jogo; sair: () => void; at
   return (
     <div className="ecra jogo shell" data-sep={sep}>
       {cabecalho}
-      <nav className="separadores principal-nav" aria-label="Separadores do clube">
-        {([['jogo', 'Jogo'], ['plantel', 'Plantel'], ['balneario', conflitosPendentes(jogo) ? `Balneário (${conflitosPendentes(jogo)})` : 'Balneário'], ['staff', descobertasNovas(jogo.mundo, jogo.clubeId) ? `Staff (${descobertasNovas(jogo.mundo, jogo.clubeId)})` : 'Staff'], ['mercado', `Mercado${propostasPendentes(jogo) ? ` (${propostasPendentes(jogo)})` : ''}`], ['taca', pendTaca ? 'Taça (!)' : 'Taça'], ['europa', pendEu ? 'Europa (!)' : 'Europa'], ['classificacao', 'Classificação'], ['calendario', 'Calendário'], ['clube', 'Clube'], ['carreira', `Carreira${ofertasPendentes(jogo) ? ` (${ofertasPendentes(jogo)})` : ''}`], ['divisoes', 'Divisões'], ['noticias', `Imprensa${noticiasPorLer(jogo) ? ` (${noticiasPorLer(jogo)})` : ''}`], ['historia', 'História']] as [Separador, string][]).map(([k, t]) => (
-          <button key={k} className={sep === k ? 'ativo' : ''} aria-current={sep === k ? 'page' : undefined} onClick={(e) => { setSep(k); setVerClube(null); setEditar(null); e.currentTarget.scrollIntoView({ block: 'nearest', inline: 'nearest' }) }}>{t}</button>
-        ))}
-        <button className="sair" onClick={sair}>Menu</button>
-      </nav>
+      <Navegacao<Separador>
+        seccoes={[
+          { s: 'jogo', subs: [{ k: 'jogo', t: 'Próximo jogo', n: pendTaca || pendEu ? '!' : undefined }, { k: 'calendario', t: 'Calendário' }] },
+          { s: 'equipa', subs: [{ k: 'plantel', t: 'Plantel' }, { k: 'balneario', t: 'Balneário', n: conflitosPendentes(jogo) }, { k: 'staff', t: 'Staff', n: descobertasNovas(jogo.mundo, jogo.clubeId) }, { k: 'mercado', t: 'Mercado', n: propostasPendentes(jogo) }] },
+          { s: 'competicoes', subs: [{ k: 'classificacao', t: 'Classificação' }, { k: 'divisoes', t: 'Divisões' }, { k: 'taca', t: 'Taça', n: pendTaca ? '!' : undefined }, { k: 'europa', t: 'Europa', n: pendEu ? '!' : undefined }] },
+          { s: 'clube', subs: [{ k: 'clube', t: 'Clube' }] },
+          { s: 'mister', subs: [{ k: 'carreira', t: 'Carreira', n: ofertasPendentes(jogo) }, { k: 'noticias', t: 'Imprensa', n: noticiasPorLer(jogo) }, { k: 'historia', t: 'História' }] },
+        ]}
+        seccao={SECCAO_DE[sep]}
+        sep={sep}
+        irSeccao={(s) => { irPara(s === 'jogo' || s === SECCAO_DE[sep] ? PRIMEIRO[s] : ultimoSep.current[s] ?? PRIMEIRO[s]) }}
+        irSep={irPara}
+      />
 
       <main className="conteudo">
 

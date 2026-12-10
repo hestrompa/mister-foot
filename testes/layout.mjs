@@ -5,6 +5,7 @@ import { mkdirSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
+import { irSep, SEPARADORES } from './nav.mjs'
 
 const require = createRequire(import.meta.url)
 const { chromium } = require('playwright')
@@ -37,12 +38,12 @@ const medir = () => page.evaluate(() => {
   return { sh: d.scrollHeight, ih: innerHeight, sw: d.scrollWidth, iw: innerWidth }
 })
 // Cada separador em cada tamanho: a página nunca faz scroll; regista quanto o conteúdo transborda.
-const SEPS = ['Jogo', 'Plantel', 'Balneário', 'Staff', 'Mercado', 'Taça', 'Europa', 'Classificação', 'Calendário', 'Clube', 'Carreira', 'Divisões', 'Imprensa', 'História']
+const SEPS = SEPARADORES
 const transborda = []
 for (const [nome, w, h] of TAMANHOS) {
   await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(150)
   for (const sep of SEPS) {
-    await page.locator('.principal-nav button').filter({ hasText: new RegExp(`^${sep}( \\(.*\\))?$`) }).first().click()
+    await irSep(page, sep)
     await page.waitForTimeout(120)
     const m = await medir()
     const c = await page.evaluate(() => { const e = document.querySelector('.conteudo'); return e ? e.scrollHeight - e.clientHeight : -1 })
@@ -55,7 +56,7 @@ for (const [nome, w, h] of TAMANHOS) {
     if (m.sh > m.ih + 1 || m.sw > m.iw + 1 || tapa) falhas.push(`${nome} ${sep}: página ${m.sw}x${m.sh} em ${m.iw}x${m.ih}${tapa ? ' barra fora do ecrã' : ''}`)
     transborda.push(`${nome.padEnd(16)} ${sep.padEnd(14)} conteúdo a mais: ${c}px`)
   }
-  await page.locator('.principal-nav button').filter({ hasText: /^Jogo/ }).first().click()
+  await irSep(page, 'Jogo')
 }
 if (process.env.DETALHE) console.log(transborda.join('\n'))
 await page.setViewportSize({ width: 1280, height: 800 })

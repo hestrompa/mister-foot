@@ -61,6 +61,9 @@ export const DIC: Record<string, string> = {
   'Voltar': 'Back',
   // Separadores
   'Jogo': 'Match',
+  'Próximo jogo': 'Next match',
+  'Competições': 'Competitions',
+  'Provas': 'Comps',
   'Plantel': 'Squad',
   'Balneário': 'Dressing room',
   'Staff': 'Staff',

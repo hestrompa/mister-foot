@@ -5,6 +5,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { join } from 'node:path'
+import { irSep } from './nav.mjs'
 
 const require = createRequire(import.meta.url)
 const { chromium } = require('playwright')
@@ -103,7 +104,7 @@ try {
             const b = page.getByRole('button', { name: new RegExp(`^${s}( \\((\\d+|!)\\))?$`) })
             if (await visivel(b)) await clicar(b)
           }
-          await clicar(page.getByRole('button', { name: 'Jogo', exact: true }))
+          await irSep(page, 'Jogo')
         }
         continue
       }
