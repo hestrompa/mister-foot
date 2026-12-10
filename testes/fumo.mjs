@@ -762,7 +762,7 @@ try {
     await espacos.waitFor({ timeout: 5000 })
     esperar((await espacos.getByTestId('espaco-1').textContent()).includes(clube), 'espaço 1 sem a carreira')
     esperar((await espacos.getByTestId('espaco-2').textContent()).includes('Em uso'), 'espaço 2 não está em uso')
-    await page.getByText('A carreira atual fica guardada no espaço 3.').waitFor({ timeout: 3000 })
+    await page.getByText('O jogo novo fica no espaço 3; a carreira atual continua no espaço 2.').waitFor({ timeout: 3000 })
     await page.getByPlaceholder('Mister').fill('Outro')
     await page.getByPlaceholder('aleatória').fill('4242')
     await page.locator('label.dif').filter({ hasText: 'Difícil' }).click()

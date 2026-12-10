@@ -63,7 +63,9 @@ function estadoMeu(jogo: JogoComTaca, r: RondaTaca): { cls: string; txt: string 
   if (p) {
     if (!p.jogada) return { cls: 'proximo', txt: 'por jogar' }
     const passou = vencedorDe(p) === jogo.clubeId
-    return { cls: passou ? 'passou' : 'caiu', txt: `${passou ? 'passou' : 'caiu'} ${textoResultado(p)}` }
+    // Resultado do ponto de vista do meu clube (golos meus primeiro), como na ficha do jogo.
+    const q = p.foraId === jogo.clubeId ? { ...p, golos: [p.golos[1], p.golos[0]] as [number, number], penaltis: p.penaltis ? [p.penaltis[1], p.penaltis[0]] as [number, number] : p.penaltis } : p
+    return { cls: passou ? 'passou' : 'caiu', txt: `${passou ? 'passou' : 'caiu'} ${textoResultado(q)}` }
   }
   if (r.isentos.includes(jogo.clubeId)) return { cls: 'isento', txt: 'isento' }
   return { cls: '', txt: r.jogada ? 'jogada' : r.jogos.length ? 'sorteada' : `após J${r.aposJornada}` }

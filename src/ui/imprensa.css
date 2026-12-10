@@ -63,3 +63,4 @@ td.hi-meu { color: var(--verde); font-weight: 700; }
 div.imprensa > .cs-cab { margin: var(--esp-3) 0 var(--esp-1); }
 div.imprensa > .im-conf, .imprensa > .im-gala, .imprensa > .im-adeptos { margin-bottom: 0; }
 @media (max-width: 720px) { .im-noticias { grid-template-columns: minmax(0, 1fr); } }
+.im-mais { align-self: center; }

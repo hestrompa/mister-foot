@@ -26,3 +26,16 @@ describe('repararEscalacao', () => {
     expect(rep.titulares[0]).toBe(gr)
   })
 })
+
+describe('repararEscalacao com buracos no onze', () => {
+  it('só 10 titulares (um saiu do clube): escala de novo um onze válido', () => {
+    const mundo = gerarMundo(113)
+    const clubeId = mundo.divisoes[0].clubes[0]
+    const jogo = { mundo, epoca: novaEpoca(mundo, 1), clubeId, treinador: 'T' } as Jogo
+    const esc = escalarAuto(mundo, clubeId, new Set())
+    const mal = { ...esc, titulares: esc.titulares.filter((_, i) => i !== 5), suplentes: [] }
+    expect(validarEscalacao(jogo, mal, new Set())).toBe('O onze tem de ter 11 jogadores.')
+    const rep = repararEscalacao(jogo, mal, new Set())!
+    expect(validarEscalacao(jogo, rep, new Set())).toBeNull()
+  })
+})

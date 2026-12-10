@@ -1,6 +1,6 @@
 // Formação: jovens das camadas jovens de cada clube, gerados com semente.
 import { nivelDe } from './ligas'
-import type { Rng } from './rng'
+import { createRng, type Rng } from './rng'
 import { efeitoAcademia } from './academia'
 import { definirPersonalidade } from './personalidade'
 import { forcaClube, salarioDe, valorDe } from './mundo'
@@ -51,9 +51,16 @@ export function gerarJunior(mundo: Mundo, rng: Rng, clubeId: number): Jogador {
   // assim não há efeito de bola de neve nas divisões de baixo.
   const nivel = c.reputacao / 1.15 - 3
   const potencial = clamp(Math.round(nivel + ac.potencial + rng.normal(0, 7) + (perola ? rng.int(10, 25) : 0)), forca + 3, 99)
+  // Nome curto que ainda não exista no plantel do clube.
+  const usados = new Set(c.plantel.map((pid) => mundo.jogadores[pid]?.curto))
+  let n = nome(rng)
+  if (usados.has(n.curto)) {
+    const r2 = createRng((id * 2654435761) >>> 0 || 1)
+    for (let t = 0; t < 12 && usados.has(n.curto); t++) n = nome(r2)
+  }
   const j: Jogador = {
     id,
-    ...nome(rng),
+    ...n,
     posicao: posicao(rng),
     idade,
     forca,

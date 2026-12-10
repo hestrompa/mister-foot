@@ -31,6 +31,7 @@
 .mt-carta select { max-width: 100%; min-width: 0; background: var(--fundo); color: var(--texto); border: 1px solid var(--linha); border-radius: 8px; padding: 6px 8px; }
 .mt-series > span { display: inline-flex; align-items: center; gap: 4px; }
 .mt-series .ic { width: 16px; height: 16px; color: var(--aviso); }
-.mt-carta-txt { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.mt-carta-txt { display: inline; }
+.mt-carta-txt .ic { margin-right: 4px; }
 .mt-carta-txt .ic { color: var(--aviso); }
 .mt-nivel-n { font-family: var(--letra-titulos); font-size: var(--tl-xl); }

@@ -153,6 +153,8 @@ function gerarDivisao(ctx: Contexto, nivel: number, terras: readonly string[], [
     if (nivel === 1 && i < 3) media += 6 - i * 1.5
     media += rng.normal(0, 1.5)
     const clube = criarClube(rng, ctx.proximoClube++, terra, nivel, media, ctx.siglas, fonte, [fMin, fMax])
+    // Nomes curtos únicos no plantel (no relato e no onze "D. Gomes" tem de ser um só jogador).
+    const curtos = new Set<string>()
     for (const pos of ['GR', 'DEF', 'MED', 'AV'] as Posicao[]) {
       for (let k = 0; k < PLANTEL[pos]; k++) {
         // Titulares acima da média do clube, suplentes abaixo.
@@ -160,7 +162,13 @@ function gerarDivisao(ctx: Contexto, nivel: number, terras: readonly string[], [
         const idade = idadeAleatoria(rng)
         const forca = clamp(Math.round(media + (titular ? 3 : -4) + curvaIdade(idade) + rng.normal(0, 4.5)), 5, 95)
         const margem = idade <= 21 ? rng.int(3, 14) : idade <= 25 ? rng.int(1, 6) : rng.int(0, 2)
-        const n = fonte.jogador(rng)
+        let n = fonte.jogador(rng)
+        if (curtos.has(n.curto)) {
+          // Outro sorteio com um gerador à parte: o resto do mundo sai igual para a mesma semente.
+          const r2 = createRng((ctx.proximoJogador * 2654435761) >>> 0 || 1)
+          for (let t = 0; t < 12 && curtos.has(n.curto); t++) n = fonte.jogador(r2)
+        }
+        curtos.add(n.curto)
         const j: Jogador = {
           id: ctx.proximoJogador++,
           ...n,

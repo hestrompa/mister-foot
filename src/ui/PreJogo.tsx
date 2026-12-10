@@ -56,8 +56,12 @@ export function repararEscalacao(jogo: Jogo, esc: Escalacao, indisp: ReadonlySet
   const grLivre = esc.titulares[0] != null && !ehGR(esc.titulares[0])
     ? plantel.filter((id) => ehGR(id) && !mau(id) && !esc.titulares.slice(1).includes(id)).sort((a, b) => mundo.jogadores[b].forca - mundo.jogadores[a].forca)[0]
     : undefined
-  if (!esc.titulares.some(mau) && grLivre == null) return null
   const lugaresF = lugaresFormacao(esc.formacao)
+  // Faltam titulares (alguém saiu do clube e ficou um buraco no onze) ou há repetidos: escala de novo.
+  if (esc.titulares.length !== lugaresF.length || new Set(esc.titulares).size !== esc.titulares.length) {
+    return { ...escalarAuto(mundo, clubeId, indisp, esc.formacao), postura: esc.postura }
+  }
+  if (!esc.titulares.some(mau) && grLivre == null) return null
   const titulares = [...esc.titulares]
   const saiDaBaliza = grLivre != null ? titulares[0] : undefined
   if (grLivre != null) titulares[0] = grLivre

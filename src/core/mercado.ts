@@ -125,7 +125,7 @@ export function textoJanela(epoca: Pick<EstadoEpoca, 'jornada' | 'totalJornadas'
   const j = epoca.jornada
   if (j <= 6) return 'Janela de verão aberta: fecha depois da jornada 6.'
   if (j >= 17 && j <= 20) return 'Janela de inverno aberta: fecha depois da jornada 20.'
-  if (j < 17) return `Mercado fechado: a janela de inverno abre na jornada 17 (faltam ${17 - j}).`
+  if (j < 17) return `Mercado fechado: a janela de inverno abre na jornada 17 (${17 - j === 1 ? 'falta 1 jornada' : `faltam ${17 - j} jornadas`}).`
   return 'Mercado fechado até ao fim da época: a janela de verão abre na pré-época.'
 }
 
