@@ -6,12 +6,13 @@ import { lugares } from '../core/formato'
 import { NOME_ESTILO } from '../core/plano'
 import { Emblema } from './Emblema'
 import './ficha.css'
+import { IconeEvento } from './IconesVivo'
 
 const POSTURA: Record<string, string> = { defensiva: 'Defensiva', equilibrada: 'Equilibrada', ofensiva: 'Ofensiva' }
 
-/** Ícone desenhado em CSS (as letras de emoji variam muito entre sistemas). */
+/** Ícone SVG do evento (as letras de emoji variam muito entre sistemas). */
 function Icone({ t }: { t: EventoFicha['tipo'] }) {
-  return <i className={`fi-i fi-i-${t}`} aria-hidden="true" />
+  return <IconeEvento tipo={t} />
 }
 
 function EmblemaFicha({ e, tamanho = 28 }: { e: EquipaFicha; tamanho?: number }) {
@@ -103,7 +104,7 @@ export function Ficha({ f, voltar }: { f: FichaJogo; voltar: () => void }) {
           {marcos.length ? (
             <ul className="fi-eventos">
               {marcos.map((e, i) => (
-                <li key={i} className={`fi-ev lado-${e.lado}`}><span className="fi-min">{e.minuto}'</span> <Icone t={e.tipo} /> {e.texto}</li>
+                <li key={i} className={`fi-ev lado-${e.lado} fi-ev-${e.tipo}`}><span className="fi-min">{e.minuto}'</span><Icone t={e.tipo} /><span className="fi-ev-txt">{e.texto}</span></li>
               ))}
             </ul>
           ) : <p className="dica">Sem golos nem cartões.</p>}

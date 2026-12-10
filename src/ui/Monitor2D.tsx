@@ -1,4 +1,5 @@
 // Campo 2D ao vivo e repetições do meu jogo, para os ecrãs da taça e da Europa (o da liga tem a sua versão).
+import { Icone } from './IconesVivo'
 import { useRef, useState, type ReactNode } from 'react'
 import type { Clube, Mundo } from '../core/types'
 import type { EventoJogo } from '../core/partida'
@@ -150,12 +151,12 @@ export function useMonitor2D({ mundo, meu, casa, fora, semente, voltar }: {
   )
 
   const botaoModo = (
-    <button className="botao modo-rep" onClick={() => {
+    <button className={`botao com-ico modo-rep rep-${modoRep}`} title="Muda que lances do teu jogo se veem em caricas" onClick={() => {
       const m: ModoRep = modoRep === 'tudo' ? 'golos' : modoRep === 'golos' ? 'nada' : 'tudo'
       setModoRep(m)
       modoRepRef.current = m
       gravarModoRep(m)
-    }}>{MODOS_REP[modoRep]}</button>
+    }}><Icone n="repetir" />{MODOS_REP[modoRep]}</button>
   )
 
   return {
