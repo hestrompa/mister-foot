@@ -53,3 +53,12 @@
   .notas-jogo-lista .nota-jogo { grid-column: 3; grid-row: 1; }
   .notas-jogo-lista .nj-feitos { grid-column: 2 / 4; grid-row: 2; font-size: 0.72em; white-space: normal; }
 }
+
+/* ===== Remodelação visual (2026-12-10) ===== */
+.nota-jogo { font-family: var(--letra-titulos); font-size: 0.95em; font-weight: var(--peso-forte); border-radius: var(--raio-1); letter-spacing: 0.02em; }
+.nota-grande { font-size: 1.15em; }
+.nj-melhor { width: 13px; height: 13px; vertical-align: -1px; }
+.melhor-em-campo { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.melhor-em-campo .nj-melhor { width: 16px; height: 16px; }
+.resumo-meu .melhor-em-campo { justify-content: center; }
+.notas-jogo-lista li + li { border-top: 1px solid color-mix(in srgb, var(--linha) 55%, transparent); }

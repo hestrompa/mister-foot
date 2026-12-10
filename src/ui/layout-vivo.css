@@ -127,3 +127,80 @@
 .lv .controlos.ordens { margin-top: 4px; }
 .lv .controlos .som { flex: 1 0 auto; min-width: 76px; }
 .controlos .som { flex: 0 1 auto; }
+
+/* ===== Remodelação visual (2026-12-10): placar de transmissão, controlos com ícones, relato em linha do tempo ===== */
+/* Placar: faixa escura, minuto em pílula com ponto ao vivo, golos e nomes na letra dos títulos. */
+.lv .meu-jogo { background: linear-gradient(180deg, var(--fundo-2), var(--cartao)); border-radius: var(--raio-3); box-shadow: var(--sombra-1); }
+.lv .mj-min, .resumo-meu .mj-min { display: inline-flex; align-items: center; gap: 6px; padding: 1px 10px; border-radius: 999px; background: var(--fundo); border: 1px solid var(--linha); font-family: var(--letra-titulos); font-size: var(--tl-base); font-weight: var(--peso-forte); letter-spacing: 0.04em; color: var(--texto); }
+.lv .mj-min.a-correr { color: var(--verde); border-color: color-mix(in srgb, var(--verde) 45%, transparent); }
+.mj-ponto { width: 7px; height: 7px; border-radius: 50%; background: var(--perigo); box-shadow: 0 0 0 0 color-mix(in srgb, var(--perigo) 60%, transparent); animation: mj-pulsa 1.6s ease-out infinite; }
+@keyframes mj-pulsa { 70% { box-shadow: 0 0 0 6px transparent; } 100% { box-shadow: 0 0 0 0 transparent; } }
+.lv .mj-golos { display: inline-flex; align-items: center; gap: 2px; padding: 0 var(--esp-3); border-radius: var(--raio-2); background: var(--fundo); border: 1px solid var(--linha); line-height: 1.1; font-family: var(--letra-titulos); font-weight: var(--peso-forte); }
+.lv .mj-golos span { margin: 0 4px; color: var(--texto-3); }
+.lv .mj-eq { font-family: var(--letra-titulos); font-weight: var(--peso-medio); font-size: var(--tl-base); letter-spacing: 0.02em; text-transform: uppercase; }
+.lv .meu-jogo.flash .mj-golos { border-color: var(--verde); box-shadow: 0 0 0 2px color-mix(in srgb, var(--verde) 35%, transparent); }
+.lv .estat-l .dica { text-transform: uppercase; letter-spacing: 0.05em; font-size: 11px; color: var(--texto-3); }
+.lv .estat-barra { background: color-mix(in srgb, var(--info) 45%, transparent); height: 4px; }
+
+/* Controlos: velocidade como grupo segmentado, botões com ícone, estado ativo cheio. */
+.lv .controlos .botao { font-size: var(--tl-s); border-radius: var(--raio-2); transition: background var(--dur-rapida), border-color var(--dur-rapida), color var(--dur-rapida); }
+.lv .controlos .botao.vel { flex: 0 0 auto; min-width: 42px; font-family: var(--letra-titulos); font-size: var(--tl-base); font-weight: var(--peso-forte); border-radius: 0; margin-right: -5px; }
+.lv .controlos .botao.vel:first-child { border-radius: var(--raio-2) 0 0 var(--raio-2); }
+.lv .controlos .botao.vel:nth-child(3) { border-radius: 0 var(--raio-2) var(--raio-2) 0; margin-right: 0; }
+.lv .controlos .botao.ativo { background: color-mix(in srgb, var(--verde) 16%, var(--fundo-2)); position: relative; z-index: 1; }
+.lv .controlos .botao:disabled { opacity: 0.45; cursor: default; }
+.lv .controlos .modo-rep.rep-nada { color: var(--texto-3); }
+.lv .controlos.ordens .botao.ativo { border-color: var(--aviso); color: var(--aviso); background: color-mix(in srgb, var(--aviso) 12%, var(--fundo-2)); }
+.lv .controlos.revisao { align-items: center; }
+.lv .rev-titulo { display: inline-flex; align-items: center; gap: 6px; font-size: var(--tl-xs); color: var(--texto-2); text-transform: uppercase; letter-spacing: 0.04em; }
+.lv .botao-var { border-color: color-mix(in srgb, var(--info) 55%, var(--linha)); color: var(--info); }
+.lv .efeito-decisao { margin: 2px 0; padding: 4px 10px; font-size: var(--tl-s); }
+
+/* Abas (telemóvel e tablet) com ícone. */
+.lv-abas button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-size: var(--tl-s); }
+.lv-abas button .ico { opacity: 0.8; }
+
+/* Títulos dos painéis: letra condensada com ícone. */
+.lv .lv-p > .sub-tit { display: none; align-items: center; gap: 6px; font-family: var(--letra-titulos); font-size: var(--tl-m); font-weight: var(--peso-medio); letter-spacing: 0.06em; color: var(--texto-2); }
+.lv .lv-p > .sub-tit .ico { color: var(--texto-3); }
+@media (orientation: landscape) and (min-width: 1200px) and (min-height: 600px) {
+  .lv .lv-p > .sub-tit { display: flex; }
+}
+
+/* Relato em linha do tempo: minuto | ícone | texto. */
+.lv .relato li { display: grid; grid-template-columns: 34px 18px minmax(0, 1fr); align-items: start; column-gap: 6px; padding: 6px 2px; border-top: 1px solid color-mix(in srgb, var(--linha) 70%, transparent); }
+.lv .relato li:first-child { border-top: 0; }
+.lv .relato .ev-min { min-width: 0; font-family: var(--letra-titulos); font-weight: var(--peso-medio); font-size: var(--tl-m); text-align: right; color: var(--texto-3); }
+.lv .relato .ev-min::after { content: none !important; }
+.lv .relato .ico-ev { width: 16px; height: 16px; margin-top: 2px; }
+.lv .relato .ev-txt { min-width: 0; }
+.lv .relato .ev-golo { background: color-mix(in srgb, var(--verde) 10%, transparent); border-radius: var(--raio-1); }
+.lv .relato .ev-golo:not(.nosso) { background: color-mix(in srgb, var(--perigo) 10%, transparent); }
+.lv .relato .ev-golo .ev-min { color: inherit; }
+.lv .relato .ev-golo .ico-ev { color: inherit; }
+.lv .relato .ev-perigo .ev-txt, .lv .relato .ev-relato .ev-txt { font-size: var(--tl-s); }
+
+/* Jogos da jornada: o meu com barra verde, golos em caixa. */
+.lv .placar { border-top-color: color-mix(in srgb, var(--linha) 70%, transparent); }
+.lv .placar.meu { background: color-mix(in srgb, var(--verde) 8%, transparent); box-shadow: inset 3px 0 0 var(--verde); }
+.lv .pl-golos { font-family: var(--letra-titulos); font-size: var(--tl-base); font-weight: var(--peso-forte); background: var(--fundo); border-radius: var(--raio-1); padding: 0 4px; }
+.lv .pl-ver { border-color: color-mix(in srgb, var(--verde) 50%, var(--linha)); }
+
+/* Painel da equipa / intervalo / penálti. */
+.lv-painel .ps-cab h3, .escolha-penalti .ps-cab h3 { display: inline-flex; align-items: center; gap: var(--esp-2); font-family: var(--letra-titulos); font-size: var(--tl-xl); font-weight: var(--peso-forte); letter-spacing: 0.02em; }
+
+/* Resumo da jornada. */
+.resumo-meu .pj-cab { font-family: var(--letra-titulos); font-size: var(--tl-base); letter-spacing: 0.06em; text-transform: uppercase; color: var(--texto-2); }
+.res-selo { display: inline-block; padding: 0 8px; border-radius: 999px; color: #06210f; background: var(--texto-2); }
+.res-selo-V { background: var(--verde); }
+.res-selo-D { background: var(--perigo); color: #fff; }
+.res-selo-E { background: var(--aviso); }
+.resumo-meu .mj-golos { font-size: clamp(40px, 7vw, 64px); }
+.resumo-meu .mj-eq { font-family: var(--letra-titulos); font-size: var(--tl-l); text-transform: uppercase; letter-spacing: 0.02em; }
+.golos-lista li { display: inline-flex; align-items: center; gap: 4px; }
+.golos-lista .ico { width: 13px; height: 13px; color: var(--texto-3); }
+.pos-mudanca { font-family: var(--letra-titulos); font-size: var(--tl-l); }
+.sobe-seta, .desce-seta { display: inline-flex; align-items: center; font-size: var(--tl-m); font-weight: var(--peso-forte); }
+.sobe-seta .ico, .desce-seta .ico { stroke-width: 3; }
+
+@media (prefers-reduced-motion: reduce) { .mj-ponto { animation: none; } }
