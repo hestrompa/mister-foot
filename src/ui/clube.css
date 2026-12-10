@@ -51,6 +51,10 @@
 .carreira .cartao > .sub-tit:first-child { color: var(--texto); font-family: var(--letra-titulos); font-size: var(--tl-l); font-weight: var(--peso-medio); text-transform: none; letter-spacing: 0.01em; margin: 0 0 var(--esp-1); }
 
 @media (max-width: 720px) {
+  .clube-sep .cl-colunas > .cartao { overflow-x: auto; padding: var(--esp-3); }
+  .clube-sep .inicio-epoca .ie-tabela { font-size: var(--tl-xs); }
+  .clube-sep .inicio-epoca .ie-tabela th, .clube-sep .inicio-epoca .ie-tabela td { padding: 4px 3px; }
+  .clube-sep .inicio-epoca .ie-tabela th { white-space: normal; }
   .cl-hero { flex-wrap: wrap; padding: var(--esp-3) var(--esp-4); gap: var(--esp-3); }
   .cl-nome { font-size: var(--tl-xl); }
   .cl-hero .botao { width: 100%; justify-content: center; }
