@@ -1,6 +1,6 @@
 .metas { margin-bottom: 12px; display: flex; flex-direction: column; gap: 12px; }
 .mt-nivel { display: flex; align-items: center; gap: 12px; }
-.mt-nivel-n { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 18px; background: var(--verde-escuro); color: #fff; border: 2px solid var(--aviso); }
+.mt-nivel-n { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 18px; background: var(--verde-escuro); color: var(--texto); border: 2px solid var(--aviso); }
 .mt-nivel-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .mt-barra { display: block; height: 7px; background: var(--linha); border-radius: 4px; overflow: hidden; }
 .mt-barra span { display: block; height: 100%; background: linear-gradient(90deg, var(--verde), var(--aviso)); transition: width 0.6s ease; }
@@ -11,7 +11,7 @@
 .mt-premio { color: var(--aviso); font-size: 13px; font-weight: 600; }
 .mt-series { display: flex; flex-wrap: wrap; gap: 4px 10px; font-weight: 600; }
 .ganhos { margin-bottom: 12px; border-color: var(--aviso); animation: gn-entra 0.45s ease-out; }
-.ganhos.subiu { box-shadow: 0 0 0 2px var(--aviso), 0 0 24px rgba(245, 196, 81, 0.35); }
+.ganhos.subiu { box-shadow: 0 0 0 2px var(--aviso), 0 0 24px color-mix(in srgb, var(--aviso) 35%, transparent); }
 .gn-cab { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
 .gn-total { color: var(--aviso); font-weight: 700; }
 .gn-linhas { list-style: none; margin: 0 0 10px; padding: 0; display: flex; flex-direction: column; gap: 4px; }
@@ -29,3 +29,8 @@
 .mt-carta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; font-size: 14px; }
 .mt-carta-acao { display: flex; gap: 6px; min-width: 0; flex-wrap: wrap; }
 .mt-carta select { max-width: 100%; min-width: 0; background: var(--fundo); color: var(--texto); border: 1px solid var(--linha); border-radius: 8px; padding: 6px 8px; }
+.mt-series > span { display: inline-flex; align-items: center; gap: 4px; }
+.mt-series .ic { width: 16px; height: 16px; color: var(--aviso); }
+.mt-carta-txt { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.mt-carta-txt .ic { color: var(--aviso); }
+.mt-nivel-n { font-family: var(--letra-titulos); font-size: var(--tl-xl); }

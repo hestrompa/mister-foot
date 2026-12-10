@@ -4,6 +4,7 @@ import type { Jogo } from '../core/types'
 import { eventoPendente, momentos, PRAZO, resolverEvento, type OpcaoEvento } from '../core/eventos'
 import './imprensa.css'
 import './eventos.css'
+import { CabSeccao } from './icones-clube'
 
 const ep = (ano: number) => `${ano}/${String(ano + 1).slice(2)}`
 
@@ -69,7 +70,7 @@ export function ListaMomentos({ jogo }: { jogo: Jogo }) {
   if (!ms.length) return null
   return (
     <>
-      <h3 className="sub-tit">Momentos da carreira</h3>
+      <CabSeccao icone="bandeira" titulo="Momentos da carreira" extra={ms.length} />
       <div className="ev-lista">
         {ms.slice(0, 20).map((e) => {
           const o = e.opcoes[e.resposta ?? e.padrao]

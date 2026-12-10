@@ -12,6 +12,7 @@ import { Temperatura, UltimosEncontros } from './Rivais'
 import { PalmaresTorneios } from './Torneio'
 import type { JogoComTaca } from '../core/taca'
 import { Emblema } from './Emblema'
+import { CabSeccao, Icone, Vazio } from './icones-clube'
 import './imprensa.css'
 import './carreira-jogador.css'
 import { idolosAtivos, lendas, lendasDoClube, reformas } from '../core/carreira-jogador'
@@ -36,12 +37,12 @@ export function Historia({ jogo, atualizar }: { jogo: Jogo; atualizar: (j: Jogo)
   const pct = mi.jogos ? Math.round((100 * mi.v) / mi.jogos) : 0
   return (
     <div className="historia">
-      <h3 className="sub-tit">Mister {jogo.treinador} (liga)</h3>
-      <div className="cartoes-info">
-        <div className="cartao info"><span className="info-t">Jogos</span><span className="info-v">{mi.jogos}</span><span className="info-d">{mi.v}V {mi.e}E {mi.d}D · {pct}% de vitórias</span></div>
-        <div className="cartao info"><span className="info-t">Golos</span><span className="info-v">{mi.gm}-{mi.gs}</span><span className="info-d">marcados e sofridos</span></div>
-        <div className="cartao info"><span className="info-t">Títulos</span><span className="info-v">{mi.titulos}</span><span className="info-d">{mi.subidas} subida{mi.subidas === 1 ? '' : 's'} de divisão</span></div>
-        <div className="cartao info"><span className="info-t">Melhor série</span><span className="info-v">{mi.melhorSerie}</span><span className="info-d">vitórias seguidas{mi.maiorVitoria ? ` · maior vitória ${mi.maiorVitoria.texto}` : ''}</span></div>
+      <CabSeccao icone="coroa" titulo={`Mister ${jogo.treinador}`} extra="liga" />
+      <div className="cl-kpis">
+        <div className="cartao info cl-kpi"><Icone nome="bola" /><span className="info-t">Jogos</span><span className="info-v">{mi.jogos}</span><span className="info-d">{mi.v}V {mi.e}E {mi.d}D · {pct}% de vitórias</span></div>
+        <div className="cartao info cl-kpi"><Icone nome="alvo" /><span className="info-t">Golos</span><span className="info-v">{mi.gm}-{mi.gs}</span><span className="info-d">marcados e sofridos</span></div>
+        <div className="cartao info cl-kpi cl-real"><Icone nome="trofeu" /><span className="info-t">Títulos</span><span className="info-v">{mi.titulos}</span><span className="info-d">{mi.subidas} subida{mi.subidas === 1 ? '' : 's'} de divisão</span></div>
+        <div className="cartao info cl-kpi"><Icone nome="fogo" /><span className="info-t">Melhor série</span><span className="info-v">{mi.melhorSerie}</span><span className="info-d">vitórias seguidas{mi.maiorVitoria ? ` · maior vitória ${mi.maiorVitoria.texto}` : ''}</span></div>
       </div>
 
       <ListaConquistas jogo={jogo} />
@@ -50,7 +51,7 @@ export function Historia({ jogo, atualizar }: { jogo: Jogo; atualizar: (j: Jogo)
 
       <ListaMomentos jogo={jogo} />
 
-      <h3 className="sub-tit">Rivais{reg ? ` · região ${reg.de.replace(/^d[oa] /, '')}` : ''}</h3>
+      <CabSeccao icone="raio" titulo="Rivais" extra={reg ? `região ${reg.de.replace(/^d[oa] /, '')}` : undefined} />
       <div className="tabela-wrap">
         <table className="tabela rivais-tab">
           <thead><tr><th>Clube</th><th>Jogo</th><th>Temperatura</th><th className="num">V</th><th className="num">E</th><th className="num">D</th><th className="num">Golos</th><th>Últimos</th></tr></thead>
@@ -78,7 +79,7 @@ export function Historia({ jogo, atualizar }: { jogo: Jogo; atualizar: (j: Jogo)
       <p className="nota">Os dérbis enchem o estádio e pesam mais na moral e na direção. O clássico é com o rival destacado. A temperatura sobe com jogos apertados, expulsões, eliminatórias, goleadas e transferências entre os dois, e arrefece no verão. V/E/D e golos contam só o campeonato; os últimos jogos incluem a Taça e a Europa.</p>
       {quentes.length > 0 && (
         <>
-          <h3 className="sub-tit">A aquecer</h3>
+          <CabSeccao icone="fogo" titulo="A aquecer" extra={quentes.length} />
           <ul className="noticias">
             {quentes.map((t) => (
               <li key={t.clube.id}><Emblema clube={t.clube} tamanho={20} /> <b>{t.clube.nome}</b> <span className="dica">tensão {t.v}/{LIMIAR_RIVAL}</span> · {t.motivo}</li>
@@ -90,7 +91,7 @@ export function Historia({ jogo, atualizar }: { jogo: Jogo; atualizar: (j: Jogo)
 
       <PalmaresTorneios jogo={jogo} />
 
-      <h3 className="sub-tit">Galeria de campeões</h3>
+      <CabSeccao icone="trofeu" titulo="Galeria de campeões" />
       {anos.length || taca.length ? (
         <div className="tabela-wrap">
           <table className="tabela">
@@ -112,25 +113,25 @@ export function Historia({ jogo, atualizar }: { jogo: Jogo; atualizar: (j: Jogo)
             </tbody>
           </table>
         </div>
-      ) : <p className="nota">Os campeões aparecem aqui no fim de cada época.</p>}
+      ) : <Vazio icone="trofeu">Os campeões aparecem aqui no fim de cada época.</Vazio>}
 
-      <h3 className="sub-tit">Recordes</h3>
+      <CabSeccao icone="grafico" titulo="Recordes" />
       {ORDEM.some((k) => st.recordes[k]) ? (
         <ul className="hi-recordes">
           {ORDEM.filter((k) => st.recordes[k]).map((k) => {
             const r = st.recordes[k]!
             return (
               <li key={k} className="cartao">
-                <span className="info-t">{NOME_RECORDE[k]}</span>
+                <span className="info-t"><Icone nome="grafico" />{NOME_RECORDE[k]}</span>
                 <span className="hi-valor">{r.valor}</span>
                 <span className="info-d">{r.texto}</span>
               </li>
             )
           })}
         </ul>
-      ) : <p className="nota">Ainda sem recordes. Joga umas jornadas.</p>}
+      ) : <Vazio icone="grafico">Ainda sem recordes. Joga umas jornadas.</Vazio>}
 
-      <h3 className="sub-tit">Melhores marcadores de sempre</h3>
+      <CabSeccao icone="bola" titulo="Melhores marcadores de sempre" />
       {sempre.length ? (
         <div className="tabela-wrap">
           <table className="tabela">
@@ -144,13 +145,13 @@ export function Historia({ jogo, atualizar }: { jogo: Jogo; atualizar: (j: Jogo)
             </tbody>
           </table>
         </div>
-      ) : <p className="nota">Ainda ninguém marcou.</p>}
+      ) : <Vazio icone="bola">Ainda ninguém marcou.</Vazio>}
 
       <Lendas jogo={jogo} />
 
       {st.goleadores.length > 0 && (
         <>
-          <h3 className="sub-tit">Melhores marcadores por época</h3>
+          <CabSeccao icone="bola" titulo="Melhores marcadores por época" />
           <div className="tabela-wrap">
             <table className="tabela">
               <thead><tr><th>Época</th><th>Divisão</th><th>Jogador</th><th>Clube</th><th className="num">Golos</th></tr></thead>
@@ -177,7 +178,7 @@ function Lendas({ jogo }: { jogo: Jogo }) {
   const meu = mundo.clubes[jogo.clubeId]
   return (
     <>
-      <h3 className="sub-tit">Lendas e ídolos do {meu.nome}</h3>
+      <CabSeccao icone="estrela" titulo={`Lendas e ídolos do ${meu.nome}`} />
       {doClube.length || idolos.length ? (
         <div className="tabela-wrap">
           <table className="tabela lendas-lista">
@@ -192,9 +193,9 @@ function Lendas({ jogo }: { jogo: Jogo }) {
             </tbody>
           </table>
         </div>
-      ) : <p className="nota">Os jogos e golos de cada jogador contam a partir desta versão. Os ídolos do clube aparecem aqui ao fim da primeira época.</p>}
+      ) : <Vazio icone="estrela">Os jogos e golos de cada jogador contam a partir desta versão. Os ídolos do clube aparecem aqui ao fim da primeira época.</Vazio>}
 
-      <h3 className="sub-tit">Galeria de lendas</h3>
+      <CabSeccao icone="coroa" titulo="Galeria de lendas" extra={todas.length || undefined} />
       {todas.length ? (
         <div className="tabela-wrap">
           <table className="tabela lendas-lista">
@@ -212,11 +213,11 @@ function Lendas({ jogo }: { jogo: Jogo }) {
             </tbody>
           </table>
         </div>
-      ) : <p className="nota">Quem acabar uma grande carreira (muitas épocas a titular nas divisões de cima, ou um craque) entra aqui quando se reformar.</p>}
+      ) : <Vazio icone="coroa">Quem acabar uma grande carreira (muitas épocas a titular nas divisões de cima, ou um craque) entra aqui quando se reformar.</Vazio>}
 
       {ref.length > 0 && (
         <>
-          <h3 className="sub-tit">Reformas recentes</h3>
+          <CabSeccao icone="relogio" titulo="Reformas recentes" />
           <div className="tabela-wrap">
             <table className="tabela">
               <thead><tr><th>Época</th><th>Jogador</th><th>Último clube</th><th className="num">Idade</th><th className="num">Jogos</th><th className="num">Golos</th></tr></thead>

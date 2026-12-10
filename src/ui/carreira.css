@@ -29,3 +29,28 @@
   .cr-div { display: block; }
 }
 .carreira .tabela td { white-space: normal; }
+
+/* Renovação da UI (2026-12-10): topo com confiança grande e números ao lado */
+.cr-topo { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--esp-3); }
+@media (min-width: 1000px) { .cr-topo { grid-template-columns: minmax(0, 2.2fr) minmax(240px, 1fr); align-items: stretch; } }
+.cr-lado { display: grid; gap: var(--esp-3); grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); align-content: start; }
+@media (min-width: 1000px) { .cr-lado { grid-template-columns: 1fr; align-content: stretch; } }
+.cartao.info.cr-kpi { display: grid; grid-template-columns: auto 1fr; column-gap: var(--esp-3); row-gap: 2px; align-content: center; }
+.cr-kpi > .ic { grid-row: 1 / span 3; width: 26px; height: 26px; color: var(--verde); align-self: start; margin-top: 2px; }
+.cr-kpi .info-v { font-family: var(--letra-titulos); font-size: var(--tl-xxl); font-weight: var(--peso-forte); line-height: 1.05; }
+.cr-conf { gap: var(--esp-4); }
+.cr-conf-barra { height: 12px; border-radius: 6px; }
+.cr-conf-txt { display: inline-flex; align-items: baseline; gap: 4px; }
+.cr-conf-num { font-family: var(--letra-titulos); font-size: 40px; font-weight: var(--peso-forte); line-height: 1; }
+.cr-conf-de { color: var(--texto-2); font-weight: var(--peso-normal); margin-right: 6px; }
+.cr-obj li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--esp-2) var(--esp-3); padding: var(--esp-2) var(--esp-3); border: 1px solid var(--linha); border-radius: var(--raio-2); background: var(--fundo-2); }
+.cr-obj li .ic { color: var(--texto-3); }
+.cr-msgs li { display: flex; gap: var(--esp-3); align-items: baseline; padding: var(--esp-2) var(--esp-3); border-left: 3px solid var(--linha); background: var(--cartao); border-radius: 0 var(--raio-2) var(--raio-2) 0; }
+.cr-msg-j { flex: none; font-family: var(--letra-titulos); font-weight: var(--peso-medio); color: var(--texto-2); min-width: 2.6em; font-variant-numeric: tabular-nums; }
+.carreira > .cs-cab, .carreira > section > .cs-cab { margin: var(--esp-3) 0 var(--esp-1); }
+.carreira { gap: var(--esp-3); }
+@media (max-width: 600px) {
+  .cr-obj li { grid-template-columns: auto minmax(0, 1fr); }
+  .cr-obj li > span:last-child { grid-column: 2; }
+  .cr-conf-num { font-size: 32px; }
+}

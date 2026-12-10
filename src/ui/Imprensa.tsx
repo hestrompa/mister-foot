@@ -12,6 +12,7 @@ import { minhaPartida } from './comum'
 import { Emblema } from './Emblema'
 import { galaDaEpoca, nomePremio } from '../core/gala'
 import './imprensa.css'
+import { CabSeccao, Icone, Vazio } from './icones-clube'
 
 const ETIQUETA: Record<TipoNoticia, string> = {
   meu: 'O teu clube', liga: 'Liga', derbi: 'Dérbi', recorde: 'Recorde', imprensa: 'Imprensa', direcao: 'Direção', epoca: 'Época', adeptos: 'Adeptos',
@@ -30,7 +31,7 @@ export function ConferenciaCartao({ jogo, atualizar, momento = 'antes' }: { jogo
   return (
     <section className={`cartao im-conf ${momento === 'depois' ? 'im-flash' : ''}`} aria-label={momento === 'depois' ? 'Conferência depois do jogo' : 'Conferência de imprensa'}>
       <div className="im-conf-topo">
-        <span className="im-etq imprensa">{momento === 'depois' ? 'Conferência depois do jogo' : 'Conferência antes do jogo'}</span>
+        <span className="im-etq imprensa"><Icone nome="microfone" />{momento === 'depois' ? 'Conferência depois do jogo' : 'Conferência antes do jogo'}</span>
         <button className="botao fantasma pequeno" onClick={() => setAberta(!aberta)}>{aberta ? 'Agora não' : 'Responder'}</button>
       </div>
       {aberta && (
@@ -76,7 +77,7 @@ export function PainelAdeptos({ jogo }: { jogo: Jogo }) {
   return (
     <section className={`cartao im-adeptos ${nivel}`} aria-label="Adeptos" data-testid="adeptos">
       <div className="im-ad-topo">
-        <span className="im-etq adeptos">Adeptos</span>
+        <span className="im-etq adeptos"><Icone nome="adeptos" />Adeptos</span>
         <b>{NOME_HUMOR[nivel]}</b>
         <span className="im-ad-num">{Math.round(h)}/100</span>
       </div>
@@ -137,7 +138,7 @@ function ListaNoticias({ noticias, novas }: { noticias: Noticia[]; novas: number
     <div className="im-lista">
       {[...porJornada.entries()].map(([k, ns]) => (
         <div key={k}>
-          <h4 className="sub-tit">{ns[0].jornada ? `Depois da jornada ${ns[0].jornada}` : 'Antes da época'} · {ns[0].ano}/{String(ns[0].ano + 1).slice(2)}</h4>
+          <h4 className="im-jornada"><span>{ns[0].jornada ? `Depois da jornada ${ns[0].jornada}` : 'Antes da época'}</span> <span className="im-jornada-ep">{ns[0].ano}/{String(ns[0].ano + 1).slice(2)}</span></h4>
           <ul className="im-noticias">
             {ns.map((n) => (
               <li key={n.n} className={`cartao im-noticia ${n.n > novas ? 'nova' : ''}`}>
@@ -167,7 +168,8 @@ export function Noticias({ jogo, atualizar }: { jogo: Jogo; atualizar: (j: Jogo)
       <GalaCartao jogo={jogo} sempre />
       <ConferenciaCartao jogo={jogo} atualizar={atualizar} momento="depois" />
       <ConferenciaCartao jogo={jogo} atualizar={atualizar} />
-      {st.noticias.length ? <ListaNoticias noticias={st.noticias} novas={lidaAte} /> : <p className="nota">Ainda não há notícias. Joga a primeira jornada.</p>}
+      <CabSeccao icone="jornal" titulo="Notícias" extra={st.seq > lidaAte ? `${st.seq - lidaAte} novas` : undefined} />
+      {st.noticias.length ? <ListaNoticias noticias={st.noticias} novas={lidaAte} /> : <Vazio icone="jornal">Ainda não há notícias. Joga a primeira jornada.</Vazio>}
     </div>
   )
 }
@@ -181,7 +183,7 @@ export function GalaCartao({ jogo, sempre = false, momento = 'volta' }: { jogo: 
   const meta = { superada: 'Objetivo superado', cumprida: 'Objetivo cumprido', perto: 'Perto do objetivo', longe: 'Longe do objetivo' }[g.meta]
   return (
     <section className="cartao im-gala" data-testid="gala" aria-label={momento === 'final' ? 'Gala do fim da época' : 'Gala da 1.ª volta'}>
-      <div className="im-conf-topo"><span className="im-etq imprensa">{momento === 'final' ? 'Gala do fim da época' : 'Gala da 1.ª volta'}</span></div>
+      <div className="im-conf-topo"><span className="im-etq recorde"><Icone nome="trofeu" />{momento === 'final' ? 'Gala do fim da época' : 'Gala da 1.ª volta'}</span></div>
       <ul className="im-gala-lista">
         {g.premios.map((p) => {
           const c = mundo.clubes[p.clubeId]

@@ -3,6 +3,7 @@ import { useState } from 'react'
 import type { Clube, Jogo } from '../core/types'
 import { camisolasDe, idolosDoClube, numeroDe, podeRetirar, regressos, retirarCamisola, JOGOS_CAMISOLA } from '../core/panteao'
 import './panteao.css'
+import { CabSeccao } from './icones-clube'
 
 const ep = (ano: number) => `${ano}/${String(ano + 1).slice(2)}`
 
@@ -26,7 +27,7 @@ export function Panteao({ jogo, atualizar }: { jogo: Jogo; atualizar: (j: Jogo) 
   const voltas = regressos(mundo).slice().reverse().slice(0, 10)
   return (
     <>
-      <h3 className="sub-tit">Panteão do {meu.nome}</h3>
+      <CabSeccao icone="camisola" titulo={`Panteão do ${meu.nome}`} extra={retiradas.length ? `${retiradas.length} camisola${retiradas.length > 1 ? 's' : ''} retirada${retiradas.length > 1 ? 's' : ''}` : undefined} />
       <p className="nota">Glórias do clube. Com {JOGOS_CAMISOLA} ou mais jogos pelo clube, podes retirar a camisola (uma homenagem por época): os adeptos e o balneário adoram.</p>
       {msg && <p className="pt-msg" role="status">{msg}</p>}
       <div className="pt-lista" data-testid="panteao">
@@ -52,7 +53,7 @@ export function Panteao({ jogo, atualizar }: { jogo: Jogo; atualizar: (j: Jogo) 
       </div>
       {voltas.length > 0 && (
         <>
-          <h3 className="sub-tit">Lendas que voltaram a casa</h3>
+          <CabSeccao icone="relogio" titulo="Lendas que voltaram a casa" />
           <ul className="pt-voltas">
             {voltas.map((r) => (
               <li key={`${r.ano}-${r.chave}`} className={r.clubeId === meu.id ? 'meu' : ''}>
