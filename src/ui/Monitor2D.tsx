@@ -1,13 +1,17 @@
-// Campo 2D ao vivo e repetições do meu jogo, para os ecrãs da taça e da Europa (o da liga tem a sua versão).
+// Campo 2D ao vivo, repetições, sons e relato do meu jogo, para os ecrãs da taça e da Europa
+// (o da liga tem a sua versão, com o mesmo comportamento).
 import { Icone } from './IconesVivo'
-import { useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Clube, Mundo } from '../core/types'
-import type { EventoJogo } from '../core/partida'
+import type { EventoJogo, Lado, Partida } from '../core/partida'
 import { condicoesDoJogo, estilosDoJogo, lancesDoMinuto, posseDoMinuto, type EstadoJogo } from '../core/motor'
-import { cenaDepoisDoAviso, cenaPenaltiAssinalado, criarAmbiente, criarIncidente, criarRepeticao, DURACAO_AMBIENTE, emCampoDe, fimEmCampo, type CenaRepeticao } from '../core/repeticao'
+import { cenaDepoisDoAviso, cenaPenaltiAssinalado, criarAmbiente, criarIncidente, criarRepeticao, DURACAO_AMBIENTE, emCampoDe, fimEmCampo, varDaCena, type CenaRepeticao } from '../core/repeticao'
 import { Repeticao2D } from './Repeticao2D'
 import { gravarModoRep, lerModoRep, MODOS_REP, type ModoRep } from './AoVivo'
-import { apito } from './som'
+import { apito, gravarSom, publicoFundo, somGolo, somLigado, somOportunidade, somVar } from './som'
+import { condicoesDe } from '../core/condicoes'
+import { fazerPedido } from './Revisao'
+import { registarDecisao } from '../core/decisoes'
 
 const MS_MINUTO = 450
 
@@ -34,10 +38,29 @@ export interface Monitor2D {
   avisoPenalti: () => EventoJogo | null
   /** O mister escolheu quem bate: a repetição do penálti começa na marcação. */
   penaltiEscolhido: () => void
+  /** Relato do meu jogo: eventos e jogadas de perigo sem remate, do mais recente para o mais antigo. */
+  feed: () => LinhaRelato[]
+  /** Golo há pouco neste jogo (o placar pisca). */
+  recente: (p: Partida) => boolean
+  /** Golos de outro jogo que se podem ver em caricas. */
+  golosDe: (p: Partida) => CenaRepeticao[]
+  /** Golos de todos os outros jogos (para o resumo). */
+  outras: () => Record<string, CenaRepeticao[]>
+  /** Ver em caricas um golo de outro jogo (a fase atual fica guardada para depois). */
+  verOutro: (p: Partida, cena: CenaRepeticao, fase: string) => void
+  /** Pedido de revisão do mister: num golo vê-se outra vez o lance com o VAR no fim. Devolve true se abriu a repetição. */
+  rever: (ev: EventoJogo, fase: string) => boolean
+  /** Som do jogo (público, apitos, golos) e o botão para o ligar e desligar. */
+  som: boolean
+  setSom: (v: boolean) => void
 }
 
-export function useMonitor2D({ mundo, meu, casa, fora, semente, voltar }: {
-  mundo: Mundo; meu: EstadoJogo; casa: Clube; fora: Clube
+export type LinhaRelato = { minuto: number; lado: Lado; texto: string; tipo: string }
+
+export function useMonitor2D({ mundo, meu, meuLado, casa, fora, semente, voltar, somAtivo }: {
+  mundo: Mundo; meu: EstadoJogo; meuLado: Lado; casa: Clube; fora: Clube
+  /** Há público a ouvir-se (jogo a correr, não acabou). */
+  somAtivo: boolean
   /** Semente para cada lance (sempre a mesma jogada dá a mesma repetição). */
   semente: (extra: number) => number
   /** Fim da repetição: volta à fase guardada (ou ao jogo). */
@@ -57,6 +80,19 @@ export function useMonitor2D({ mundo, meu, casa, fora, semente, voltar }: {
   const todas = useRef<CenaRepeticao[]>([])
   const [aviso, setAviso] = useState<{ ev: EventoJogo | null; cena: CenaRepeticao | null; pronto: boolean } | null>(null)
   const posAviso = useRef(false)
+  const [som, setSom] = useState(somLigado)
+  const perigos = useRef<{ depois: number; minuto: number; lado: Lado; texto: string }[]>([])
+  const ultimoPerigo = useRef(-1)
+  const tick = useRef(0)
+  const flash = useRef<Record<string, number>>({})
+  const outras = useRef<Record<string, CenaRepeticao[]>>({})
+  const repJogo = useRef<Partida | null>(null)
+  const aoVar = useRef<(() => void) | null>(null)
+
+  // Apito inicial e público nas bancadas enquanto o jogo corre (como na liga).
+  useEffect(() => { apito([0.6]) }, [])
+  useEffect(() => { publicoFundo(som && somAtivo) }, [som, somAtivo])
+  useEffect(() => () => publicoFundo(false), [])
 
   const emCampo = () => emCampoDe(mundo, meu)
 
@@ -64,12 +100,21 @@ export function useMonitor2D({ mundo, meu, casa, fora, semente, voltar }: {
     const x = esc.current
     if (!x) return
     esc.current = null
-    if (x.golo) meu.partida.golos[x.ev.lado === 'casa' ? 0 : 1]++
+    if (!saltando.current) { if (x.golo) somGolo(x.ev.lado === meuLado); else if (x.ev.tipo === 'var') somVar(x.ev.lado !== meuLado); else somOportunidade() }
+    if (x.golo) { meu.partida.golos[x.ev.lado === 'casa' ? 0 : 1]++; flash.current[meu.partida.id] = tick.current }
     setTick((t) => t + 1)
   }
 
   const aoEvento = (e: EstadoJogo, ev: EventoJogo) => {
-    if (e !== meu) return
+    if (ev.tipo === 'golo') flash.current[e.partida.id] = tick.current
+    if (e !== meu) {
+      // Golos dos outros jogos: podem ver-se em caricas carregando no resultado.
+      if (ev.tipo === 'golo' && ev.lance && !saltando.current) {
+        const cena = criarRepeticao(ev, emCampoDe(mundo, e), (semente(700 + ev.minuto) ^ (ev.jogadorId ?? 0) ^ e.partida.casaId * 977) >>> 0)
+        if (cena) (outras.current[e.partida.id] ??= []).push(cena)
+      }
+      return
+    }
     // Todos os golos, ocasiões e expulsões ficam guardados para os melhores momentos (também depois de Saltar).
     if ((ev.tipo === 'golo' || ev.tipo === 'oportunidade' || ev.tipo === 'var') && ev.lance) {
       let cena = criarRepeticao(ev, emCampo(), (semente(500 + ev.minuto) ^ (ev.jogadorId ?? 0)) >>> 0)
@@ -79,7 +124,16 @@ export function useMonitor2D({ mundo, meu, casa, fora, semente, voltar }: {
       if (cena && !saltando.current && !esc.current && (m === 'tudo' || (m === 'golos' && (ev.tipo === 'golo' || ev.tipo === 'var')))) {
         repPend.current = cena
         esc.current = { ev, golo: ev.tipo === 'golo' }
+        if (ev.tipo === 'golo') delete flash.current[meu.partida.id]
       }
+    }
+    if (!saltando.current && esc.current?.ev !== ev) {
+      if (ev.tipo === 'golo') somGolo(ev.lado === meuLado)
+      else if (ev.tipo === 'oportunidade') somOportunidade()
+      else if (ev.tipo === 'var') { if (ev.lance) somVar(ev.lado !== meuLado); else apito([0.15, 0.15]) }
+      else if (ev.tipo === 'amarelo' || ev.tipo === 'vermelho') apito([0.22])
+      else if (ev.tipo === 'intervalo') apito([0.3, 0.8])
+      else if (ev.tipo === 'fim') apito([0.3, 0.3, 0.9])
     }
     if (ev.tipo === 'amarelo' || ev.tipo === 'vermelho' || ev.tipo === 'lesao') {
       const mostrar = !saltando.current && !repPend.current && modoRepRef.current === 'tudo'
@@ -91,6 +145,13 @@ export function useMonitor2D({ mundo, meu, casa, fora, semente, voltar }: {
   }
 
   const fimDoMinuto = <P extends string>(pausa: P | null): P | 'repeticao' | null => {
+    tick.current++
+    // Jogadas de perigo sem remate do meu jogo (só no relato; a falta perto da área já é um evento).
+    if (pausa !== 'penalti' && !saltando.current && meu.minuto !== ultimoPerigo.current) {
+      ultimoPerigo.current = meu.minuto
+      const pg = lancesDoMinuto(meu).perigo
+      if (pg && pg.tipo !== 'falta') perigos.current.push({ depois: meu.partida.eventos.length, minuto: meu.minuto, lado: pg.lado, texto: pg.texto })
+    }
     if (saltando.current || pausa === 'penalti') return pausa
     if (repPend.current) {
       const c = repPend.current
@@ -101,6 +162,7 @@ export function useMonitor2D({ mundo, meu, casa, fora, semente, voltar }: {
       if (x?.golo) meu.partida.golos[x.ev.lado === 'casa' ? 0 : 1]--
       ultimaCena.current = c
       if (c.desfecho !== 'golo') pontape.current = false
+      repJogo.current = null
       setRep(c)
       depoisRep.current = pausa
       return 'repeticao'
@@ -142,11 +204,16 @@ export function useMonitor2D({ mundo, meu, casa, fora, semente, voltar }: {
         <Repeticao2D cena={amb} mundo={mundo} casa={casa} fora={fora} autoFim={false} fim={() => {}} tempo={condicoesDoJogo(mundo, meu).tempo} cond={condicoesDoJogo(mundo, meu)}
           velocidade={DURACAO_AMBIENTE / (MS_MINUTO / vel / 1000)} />
       )}
-      {repeticao && rep && (
-        <Repeticao2D key={`${rep.minuto}-${rep.rematadorId}`} cena={rep} mundo={mundo} casa={casa} fora={fora} tempo={condicoesDoJogo(mundo, meu).tempo} cond={condicoesDoJogo(mundo, meu)}
-          velocidade={vel > 1 ? 1.5 : 1} emDireto={esc.current != null} revelar={revelar}
-          fim={() => { revelar(); setRep(null); const f = depoisRep.current; depoisRep.current = null; voltar(f) }} />
-      )}
+      {repeticao && rep && (() => {
+        const o = repJogo.current
+        const cond = o ? condicoesDe(o, mundo) : condicoesDoJogo(mundo, meu)
+        return (
+          <Repeticao2D key={`${o?.id ?? ''}${rep.minuto}-${rep.rematadorId}`} cena={rep} mundo={mundo} casa={o ? mundo.clubes[o.casaId] : casa} fora={o ? mundo.clubes[o.foraId] : fora} tempo={cond.tempo} cond={cond}
+            velocidade={vel > 1 ? 1.5 : 1} emDireto={!o && esc.current != null} revelar={() => { revelar(); aoVar.current?.(); aoVar.current = null }}
+            outroJogo={o ? `${mundo.clubes[o.casaId].sigla} ${o.golos[0]}-${o.golos[1]} ${mundo.clubes[o.foraId].sigla}` : undefined}
+            fim={() => { revelar(); setRep(null); repJogo.current = null; const f = depoisRep.current; depoisRep.current = null; voltar(f) }} />
+        )
+      })()}
     </>
   )
 
@@ -168,5 +235,41 @@ export function useMonitor2D({ mundo, meu, casa, fora, semente, voltar }: {
     penaltiPronto: () => !aviso || aviso.pronto,
     avisoPenalti: () => aviso?.ev ?? null,
     penaltiEscolhido: () => { posAviso.current = !!aviso?.cena; setAviso(null) },
+    feed: () => {
+      const out: LinhaRelato[] = []
+      let k = 0
+      const per = perigos.current
+      const escondido = esc.current?.ev
+      meu.partida.eventos.forEach((ev, i) => {
+        while (k < per.length && per[k].depois <= i) out.push({ ...per[k++], tipo: 'perigo' })
+        if (ev !== escondido) out.push(ev)
+      })
+      while (k < per.length) out.push({ ...per[k++], tipo: 'perigo' })
+      return out.reverse()
+    },
+    recente: (p) => flash.current[p.id] != null && tick.current - flash.current[p.id] < 5,
+    golosDe: (p) => outras.current[p.id] ?? [],
+    outras: () => ({ ...outras.current }),
+    verOutro: (p, cena, fase) => { depoisRep.current = fase === 'jogo' ? null : fase; repJogo.current = p; setRep(cena) },
+    rever: (ev, fase) => {
+      const a = fazerPedido(mundo, meu, meuLado, ev)
+      if (!a) return false
+      registarDecisao(meu, meuLado, 'pedido de revisão')
+      const cena = ev.lance ? todas.current.find((c) => c.minuto === ev.minuto && c.rematadorId === ev.lance!.rematadorId && c.desfecho === 'golo') : undefined
+      const vr = varDaCena(ev)
+      if (cena && vr && modoRepRef.current !== 'nada') {
+        cena.var = vr
+        cena.texto = a.texto
+        aoVar.current = () => somVar(!!ev.rev?.mudou)
+        depoisRep.current = fase === 'jogo' ? null : fase
+        repJogo.current = null
+        setRep({ ...cena })
+        return true
+      }
+      if (ev.lance) somVar(!!ev.rev?.mudou)
+      setTick((t) => t + 1)
+      return false
+    },
+    som, setSom: (v) => { setSom(v); gravarSom(v); if (v) apito([0.15]) },
   }
 }

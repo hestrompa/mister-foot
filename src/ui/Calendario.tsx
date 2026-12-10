@@ -1,6 +1,6 @@
 import type { Jogo } from '../core/types'
 import { Emblema } from './Emblema'
-import { minhaPartida } from './comum'
+import { minhaPartida, resultadoDoLado } from './comum'
 import { meuJogoNaRonda, vencedorDe, type JogoComTaca } from '../core/taca'
 import { useState } from 'react'
 import type { Partida } from '../core/partida'
@@ -27,7 +27,7 @@ export function Calendario({ jogo }: { jogo: Jogo }) {
         <td className="cal-prova"><span className="cal-icone prova-taca" title="Supertaça"><Icone nome="supertaca" /></span></td>
         <td><Local onde="N" /></td>
         <td><span className="clube-linha"><Emblema clube={advS} tamanho={22} /> <span className="cal-adv">{advS.nome}</span> <span className="cal-ronda">Supertaça</span></span></td>
-        <td className="num">{ps.jogada ? <span className={`resultado res-${vencedorDe(ps) === clubeId ? 'V' : 'D'}`}>{ps.golos[0]}-{ps.golos[1]}{ps.penaltis ? ` (${ps.penaltis[0]}-${ps.penaltis[1]})` : ''}</span> : <span className="dica">Supertaça</span>}</td>
+        <td className="num">{ps.jogada ? <span className={`resultado res-${vencedorDe(ps) === clubeId ? 'V' : 'D'}`}>{resultadoDoLado(ps, clubeId)}</span> : <span className="dica">Supertaça</span>}</td>
       </tr>,
     )
   }
@@ -50,7 +50,7 @@ export function Calendario({ jogo }: { jogo: Jogo }) {
         <td><span className="clube-linha"><Emblema clube={adv} tamanho={22} /> <span className="cal-adv">{adv.nome}</span></span></td>
         <td className="num">
           {p.jogada
-            ? <span className={`resultado res-${res}`}>{p.golos[0]}-{p.golos[1]}</span>
+            ? <span className={`resultado res-${res}`}>{resultadoDoLado(p, clubeId)}</span>
             : j === epoca.jornada ? <span className="cal-prox">próximo</span> : ''}
         </td>
       </tr>,
@@ -69,7 +69,7 @@ export function Calendario({ jogo }: { jogo: Jogo }) {
           <td><span className="clube-linha"><Emblema clube={advT} tamanho={22} /> <span className="cal-adv">{advT.nome}</span> <span className="cal-ronda">Taça · {r.nome}</span></span></td>
           <td className="num">
             {t.jogada
-              ? <span className={`resultado res-${passou ? 'V' : 'D'}`}>{t.golos[0]}-{t.golos[1]}{t.penaltis ? ` (${t.penaltis[0]}-${t.penaltis[1]})` : ''}</span>
+              ? <span className={`resultado res-${passou ? 'V' : 'D'}`}>{resultadoDoLado(t, clubeId)}</span>
               : <span className="dica">Taça</span>}
           </td>
         </tr>,

@@ -6,12 +6,11 @@ import type { Lado, Partida } from '../core/partida'
 import { definirAutoSub, iniciarJogo, notasDoJogo, type EstadoJogo } from '../core/motor'
 import { MelhorEmCampo, NotasEquipa } from './Nota'
 import { escolherBatedorPenalti } from '../core/motor'
-import { BotoesRevisao, fazerPedido } from './Revisao'
 import { depoisDoMinuto, novaRondaViva, passoRonda, rondaAcabou, saltarRonda, terminouVivo, type PausaVivo } from '../core/ao-vivo'
 import { useMonitor2D } from './Monitor2D'
 import { euros } from '../core/formato'
 import { tabela } from '../core/epoca'
-import { prolongar, textoResultado } from '../core/taca'
+import { prolongar } from '../core/taca'
 import {
   COMPETICOES, ORDEM_COMPS, agregado, compDoClube, escalacaoEuropa, garantirEuropa, idaDe, indisponiveisEuropa, jogarDiaEuropa, letraGrupo,
   minhaSituacaoEuropa, mundoEuropa, paisDe, precisaProlongEuropa, tabelaGrupo, vencedorEuropa,
@@ -21,7 +20,8 @@ import type { OutroJogo } from './PreJogo'
 import { Emblema } from './Emblema'
 import { EscolhaPenalti, PainelSubs } from './AoVivo'
 import { LayoutVivo } from './LayoutVivo'
-import { SaltarJogo, sementeJornada, sorteJogo } from './comum'
+import { resultadoDoLado, sementeJornada, sorteJogo } from './comum'
+import { ControlosVivo, GolosLista, JogosVivo, OutrosResultados, PlacarVivo, RelatoVivo, SeriePenaltis } from './VivoPartes'
 import { MelhoresMomentos } from './MelhoresMomentos'
 import { PartilharJogo } from './Partilhar'
 import { dadosPartilha } from '../core/partilhar'
@@ -323,11 +323,13 @@ export function AoVivoEuropa({ jogo, guardar, continuar }: { jogo: JogoComEuropa
   const [, setTick] = useState(0)
   const concluido = useRef(false)
   const [lesionado, setLesionado] = useState<number | null>(null)
-  const [resumo, setResumo] = useState<{ minha: Partida; premio: number; cenas: CenaRepeticao[] } | null>(null)
+  const [resumo, setResumo] = useState<{ minha: Partida; premio: number; cenas: CenaRepeticao[]; outrasCenas: Record<string, CenaRepeticao[]> } | null>(null)
   const terminou = (x: EstadoEu) => terminouVivo(rv, x.e)
   const jogoVista = useMemo(() => ({ ...jogo, mundo: m }), [jogo, m])
+  const [painel, setPainel] = useState(false)
   const mon = useMonitor2D({
-    mundo: m, meu: meu.e, casa: m.clubes[meu.e.partida.casaId], fora: m.clubes[meu.e.partida.foraId],
+    mundo: m, meu: meu.e, meuLado, casa: m.clubes[meu.e.partida.casaId], fora: m.clubes[meu.e.partida.foraId],
+    somAtivo: (fase === 'jogo' || fase === 'repeticao' || fase === 'pausa') && !terminou(meu),
     semente: (x) => sementeJornada(jogo, 8100 + dia * 1000 + x, sorte),
     voltar: (f) => setFase((f as FaseVivo | null) ?? 'jogo'),
   })
@@ -352,7 +354,7 @@ export function AoVivoEuropa({ jogo, guardar, continuar }: { jogo: JogoComEuropa
     jogarDiaEuropa(jogo, ini.map((x) => ({ partida: { ...x.e.partida, jogada: true, notas: notasDoJogo(x.e) }, emCampo: emCampo(x.e) })))
     guardar()
     const minha = meu.comp.rondas[dia].jogos.find((p) => p.id === meu.e.partida.id) ?? meu.e.partida
-    setResumo({ minha, premio: jogo.mundo.clubes[clubeId].dinheiro - antes, cenas: mon.cenas() })
+    setResumo({ minha, premio: jogo.mundo.clubes[clubeId].dinheiro - antes, cenas: mon.cenas(), outrasCenas: mon.outras() })
     setFase('resumo')
   }
 
@@ -378,67 +380,47 @@ export function AoVivoEuropa({ jogo, guardar, continuar }: { jogo: JogoComEuropa
 
   const info = COMPETICOES[meu.comp.id]
   const ronda = meu.comp.rondas[dia]
-  if (fase === 'resumo' && resumo) return <ResumoEuropa jogo={jogo} m={m} comp={meu.comp} dia={dia} p={resumo.minha} premio={resumo.premio} cenas={resumo.cenas} continuar={continuar} />
+  if (fase === 'resumo' && resumo) return <ResumoEuropa jogo={jogo} m={m} comp={meu.comp} dia={dia} p={resumo.minha} premio={resumo.premio} cenas={resumo.cenas} outrasCenas={resumo.outrasCenas} continuar={continuar} />
 
   const mp = meu.e.partida
-  const casa = m.clubes[mp.casaId], fora = m.clubes[mp.foraId]
-  const feed = [...mp.eventos].filter((ev) => ev !== mon.escondido()).reverse()
+  const acabou = terminou(meu) && !mon.escondido()
   const avisoPen = fase === 'penalti' ? mon.avisoPenalti() : null
   const ag = meu.ida ? agregado(mp, meu.ida) : null
+  const painelAberto = (fase === 'jogo' && painel) || fase === 'intervalo' || fase === 'lesao' || fase === 'pausa'
+  const painelSubs = fase === 'penalti'
+    ? (!mon.penaltiPronto() ? undefined : <EscolhaPenalti jogo={jogoVista} estado={meu.e} lado={meuLado} escolher={(id) => { escolherBatedorPenalti(meu.e, id); mon.penaltiEscolhido(); setFase('jogo') }} />)
+    : fase === 'jogo' && painel && !terminou(meu)
+      ? <PainelSubs jogo={jogoVista} estado={meu.e} lado={meuLado} fase={fase} lesionado={null} retomar={() => setPainel(false)} atualizar={() => setTick((x) => x + 1)} />
+      : (fase === 'intervalo' || fase === 'lesao' || fase === 'pausa')
+        ? <PainelSubs jogo={jogoVista} estado={meu.e} lado={meuLado} fase={fase} lesionado={lesionado}
+            retomar={() => { setLesionado(null); setFase('jogo') }} atualizar={() => setTick((x) => x + 1)} />
+        : undefined
+  const terminouE = (e: EstadoJogo) => terminouVivo(rv, e)
   return (
     <LayoutVivo
-      placar={(
-        <div className="cartao meu-jogo">
-          <div className="pj-cab">{info.nome} · {ronda.nome}</div>
-          <div className="mj-min">{terminou(meu) && !mon.escondido() ? 'Final' : fase === 'intervalo' ? 'Intervalo' : `${meu.e.minuto}'${mp.prolongamento ? ' · prolongamento' : ''}`}</div>
-          <div className="mj-placar">
-            <div className="mj-eq"><Emblema clube={casa} tamanho={40} /><span>{casa.nome}</span></div>
-            <div className="mj-golos">{mp.golos[0]}<span>-</span>{mp.golos[1]}</div>
-            <div className="mj-eq"><Emblema clube={fora} tamanho={40} /><span>{fora.nome}</span></div>
-          </div>
+      placar={<PlacarVivo mundo={m} estado={meu.e} meuLado={meuLado} fase={fase} acabou={acabou} flash={mon.recente(mp)}
+        cabecalho={`${info.nome} · ${ronda.nome}`}
+        extra={<>
           {ag && <p className="dica">No conjunto das duas mãos: {ag[0]}-{ag[1]}</p>}
-          {terminou(meu) && !mon.escondido() && mp.prolongamento && (meu.final ? mp.golos[0] === mp.golos[1] : ag && ag[0] === ag[1]) && <p className="dica">Empate depois do prolongamento: decide-se nos penáltis.</p>}
-        </div>
-      )}
-      controlos={<>
-        <div className="controlos">
-          {[1, 2, 4].map((v) => <button key={v} className={`botao ${vel === v ? 'ativo' : ''}`} onClick={() => setVel(v)}>{v}x</button>)}
-          <button className="botao" disabled={fase !== 'jogo'} onClick={() => setFase('pausa')}>Pausa</button>
-          {mon.botaoModo}
-        </div>
-        {!terminou(meu) && <BotoesRevisao estado={meu.e} lado={meuLado} ativo={fase === 'jogo' || fase === 'pausa' || fase === 'intervalo'}
-          pedir={(ev) => { if (fazerPedido(m, meu.e, meuLado, ev)) setTick((x) => x + 1) }} />}
-        <SaltarJogo saltar={saltar} />
-      </>}
+          {acabou && mp.prolongamento && (meu.final ? mp.golos[0] === mp.golos[1] : ag && ag[0] === ag[1]) && <p className="dica">Empate depois do prolongamento: decide-se nos penáltis.</p>}
+        </>} />}
+      controlos={<ControlosVivo mundo={m} estado={meu.e} meuLado={meuLado} fase={fase} acabou={terminou(meu)} vel={vel} setVel={setVel}
+        pausar={() => setFase('pausa')} painel={painel} setPainel={setPainel} painelAberto={painelAberto} botaoModo={mon.botaoModo}
+        som={mon.som} setSom={mon.setSom} rever={(ev) => { if (mon.rever(ev, fase)) setFase('repeticao'); else setTick((x) => x + 1) }}
+        atualizar={() => setTick((x) => x + 1)} saltar={saltar} />}
       palco={mon.campo({ repeticao: fase === 'repeticao', acabou: terminou(meu), vel })}
-      painel={fase === 'penalti' ? !mon.penaltiPronto() ? undefined : <EscolhaPenalti jogo={jogoVista} estado={meu.e} lado={meuLado} escolher={(id) => { escolherBatedorPenalti(meu.e, id); mon.penaltiEscolhido(); setFase('jogo') }} /> : (fase === 'intervalo' || fase === 'lesao' || fase === 'pausa') ? (
-          <PainelSubs jogo={jogoVista} estado={meu.e} lado={meuLado} fase={fase} lesionado={lesionado}
-            retomar={() => { setLesionado(null); setFase('jogo') }} atualizar={() => setTick((x) => x + 1)} />
-        ) : undefined}
-      relato={<>
-          {feed.length === 0 && !avisoPen && <p className="dica">O árbitro apita para o início.</p>}
-          <ul>{avisoPen && <li className="ev ev-penalti nosso" data-testid="aviso-penalti"><span className="ev-min">{avisoPen.minuto}'</span> {avisoPen.texto}</li>}{feed.map((ev, i) => <li key={feed.length - i} className={`ev ev-${ev.tipo} ${ev.lado === meuLado ? 'nosso' : ''}`}><span className="ev-min">{ev.minuto}'</span> {ev.texto}</li>)}</ul>
-      </>}
+      painel={painelSubs}
+      relato={<RelatoVivo feed={mon.feed()} meuLado={meuLado} aviso={avisoPen} />}
       notas={<NotasEquipa mundo={jogoVista.mundo} partida={mp} lado={meuLado} estado={meu.e} />}
       tituloJogos="Noite europeia · outros jogos"
-      jogos={<ul>
-            {ini.slice(1).map((x) => {
-              const p = x.e.partida
-              return (
-                <li key={p.id} className={`placar ${jogo.mundo.clubes[p.casaId] || jogo.mundo.clubes[p.foraId] ? 'eu-nacional' : ''}`}>
-                  <span className="pl-casa"><span className="nm-longo">{m.clubes[p.casaId].nome}</span><span className="nm-sigla">{m.clubes[p.casaId].sigla}</span></span>
-                  <span className="pl-golos">{p.golos[0]}-{p.golos[1]}</span>
-                  <span className="pl-fora"><span className="nm-longo">{m.clubes[p.foraId].nome}</span><span className="nm-sigla">{m.clubes[p.foraId].sigla}</span></span>
-                  <span className="pl-min">{terminou(x) ? 'F' : `${x.e.minuto}'`}</span>
-                </li>
-              )
-            })}
-          </ul>}
+      jogos={<JogosVivo mundo={m} estados={ini.map((x) => x.e)} meu={meu.e} terminou={terminouE} recente={mon.recente} golosDe={mon.golosDe}
+        ver={fase !== 'repeticao' && fase !== 'resumo' ? (p, c) => { mon.verOutro(p, c, fase); setFase('repeticao') } : undefined}
+        classe={(p) => (jogo.mundo.clubes[p.casaId] || jogo.mundo.clubes[p.foraId] ? 'eu-nacional' : '')} />}
     />
   )
 }
 
-function ResumoEuropa({ jogo, m, comp, dia, p, premio, cenas, continuar }: { jogo: JogoComEuropa; m: Mundo; comp: CompEuropa; dia: number; p: Partida; premio: number; cenas: CenaRepeticao[]; continuar: () => void }) {
+function ResumoEuropa({ jogo, m, comp, dia, p, premio, cenas, outrasCenas, continuar }: { jogo: JogoComEuropa; m: Mundo; comp: CompEuropa; dia: number; p: Partida; premio: number; cenas: CenaRepeticao[]; outrasCenas: Record<string, CenaRepeticao[]>; continuar: () => void }) {
   const { clubeId } = jogo
   const info = COMPETICOES[comp.id]
   const r = comp.rondas[dia]
@@ -464,25 +446,14 @@ function ResumoEuropa({ jogo, m, comp, dia, p, premio, cenas, continuar }: { jog
           <div className="mj-eq"><Emblema clube={m.clubes[p.foraId]} tamanho={40} /><span>{m.clubes[p.foraId].nome}</span></div>
         </div>
         {ida && <p className="dica">No conjunto: {agregado(p, ida).join('-')}{p.prolongamento && !p.penaltis ? ', decidido no prolongamento' : ''}.</p>}
-        {p.penaltis && p.serie && (
-          <div className="penaltis">
-            <b>Penáltis {p.penaltis[0]}-{p.penaltis[1]}</b>
-            {[0, 1].map((l) => (
-              <div key={l} className="pen-linha">
-                <span className="pen-sigla">{m.clubes[l === 0 ? p.casaId : p.foraId].sigla}</span>
-                {p.serie!.filter((x) => x[0] === l).map((x, i) => <span key={i} className={`pen ${x[2] ? 'marcou' : 'falhou'}`} title={`${m.jogadores[x[1]]?.curto ?? ''}: ${x[2] ? 'golo' : 'falhou'}`}>{x[2] ? '●' : '○'}</span>)}
-              </div>
-            ))}
-          </div>
-        )}
-        {p.eventos.some((e) => e.tipo === 'golo') && (
-          <ul className="golos-lista">{p.eventos.filter((e) => e.tipo === 'golo').map((x, i) => <li key={i} className={x.lado}>{x.minuto}' {x.jogadorId != null ? m.jogadores[x.jogadorId]?.curto : ''}</li>)}</ul>
-        )}
+        <SeriePenaltis mundo={m} p={p} />
+        <GolosLista mundo={m} p={p} />
         <p className="balanco">
           {p.publico ? <>Público {p.publico.toLocaleString('pt-PT')} · bilheteira {euros(p.receita ?? 0)} · </> : null}
           {premio > 0 ? <b className="positivo">entrou {euros(premio)} em caixa</b> : 'sem prémio'}
         </p>
         <MelhoresMomentos mundo={m} p={p} cenas={cenas} />
+        {p.porque && <p className="porque">{p.porque}</p>}
         <PartilharJogo dados={dadosPartilha(m, p, `${info.nome} · ${r.nome}`)} ficheiro={`mister-foot-europa-${comp.id}-${dia + 1}`} />
         <MelhorEmCampo mundo={m} partida={p} />
         {r.fase === 'grupo' && g >= 0 && <div className="eu-grupos um"><Grupo jogo={jogo} m={m} comp={comp} g={g} /></div>}
@@ -493,12 +464,9 @@ function ResumoEuropa({ jogo, m, comp, dia, p, premio, cenas, continuar }: { jog
           <NotasEquipa mundo={m} partida={p} lado="fora" titulo={`Notas · ${m.clubes[p.foraId]?.nome ?? ''}`} />
         </div>
       )}
-      {outros.length > 0 && (
-        <div className="cartao placares">
-          <h3 className="sub-tit">Outros resultados · {info.nome}</h3>
-          <ul>{outros.map((o) => <JogoEu key={o.id} jogo={jogo} m={m} p={o} ida={idaDe(comp, dia, o)} meuId={clubeId} />)}</ul>
-        </div>
-      )}
+      <OutrosResultados mundo={m} outras={outros} cenas={outrasCenas} titulo={`Outros resultados · ${info.nome}`}
+        passa={(o) => { const i = idaDe(comp, dia, o); return o.jogada && (i || o.id.includes('-F-')) ? vencedorEuropa(o, i) : null }}
+        nota={(o) => { const i = idaDe(comp, dia, o); return o.penaltis ? `${o.penaltis[0]}-${o.penaltis[1]} gp` : i && o.jogada ? `(${agregado(o, i).join('-')})` : o.prolongamento ? 'a.p.' : '' }} />
       <div className="barra-acao">
         <button className="botao principal grande" onClick={continuar}>Continuar</button>
       </div>
@@ -538,7 +506,7 @@ export function LinhasEuropa({ jogo, j, abrir }: { jogo: Jogo; j: number; abrir?
             <td className="cal-prova"><span className="cal-icone prova-europa" title={COMPETICOES[comp.id].nome}><Icone nome="europa" /></span></td>
             <td><Local onde={comp.rondas[dia].fase === 'final' ? 'N' : p.casaId === jogo.clubeId ? 'C' : 'F'} /></td>
             <td><span className="clube-linha">{c && <Emblema clube={c} tamanho={22} />} <span className="cal-adv">{c?.nome ?? '?'}</span> <span className="cal-ronda">{nome}</span></span></td>
-            <td className="num">{p.jogada ? <span className={`resultado res-${res}`}>{textoResultado(p)}</span> : <span className="dica">Europa</span>}</td>
+            <td className="num">{p.jogada ? <span className={`resultado res-${res}`}>{resultadoDoLado(p, jogo.clubeId)}</span> : <span className="dica">Europa</span>}</td>
           </tr>
         )
       })}

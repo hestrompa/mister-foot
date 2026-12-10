@@ -1,4 +1,5 @@
 // Ficha de um jogo: resultado, táticas, onzes, substituições, golos, cartões e estatísticas.
+import { resultadoDoLado } from './comum'
 import type { Jogo } from '../core/types'
 import { Nota } from './Nota'
 import { fichasDe, posturaFinal, type EquipaFicha, type EventoFicha, type FichaJogo, type JogadorFicha } from '../core/fichas'
@@ -140,7 +141,7 @@ export function JogosAnteriores({ jogo, abrir }: { jogo: Jogo; abrir: (id: strin
                       <td>{f.ronda}</td>
                       <td><span className="casa-fora">{casa ? 'C' : 'F'}</span></td>
                       <td><span className="clube-linha"><EmblemaFicha e={adv} tamanho={22} /> {adv.nome}</span></td>
-                      <td className="num"><span className={`resultado res-${r}`}>{f.golos[0]}-{f.golos[1]}</span></td>
+                      <td className="num"><span className={`resultado res-${r}`}>{resultadoDoLado({ casaId: casa ? jogo.clubeId : -1, golos: f.golos, penaltis: f.penaltis, prolongamento: f.prolongamento }, jogo.clubeId)}</span></td>
                     </tr>
                   )
                 })}

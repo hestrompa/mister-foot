@@ -93,3 +93,14 @@ export function SaltarJogo({ saltar }: { saltar: () => void }) {
     </div>
   )
 }
+
+/**
+ * Resultado de um jogo visto do lado de um clube (os golos dele primeiro), igual em todas as provas:
+ * "2-1", "1-1 a.p.", "2-2 (4-3 g.p.)". Funciona com partidas e fichas (golos/penaltis/prolongamento).
+ */
+export function resultadoDoLado(p: { casaId: number; golos: [number, number]; penaltis?: [number, number]; prolongamento?: boolean }, clubeId: number): string {
+  const fora = p.casaId !== clubeId
+  const [a, b] = fora ? [p.golos[1], p.golos[0]] : p.golos
+  const pen = p.penaltis ? (fora ? [p.penaltis[1], p.penaltis[0]] : p.penaltis) : null
+  return `${a}-${b}${pen ? ` (${pen[0]}-${pen[1]} g.p.)` : p.prolongamento ? ' a.p.' : ''}`
+}
