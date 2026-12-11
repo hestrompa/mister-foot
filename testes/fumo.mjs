@@ -755,15 +755,34 @@ try {
     esperar(await ct.getByRole('button').count() === 0, 'as cartas gastas ainda têm botões')
   })
 
-  await passo('cópia de segurança: guardar num ficheiro e voltar a abrir', async () => {
+  await passo('passar para outro aparelho: ficheiro, código colado e mesma carreira', async () => {
     await page.setViewportSize({ width: 1280, height: 800 })
     await page.getByRole('button', { name: 'Menu' }).click()
-    const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Guardar cópia num ficheiro' }).click()])
+    const passar = page.getByRole('region', { name: 'Passar para outro aparelho' })
+    const [dl] = await Promise.all([page.waitForEvent('download'), passar.getByRole('button', { name: 'Guardar ficheiro' }).click()])
     const caminho = await dl.path()
-    esperar(/^mister-foot-.*\.json$/.test(dl.suggestedFilename()), `nome estranho: ${dl.suggestedFilename()}`)
-    await foto('14-copia-seguranca.png')
-    // Com espaços livres, abrir a cópia põe-na no espaço 2 (sem perguntar) e a carreira atual fica no 1.
-    await page.getByLabel('Ficheiro da cópia de segurança').setInputFiles(caminho)
+    esperar(/^mister-foot-.*\.txt$/.test(dl.suggestedFilename()), `nome estranho: ${dl.suggestedFilename()}`)
+    const codigo = (await import('node:fs')).readFileSync(caminho, 'utf8')
+    esperar(codigo.startsWith('MF1.'), 'o ficheiro não tem o código')
+    // Código cortado ao colar: avisa e não abre nada.
+    await passar.getByRole('button', { name: 'Colar código' }).click()
+    await passar.getByLabel('Código da carreira').fill(codigo.slice(0, codigo.length - 30))
+    await passar.getByRole('button', { name: 'Ler código' }).click()
+    await passar.getByText(/incompleto|caracteres a mais/).waitFor({ timeout: 3000 })
+    // Código inteiro: é a mesma carreira, por isso atualiza o espaço 1 em vez de ocupar outro.
+    await passar.getByLabel('Código da carreira').fill(codigo)
+    await passar.getByRole('button', { name: 'Ler código' }).click()
+    await passar.getByText('Atualiza a mesma carreira no espaço 1.').waitFor({ timeout: 3000 })
+    await foto('14-passar-aparelho.png')
+    await passar.getByRole('button', { name: 'Cancelar' }).click()
+    // Abrir o ficheiro de uma carreira diferente (sem id igual) vai para o espaço 2.
+    const outra = JSON.parse((await import('node:zlib')).inflateRawSync(Buffer.from(codigo.split('.')[2], 'base64')).toString('utf8'))
+    outra.jogo.criado = 'outro-aparelho'
+    const caminho2 = caminho + '-outra.json'
+    ;(await import('node:fs')).writeFileSync(caminho2, JSON.stringify(outra))
+    await page.getByLabel('Ficheiro da cópia de segurança').setInputFiles(caminho2)
+    await passar.getByText('Vai para o espaço 2; a carreira atual fica guardada.').waitFor({ timeout: 3000 })
+    await passar.getByRole('button', { name: 'Receber e jogar' }).click()
     await page.locator('.topo-dinheiro').waitFor({ timeout: 5000 })
   })
 

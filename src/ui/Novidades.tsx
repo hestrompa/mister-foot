@@ -7,6 +7,7 @@ export const NOVIDADES: { data: string; itens: string[] }[] = [
     data: '11/12',
     itens: [
       '"Porque perdemos?": no fim de cada jogo (liga, taça, Supertaça e Europa) o resumo explica o resultado com os números do próprio jogo: posse, golos esperados (quanto valiam as ocasiões), remates e pernas na última meia hora. Aponta as causas que mais pesaram (meio-campo batido, linha alta castigada nas costas, cansaço, bolas paradas, falta de pontaria, expulsões, pressão alta do adversário) e dá uma sugestão para o próximo jogo, muitas vezes com um botão que a põe no plano de jogo.',
+      'Passar a carreira entre o telemóvel e o PC, sem conta: no ecrã inicial, em "Passar para outro aparelho", envia a carreira em uso (Enviar pelo telemóvel, Copiar código ou Guardar ficheiro) e no outro aparelho usa Receber carreira (Abrir ficheiro, Colar código ou arrastar o ficheiro para o cartão). Se for a mesma carreira, atualiza o espaço dela em vez de ocupar outro, e avisa se a cópia que já tens é mais recente. Um código cortado ao colar é apanhado antes de estragar alguma coisa.',
     ],
   },
   {
