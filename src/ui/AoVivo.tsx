@@ -28,14 +28,10 @@ import { MelhoresMomentos } from './MelhoresMomentos'
 import { dadosPartilha } from '../core/partilhar'
 import { condicoesDe } from '../core/condicoes'
 import { Icone } from './IconesVivo'
-<<<<<<< HEAD
-import { ControlosVivo, EfeitoDecisaoLinha, GolosLista, LeituraAdjunto, JogosVivo, OutrosResultados, PlacarVivo, RelatoVivo } from './VivoPartes'
-=======
 import { AnaliseJogo } from './AnaliseJogo'
 import { verJogo } from '../core/nevoeiro'
 import { analisarJogo } from '../core/analise'
-import { ControlosVivo, EfeitoDecisaoLinha, GolosLista, JogosVivo, OutrosResultados, PlacarVivo, RelatoVivo } from './VivoPartes'
->>>>>>> origin/main
+import { ControlosVivo, EfeitoDecisaoLinha, GolosLista, LeituraAdjunto, JogosVivo, OutrosResultados, PlacarVivo, RelatoVivo } from './VivoPartes'
 
 type Fase = 'jogo' | 'intervalo' | 'lesao' | 'pausa' | 'penalti' | 'resumo' | 'repeticao'
 

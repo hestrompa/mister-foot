@@ -105,7 +105,6 @@ interface Extra {
   faltasAcum?: [number, number]
   /** Revisões do VAR e pedidos (cada uma dá desconto). */
   revisoes?: number
-<<<<<<< HEAD
   /** Território: onde está a bola (-1 junto à baliza da casa, 1 junto à baliza de fora). */
   terreno?: number
   /** A bola está parada (pontapé de baliza ou saída depois de um remate): o próximo minuto não é transição. */
@@ -120,7 +119,6 @@ interface Extra {
   terrenoVisto?: number
   /** Minutos com a bola no meio-campo de fora, no da casa, e no meio. */
   terrenoMin?: [number, number, number]
-=======
   /** Números para a análise pós-jogo ("Porque perdemos?"): só se observam, não decidem nada. Ver analise.ts. */
   analise?: AcumAnalise
 }
@@ -143,7 +141,6 @@ export interface AcumAnalise {
   /** Soma da energia média de quem está em campo a partir do minuto 61 (casa, fora) e quantos minutos. */
   energia: [number, number]
   nEnergia: number
->>>>>>> origin/main
 }
 
 /** Jogada de perigo que não acaba em remate. Gerada à parte (não mexe no gerador do jogo nem no resultado). */
@@ -166,7 +163,7 @@ export type Ordem = 'queimar' | 'abafar'
 export const MAX_SUBS = 5
 const LADOS: Lado[] = ['casa', 'fora']
 /** Probabilidade base de uma jogada de ataque acabar em remate, por minuto. */
-const TAXA_REMATE = 0.298
+const TAXA_REMATE = 0.307
 /** Probabilidade base de golo por remate numa jogada equilibrada. */
 // (0.116 antes do VAR: ~4% dos golos eram irregulares e agora o VAR ou os pedidos de revisão anulam-nos.)
 const CONVERSAO = 0.1205

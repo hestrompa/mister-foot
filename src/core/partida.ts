@@ -55,13 +55,10 @@ export interface Lance {
   recarga?: { rematadorId: number; desfecho: 'defesa' | 'poste'; passadorId?: number }
   /** Livre direto que bateu na barreira. */
   barreira?: boolean
-<<<<<<< HEAD
   /** A jogada nasceu de uma bola ganha alta (pressão) no meio-campo do adversário. */
   recuperacao?: boolean
-=======
   /** Jogada corrida com bola nas costas da defesa (pesa mais contra uma linha alta). */
   costas?: true
->>>>>>> origin/main
   /** A falta que deu o livre ou o penálti: quem a fez e quem a sofreu. */
   falta?: { faltosoId: number; sofreuId: number }
 }
