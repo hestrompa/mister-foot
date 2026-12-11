@@ -49,7 +49,8 @@ function esperar(cond, msg) {
   if (!cond) throw new Error(msg)
 }
 
-const browser = await chromium.launch()
+// WebGL por software (SwiftShader) para a repetição 3D.
+const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] })
 try {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 })
   const page = await ctx.newPage()
@@ -419,6 +420,13 @@ try {
     await foto('6b-repeticao.png')
     const desenhado = await rep.locator('canvas').evaluate((c) => c.width > 100 && c.height > 60)
     esperar(desenhado, 'o canvas da repetição não tem tamanho')
+    // A mesma jogada em 3D (teste): carrega à parte, desenha e volta ao 2D.
+    await rep.getByTestId('rep-3d-botao').click()
+    await rep.locator('[data-testid="rep-3d"][data-estado="pronto"]').waitFor({ timeout: 30000 })
+    await page.waitForTimeout(1500)
+    await foto('6c-repeticao-3d.png')
+    await rep.getByTestId('rep-3d-botao').click()
+    esperar((await rep.getByTestId('rep-3d').count()) === 0, 'o 3D não fechou')
     await rep.getByRole('button', { name: 'Continuar' }).click()
     await rep.waitFor({ state: 'detached', timeout: 5000 })
   })
