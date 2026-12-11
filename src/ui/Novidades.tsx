@@ -7,6 +7,7 @@ export const NOVIDADES: { data: string; itens: string[] }[] = [
     data: '11/12',
     itens: [
       'Corrigido o onze preso entre provas: quando o próximo jogo é da taça, da Supertaça ou da Europa, o onze passa a ser feito com as baixas dessa prova (os castigos da liga não contam lá). Antes podia ficar com 10 titulares e sem suplentes e o botão de jogar não andava. As gravações que já estavam presas corrigem-se sozinhas ao abrir.',
+      'Passar a carreira entre o telemóvel e o PC, sem conta: no ecrã inicial, em "Passar para outro aparelho", envia a carreira em uso (Enviar pelo telemóvel, Copiar código ou Guardar ficheiro) e no outro aparelho usa Receber carreira (Abrir ficheiro, Colar código ou arrastar o ficheiro para o cartão). Se for a mesma carreira, atualiza o espaço dela em vez de ocupar outro, e avisa se a cópia que já tens é mais recente. Um código cortado ao colar é apanhado antes de estragar alguma coisa.',
     ],
   },
   {
