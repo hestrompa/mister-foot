@@ -53,7 +53,8 @@ describe('estilos de jogo', () => {
     expect(med(r.direto, 'passes')).toBeLessThan(med(r.misto, 'passes') * 0.7)
     expect(med(r.direto, 'remates')).toBeGreaterThan(med(r.posse, 'remates'))
     expect(r.direto.cabeca).toBeGreaterThan(0)
-    expect(r.misto.cabeca).toBe(0)
+    // O misto só joga direto quando o treinador da IA lê o jogo e muda de estilo a meio (leitura.ts).
+    expect(r.misto.cabeca).toBeLessThan(r.direto.cabeca * 0.2)
   }, 180_000)
 
   it('nenhum estilo ganha sempre: todos perto do misto em pontos', () => {
