@@ -8,6 +8,7 @@ import type { Mundo } from '../core/types'
 import type { EventoJogo, Lado, Partida } from '../core/partida'
 import { condicoesDoJogo, jogoComVar, lancesDoMinuto, mudarOrdem, ordemDe, pedidosRestantes, type EstadoJogo } from '../core/motor'
 import { efeitoDecisao, registarDecisao } from '../core/decisoes'
+import { aplicarLeitura, lerJogo, textoAcao } from '../core/leitura'
 import type { CenaRepeticao } from '../core/repeticao'
 import { condicoesDe } from '../core/condicoes'
 import { Repeticao2D } from './Repeticao2D'
@@ -33,6 +34,24 @@ export function EfeitoDecisaoLinha({ estado, lado }: { estado: EstadoJogo; lado:
   const ef = efeitoDecisao(estado, lado)
   if (!ef) return null
   return <p className={`efeito-decisao ${ef.veredito}`} data-testid="efeito-decisao">{ef.frase}</p>
+}
+
+/** O adjunto lê o jogo (últimos 15 minutos) e propõe um ajuste, com botão para o fazer já. */
+export function LeituraAdjunto({ mundo, estado, lado, atualizar }: { mundo: Mundo; estado: EstadoJogo; lado: Lado; atualizar: () => void }) {
+  if (estado.partida.jogada) return null
+  const ls = lerJogo(estado, lado)
+  const l = ls.find((v) => v.acao) ?? ls[0]
+  return (
+    <div className="leitura-adjunto" data-testid="leitura-adjunto">
+      <span className="dica">O adjunto diz</span>
+      <p>{l ? l.texto : estado.minuto < 10 ? 'Ainda é cedo para ler o jogo.' : 'Nada de especial: o jogo está equilibrado.'}</p>
+      {l?.acao && (
+        <button className="botao" onClick={() => { aplicarLeitura(mundo, estado, lado, l.acao!); registarDecisao(estado, lado, textoAcao(l.acao!).toLowerCase()); atualizar() }}>
+          {textoAcao(l.acao)}
+        </button>
+      )}
+    </div>
+  )
 }
 
 /** Placar de transmissão do meu jogo: minuto, clubes, condições, VAR e estatísticas. */
@@ -86,6 +105,8 @@ export function PlacarVivo({ mundo, estado, meuLado, fase, acabou, cabecalho, fl
           const txt = (v: number) => (v > 0.5 ? 'muito por cima' : v > 0.2 ? 'por cima' : '')
           return <Estat t="Ímpeto" a={txt(d)} b={txt(-d)} pa={50 + 50 * d} pb={50 - 50 * d} />
         })()}
+        {mp.estat.territorio && <Estat t="Território" a={`${mp.estat.territorio[0]}%`} b={`${mp.estat.territorio[1]}%`} pa={mp.estat.territorio[0]} pb={mp.estat.territorio[1]} />}
+        {(mp.estat.recuperacoes?.[0] || mp.estat.recuperacoes?.[1]) ? <Estat t="Bolas roubadas à frente" a={`${mp.estat.recuperacoes![0]}`} b={`${mp.estat.recuperacoes![1]}`} pa={mp.estat.recuperacoes![0]} pb={mp.estat.recuperacoes![1]} /> : null}
         {mp.estat.passes && <Estat t="Passes" a={`${mp.estat.passes[0]}`} b={`${mp.estat.passes[1]}`} pa={mp.estat.passes[0]} pb={mp.estat.passes[1]} />}
         {(mp.estat.contras?.[0] || mp.estat.contras?.[1]) ? <Estat t="Contra-ataques" a={`${mp.estat.contras![0]}`} b={`${mp.estat.contras![1]}`} pa={mp.estat.contras![0]} pb={mp.estat.contras![1]} /> : null}
         <Estat t="Remates" a={`${mp.estat.remates[0]} (${mp.estat.rematesBaliza[0]})`} b={`${mp.estat.remates[1]} (${mp.estat.rematesBaliza[1]})`} pa={mp.estat.remates[0]} pb={mp.estat.remates[1]} />

@@ -513,6 +513,10 @@ html { background: var(--fundo); }
 .efeito-decisao { margin: 6px 0; padding: 6px 10px; border-radius: 8px; font-size: 0.9em; border-left: 4px solid var(--linha, #888); background: rgba(127,127,127,0.08); }
 .efeito-decisao.melhor { border-left-color: #2e9e5b; }
 .efeito-decisao.pior { border-left-color: #d24b3e; }
+.leitura-adjunto { margin: 6px 0; padding: 8px 10px; border-radius: 8px; border-left: 4px solid var(--destaque, #3b82f6); background: rgba(59,130,246,0.08); display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.leitura-adjunto .dica { width: 100%; font-size: 0.8em; text-transform: uppercase; letter-spacing: 0.04em; }
+.leitura-adjunto p { margin: 0; flex: 1 1 220px; font-size: 0.92em; }
+.ev-adjunto { color: var(--destaque, #3b82f6); font-style: italic; }
 
 /* Energia dos jogadores no jogo ao vivo (substituições). */
 .energia { display: inline-flex; align-items: center; gap: 4px; margin-right: 6px; vertical-align: middle; }

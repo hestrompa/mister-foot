@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { ONome, doNome, paraNome } from '../core/artigos'
 import type { Clube, Mundo } from '../core/types'
 import type { Lado } from '../core/partida'
@@ -7,6 +7,14 @@ import { bolaEm, caricasEm, COMPRIMENTO, LARGURA, POSTES, RAIO, T_MACAS, TEXTO_F
 import { NOME_MOTIVO } from '../core/var'
 import './repeticao.css'
 import { Icone } from './IconesVivo'
+import type { Relogio } from './Repeticao3D'
+
+// Repetição em 3D (teste): só se carrega quando se carrega no botão (Three.js e o jogador 3D à parte).
+const Repeticao3D = lazy(() => import('./Repeticao3D'))
+const CHAVE_3D = 'mister-foot-3d'
+function ler3D(): boolean {
+  try { return localStorage.getItem(CHAVE_3D) === '1' } catch { return false }
+}
 
 /** Margem à volta do campo (m): relva, placas e bancada. */
 const MARGEM = 7
@@ -223,6 +231,11 @@ export function Repeticao2D({ cena, mundo, casa, fora, fim, rotuloFim = 'Continu
     try { localStorage.setItem(CHAVE_LENTA, lentaTudo ? '1' : '0') } catch { /* sem armazenamento */ }
   }, [lentaTudo])
   const camRef = useRef(camara)
+  /** Vista 3D por cima do desenho 2D: o 2D continua a contar o tempo e o 3D mostra o mesmo instante. */
+  const [ver3d, setVer3d] = useState(ler3D)
+  const relogio = useRef<Relogio>({ t: 0, angulo: false, var: false })
+  const coresMemo = useMemo(() => coresJogo(casa, fora), [casa, fora])
+  useEffect(() => { try { localStorage.setItem(CHAVE_3D, ver3d ? '1' : '0') } catch { /* sem armazenamento */ } }, [ver3d])
   /** Redesenha já com a câmara nova (também com a repetição parada no fim). */
   const redesenharRef = useRef<(() => void) | null>(null)
   useEffect(() => {
@@ -554,6 +567,9 @@ export function Repeticao2D({ cena, mundo, casa, fora, fim, rotuloFim = 'Continu
       desenharAdeptos()
       const ps = caricasEm(cena, t)
       const b = bolaEm(cena, t)
+      relogio.current = { t, angulo, var: varIni >= 0 }
+      const dbg = window as unknown as { __repDebug?: boolean; __rep2d?: unknown }
+      if (dbg.__repDebug) dbg.__rep2d = { t, espelhar: esp, jogadores: ps, bola: [b.x, b.y, b.z] }
       // Rasto do carrinho na relva.
       for (const f of cena.acoes ?? []) {
         if (f.tipo !== 'finta' && f.tipo !== 'falta' && f.tipo !== 'joelhos' && f.tipo !== 'desarme') continue
@@ -969,10 +985,18 @@ export function Repeticao2D({ cena, mundo, casa, fora, fim, rotuloFim = 'Continu
         {outroJogo && <span className="rep-outro">Noutro jogo: {outroJogo}</span>}
         <span className="rep-texto">{texto}</span>
       </div>
-      <div className="rep-tela" ref={caixa}><canvas ref={tela} /></div>
+      <div className={`rep-tela ${ver3d && varFase !== 1 ? 'com-3d' : ''}`} ref={caixa}>
+        <canvas ref={tela} />
+        {ver3d && varFase !== 1 && (
+          <Suspense fallback={<div className="rep3d"><div className="rep3d-aviso">A carregar o 3D...</div></div>}>
+            <Repeticao3D cena={cena} casa={casa} fora={fora} cores={coresMemo} relogio={relogio} />
+          </Suspense>
+        )}
+      </div>
       <div className="rep-botoes">
         <button className="botao com-ico" onClick={() => setVez((v) => v + 1)}><Icone n="repetir" />Ver outra vez</button>
         <button className={`botao com-ico ${lentaTudo ? 'ativo' : ''}`} data-testid="rep-lenta" aria-pressed={lentaTudo} title="Ver o lance todo em câmara lenta" onClick={() => setLentaTudo((v) => !v)}><Icone n="lento" />Câmara lenta</button>
+        <button className={`botao com-ico ${ver3d ? 'ativo' : ''}`} data-testid="rep-3d-botao" aria-pressed={ver3d} title="Ver a repetição em 3D (teste)" onClick={() => setVer3d((v) => !v)}><Icone n="camara" />{ver3d ? 'Ver em 2D' : '3D (teste)'}</button>
         <button className="botao com-ico" data-testid="rep-camara" title="Câmara que segue a bola ou o campo inteiro" onClick={() => setCamara((c) => (c === 'perto' ? 'campo' : 'perto'))}><Icone n="camara" />{camara === 'perto' ? 'Câmara: perto' : 'Câmara: campo'}</button>
         <button className="botao principal com-ico" onClick={() => fimRef.current()}>{rotuloFim}<Icone n="seguinte" /></button>
       </div>

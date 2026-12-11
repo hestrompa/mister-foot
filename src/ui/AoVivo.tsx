@@ -31,7 +31,7 @@ import { Icone } from './IconesVivo'
 import { AnaliseJogo } from './AnaliseJogo'
 import { verJogo } from '../core/nevoeiro'
 import { analisarJogo } from '../core/analise'
-import { ControlosVivo, ConversaIntervalo, EfeitoDecisaoLinha, GolosLista, JogosVivo, OutrosResultados, PlacarVivo, RelatoVivo } from './VivoPartes'
+import { ControlosVivo, ConversaIntervalo, EfeitoDecisaoLinha, GolosLista, LeituraAdjunto, JogosVivo, OutrosResultados, PlacarVivo, RelatoVivo } from './VivoPartes'
 
 type Fase = 'jogo' | 'intervalo' | 'lesao' | 'pausa' | 'penalti' | 'resumo' | 'repeticao'
 
@@ -348,7 +348,7 @@ export function AoVivo({ jogo, guardar, continuar }: { jogo: Jogo; guardar: () =
     const per = perigos.current
     mp.eventos.forEach((ev, i) => {
       while (k < per.length && per[k].depois <= i) { const x = per[k++]; feed.push({ ...x, tipo: 'perigo' }) }
-      if (ev !== escondido.current?.ev) feed.push(ev)
+      if (ev !== escondido.current?.ev) feed.push(ev.adjunto ? { ...ev, tipo: 'adjunto' } : ev)
     })
     while (k < per.length) { const x = per[k++]; feed.push({ ...x, tipo: 'perigo' }) }
     feed.reverse()
@@ -477,6 +477,7 @@ export function PainelSubs({ jogo, estado, lado, fase, lesionado, retomar, atual
         <span className="dica">{restam} substituições restantes</span>
       </div>
       <EfeitoDecisaoLinha estado={estado} lado={lado} />
+      <LeituraAdjunto mundo={mundo} estado={estado} lado={lado} atualizar={atualizar} />
       {fase === 'intervalo' && <ConversaIntervalo mundo={mundo} estado={estado} lado={lado} atualizar={atualizar} />}
       {fase === 'lesao' && lesionado != null && <p className="aviso-txt">{mundo.jogadores[lesionado].curto} lesionou-se. Escolhe quem entra.</p>}
       <div className="grupo-botoes">

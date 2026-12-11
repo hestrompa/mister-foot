@@ -56,3 +56,10 @@
 .momentos .rep-lista .botao.mom-golo .icv { color: var(--verde); }
 .momentos .rep-lista .botao.mom-inc .icv { color: #e5352b; }
 .momentos .rep-lista .botao.ativo { background: color-mix(in srgb, var(--verde) 16%, var(--fundo-2)); }
+
+/* Repetição 3D (teste): por cima do desenho 2D, no mesmo espaço. */
+.rep-tela { position: relative; }
+.rep3d { position: absolute; inset: 0; background: #0d1117; }
+.rep3d canvas { display: block; width: 100%; height: 100%; }
+.rep3d-aviso { position: absolute; inset: 0; display: grid; place-items: center; color: var(--texto-2); font-weight: 600; }
+.rep-tela.com-3d { min-height: 220px; }

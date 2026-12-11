@@ -243,7 +243,7 @@ export function useMonitor2D({ mundo, meu, meuLado, casa, fora, semente, voltar,
       const escondido = esc.current?.ev
       meu.partida.eventos.forEach((ev, i) => {
         while (k < per.length && per[k].depois <= i) out.push({ ...per[k++], tipo: 'perigo' })
-        if (ev !== escondido) out.push(ev)
+        if (ev !== escondido) out.push(ev.adjunto ? { ...ev, tipo: 'adjunto' } : ev)
       })
       while (k < per.length) out.push({ ...per[k++], tipo: 'perigo' })
       return out.reverse()

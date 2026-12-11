@@ -55,6 +55,8 @@ export interface Lance {
   recarga?: { rematadorId: number; desfecho: 'defesa' | 'poste'; passadorId?: number }
   /** Livre direto que bateu na barreira. */
   barreira?: boolean
+  /** A jogada nasceu de uma bola ganha alta (pressão) no meio-campo do adversário. */
+  recuperacao?: boolean
   /** Jogada corrida com bola nas costas da defesa (pesa mais contra uma linha alta). */
   costas?: true
   /** A falta que deu o livre ou o penálti: quem a fez e quem a sofreu. */
@@ -89,6 +91,8 @@ export interface EventoJogo {
   prol?: true
   /** Verdade do lance para o VAR e para os pedidos de revisão (ver var.ts). Jogos antigos não têm. */
   rev?: Revisao
+  /** Aviso do adjunto ao mister (leitura do jogo): a UI mostra-o com o botão do ajuste. */
+  adjunto?: boolean
 }
 
 export interface EstatJogo {
@@ -107,6 +111,10 @@ export interface EstatJogo {
   faltas?: [number, number]
   /** Foras de jogo de quem ataca (casa, fora). Jogos antigos não têm. */
   foras?: [number, number]
+  /** Território: % dos minutos com a bola no meio-campo do adversário (casa, fora). */
+  territorio?: [number, number]
+  /** Bolas ganhas altas, no meio-campo do adversário (pressão), por lado. */
+  recuperacoes?: [number, number]
 }
 
 export interface Partida {

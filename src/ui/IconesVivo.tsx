@@ -57,7 +57,7 @@ export function Icone({ n, className, titulo }: { n: NomeIcone; className?: stri
 /** Ícone de cada tipo de evento do relato e da ficha. */
 export const ICONE_EVENTO: Record<string, NomeIcone> = {
   golo: 'bola', oportunidade: 'alvo', amarelo: 'cartao', vermelho: 'cartao', lesao: 'lesao', substituicao: 'troca',
-  intervalo: 'apito', fim: 'apito', postura: 'postura', relato: 'conversa', var: 'var', perigo: 'perigo', penalti: 'penalti', falta: 'apito',
+  intervalo: 'apito', fim: 'apito', postura: 'postura', relato: 'conversa', adjunto: 'postura', var: 'var', perigo: 'perigo', penalti: 'penalti', falta: 'apito',
 }
 
 export function IconeEvento({ tipo }: { tipo: string }) {
