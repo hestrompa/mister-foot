@@ -4,6 +4,12 @@ import { Icone } from './icones'
 
 export const NOVIDADES: { data: string; itens: string[] }[] = [
   {
+    data: '11/12',
+    itens: [
+      'Corrigido o onze preso entre provas: quando o próximo jogo é da taça, da Supertaça ou da Europa, o onze passa a ser feito com as baixas dessa prova (os castigos da liga não contam lá). Antes podia ficar com 10 titulares e sem suplentes e o botão de jogar não andava. As gravações que já estavam presas corrigem-se sozinhas ao abrir.',
+    ],
+  },
+  {
     data: '10/12',
     itens: [
       'O mesmo jogo em todas as provas: a taça, a Supertaça e a Europa ao vivo passam a ter tudo o que a liga tem (ícones no relato, jogadas de perigo, estatísticas e ímpeto, tempo e árbitro, som, botão Equipa com o jogo a correr, Queimar tempo e Tudo ao ataque, efeito das tuas decisões, golos dos outros jogos em caricas, repetição com VAR no pedido de revisão). Os resumos também: marcadores com bola, o porquê do resultado e os golos dos outros jogos. E o resultado aparece sempre do lado do teu clube (calendário, jogos anteriores, taça e Europa).',

@@ -17,9 +17,9 @@ import { euros, lugares } from './core/formato'
 import type { Jogo, Mundo } from './core/types'
 import type { Escalacao } from './core/partida'
 import { anunciarReformas } from './core/carreira-noticias'
-import { epocaTerminada, fecharEpoca, indisponiveisDe, tabela } from './core/epoca'
+import { epocaTerminada, fecharEpoca, tabela } from './core/epoca'
 import { escalarAuto } from './core/motor'
-import { manterPlano } from './core/plano'
+import { indisponiveisProximoJogo, onzeParaProximoJogo } from './core/proximo-jogo'
 import { avancarRumores, textoRumor } from './core/rumores'
 import { avancarRivais } from './core/rivalidade-viva'
 import { apagar, carregar, gravar, gravarEmBreve, prepararEpoca } from './jogo/gravar'
@@ -41,11 +41,11 @@ import { ClassificacaoSep, DivisoesSep } from './ui/Classificacao'
 import { FimEpoca, type DadosFimEpoca } from './ui/FimEpoca'
 import { Mercado, propostasPendentes } from './ui/Mercado'
 import { avancarMercado, chamarJunioresUrgencia } from './core/mercado'
-import { avancarTaca, indisponiveisTaca, meuJogoPendente, registarCampeao, type JogoComTaca } from './core/taca'
+import { avancarTaca, meuJogoPendente, registarCampeao, type JogoComTaca } from './core/taca'
 import { Staff } from './ui/Staff'
 import { ESPERA, descobertas, descobertasNovas } from './core/olheiro'
 import { AoVivoTaca, TacaSeparador, avisoTaca } from './ui/Taca'
-import { avancarEuropa, indisponiveisEuropa, meuJogoEuropa, mundoEuropa, qualificarEuropa, type JogoComEuropa } from './core/europa'
+import { avancarEuropa, meuJogoEuropa, mundoEuropa, qualificarEuropa, type JogoComEuropa } from './core/europa'
 import { AoVivoEuropa, EuropaSeparador, avisoEuropa } from './ui/Europa'
 
 import { avancarDirecao } from './core/direcao'
@@ -305,9 +305,7 @@ function Principal({ jogo, sair, atualizar }: { jogo: Jogo; sair: () => void; at
   // Menos de 11 disponíveis para o próximo jogo: sobem juniores de urgência (o jogo nunca fica preso).
   useEffect(() => {
     if (aoVivo || tacaVivo || euVivo || fim || epocaTerminada(jogo.epoca)) return
-    const ind = pendTaca ? indisponiveisTaca(jogo as JogoComTaca, jogo.clubeId)
-      : pendEu ? indisponiveisEuropa(jogo as JogoComEuropa, jogo.clubeId)
-      : indisponiveisDe(mundo, jogo.epoca, jogo.clubeId)
+    const ind = indisponiveisProximoJogo(jogo)
     const nomes = chamarJunioresUrgencia(jogo, ind)
     if (!nomes.length) return
     noticiaExtra(jogo, 'meu', nomes.length > 1 ? `${nomes.length} juniores chamados de urgência` : 'Júnior chamado de urgência',
@@ -318,9 +316,8 @@ function Principal({ jogo, sair, atualizar }: { jogo: Jogo; sair: () => void; at
   const mudarEscalacao = (e: Escalacao) => atualizar({ ...jogo, escalacao: e })
   // Depois de um acontecimento (ex.: castigo interno), quem ficou indisponível sai do onze.
   const aposEvento = (j: Jogo) => {
-    const ind = indisponiveisDe(j.mundo, j.epoca, j.clubeId)
-    if (j.escalacao.titulares.some((id) => ind.has(id))) atualizar({ ...j, escalacao: manterPlano(escalarAuto(j.mundo, j.clubeId, ind, j.escalacao.formacao), j.escalacao) })
-    else atualizar(j)
+    const nova = onzeParaProximoJogo(j)
+    atualizar(nova ? { ...j, escalacao: nova } : j)
   }
   const avisosJogo = (
     <>
@@ -395,10 +392,8 @@ function Principal({ jogo, sair, atualizar }: { jogo: Jogo; sair: () => void; at
     if (!epocaTerminada(jogo.epoca) && despedido(jogo)) { atualizar(jogo); return }
     if (!epocaTerminada(jogo.epoca)) {
       // Lesionados ou castigados no onze: refaz a escalação mantendo formação e postura.
-      const ind = indisponiveisDe(mundo, jogo.epoca, jogo.clubeId)
-      if (jogo.escalacao.titulares.some((id) => ind.has(id))) {
-        atualizar({ ...jogo, escalacao: manterPlano(escalarAuto(mundo, jogo.clubeId, ind, jogo.escalacao.formacao), jogo.escalacao) })
-      }
+      const nova = onzeParaProximoJogo(jogo)
+      if (nova) atualizar({ ...jogo, escalacao: nova })
       return
     }
     const divisaoAntes = meu.divisao
@@ -444,10 +439,8 @@ function Principal({ jogo, sair, atualizar }: { jogo: Jogo; sair: () => void; at
           avancarTaca(jogo as JogoComTaca)
           registarFichas(jogo)
           avancarEuropa(jogo as JogoComEuropa)
-          const ind = indisponiveisDe(mundo, jogo.epoca, jogo.clubeId)
-          if (jogo.escalacao.titulares.some((id) => ind.has(id))) {
-            atualizar({ ...jogo, escalacao: manterPlano(escalarAuto(mundo, jogo.clubeId, ind, jogo.escalacao.formacao), jogo.escalacao) })
-          } else atualizar(jogo)
+          const nova = onzeParaProximoJogo(jogo)
+          atualizar(nova ? { ...jogo, escalacao: nova } : jogo)
         }} />
       </div>
     )
@@ -461,10 +454,8 @@ function Principal({ jogo, sair, atualizar }: { jogo: Jogo; sair: () => void; at
           avancarEuropa(jogo as JogoComEuropa)
           avancarTaca(jogo as JogoComTaca)
           registarFichas(jogo)
-          const ind = indisponiveisDe(mundo, jogo.epoca, jogo.clubeId)
-          if (jogo.escalacao.titulares.some((id) => ind.has(id))) {
-            atualizar({ ...jogo, escalacao: manterPlano(escalarAuto(mundo, jogo.clubeId, ind, jogo.escalacao.formacao), jogo.escalacao) })
-          } else atualizar(jogo)
+          const nova = onzeParaProximoJogo(jogo)
+          atualizar(nova ? { ...jogo, escalacao: nova } : jogo)
         }} />
       </div>
     )

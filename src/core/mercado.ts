@@ -8,7 +8,7 @@ import { createRng, type Rng } from './rng'
 import { forcaClube, salarioDe } from './mundo'
 import { escalarAuto } from './motor'
 import { manterPlano } from './plano'
-import { indisponiveisDe } from './epoca'
+import { indisponiveisProximoJogo } from './proximo-jogo'
 import type { EstadoEpoca } from './partida'
 import { gerarJunior } from './juniores'
 import { efeitoAcademia } from './academia'
@@ -411,7 +411,7 @@ export function corrigirEscalacao(jogo: JogoComMercado) {
     esc.suplentes = esc.suplentes.filter((id) => plantel.has(id))
     return
   }
-  const nova = escalarAuto(jogo.mundo, jogo.clubeId, indisponiveisDe(jogo.mundo, jogo.epoca, jogo.clubeId), esc.formacao)
+  const nova = escalarAuto(jogo.mundo, jogo.clubeId, indisponiveisProximoJogo(jogo), esc.formacao)
   jogo.escalacao = manterPlano(nova, esc)
 }
 
