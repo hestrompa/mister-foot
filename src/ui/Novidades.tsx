@@ -6,6 +6,7 @@ export const NOVIDADES: { data: string; itens: string[] }[] = [
   {
     data: '11/12',
     itens: [
+      'Jogar sem internet a sério: a app guarda também as letras dos títulos, abre a cópia guardada se a rede estiver fraca (sem ficar à espera), e o rodapé diz "pronto para jogar sem internet" quando já tem tudo. Sem rede aparece um aviso pequeno (o jogo continua e grava no aparelho), e quando sai uma versão nova aparece "Versão nova pronta" com o botão Atualizar, sem perderes nada.',
       'Passar a carreira entre o telemóvel e o PC, sem conta: no ecrã inicial, em "Passar para outro aparelho", envia a carreira em uso (Enviar pelo telemóvel, Copiar código ou Guardar ficheiro) e no outro aparelho usa Receber carreira (Abrir ficheiro, Colar código ou arrastar o ficheiro para o cartão). Se for a mesma carreira, atualiza o espaço dela em vez de ocupar outro, e avisa se a cópia que já tens é mais recente. Um código cortado ao colar é apanhado antes de estragar alguma coisa.',
     ],
   },

@@ -833,7 +833,7 @@ try {
     await c3.close()
   })
 
-  await passo('app instalável: manifesto, e abre sem rede logo depois da 1.ª visita', async () => {
+  await passo('app instalável: manifesto, abre e joga sem rede (letras incluídas), aviso de rede', async () => {
     const c2 = await browser.newContext({ viewport: { width: 390, height: 844 } })
     const p2 = await c2.newPage()
     p2.on('pageerror', (e) => erros.push(`pageerror (offline): ${e.message}`))
@@ -842,10 +842,27 @@ try {
     esperar(man.display === 'standalone' && man.icons.some((i) => i.purpose === 'maskable'), 'manifesto incompleto')
     await p2.evaluate(() => navigator.serviceWorker.ready)
     await p2.waitForFunction(async () => (await caches.keys()).length > 0 && (await (await caches.open((await caches.keys())[0])).keys()).some((r) => /assets\/.*\.js/.test(r.url)), null, { timeout: 10000 })
+    // As letras (woff2 pedidas pelo css) também ficam guardadas, e o rodapé diz que está pronto.
+    await p2.waitForFunction(async () => (await (await caches.open((await caches.keys())[0])).keys()).some((r) => /\.woff2$/.test(r.url)), null, { timeout: 10000 })
+    await p2.reload({ waitUntil: 'networkidle' })
+    await p2.getByTestId('pronto-offline').waitFor({ timeout: 10000 })
     await c2.setOffline(true)
     await p2.reload({ waitUntil: 'load' })
     await p2.getByRole('heading', { name: 'Mister-foot' }).first().waitFor({ timeout: 10000 })
+    await p2.getByTestId('sem-rede').waitFor({ timeout: 5000 })
+    // Sem rede joga-se uma carreira inteira: criar, assinar e jogar uma jornada.
+    await p2.getByPlaceholder('Mister').fill('Sem rede')
+    await p2.getByRole('button', { name: 'Gerar mundo' }).click()
+    await p2.locator('button.cartao.clube').first().click()
+    await p2.getByRole('button', { name: 'Assinar contrato' }).click()
+    await p2.getByRole('button', { name: 'Jogar jornada' }).click()
+    await p2.getByRole('button', { name: 'Saltar para o fim' }).click()
+    await p2.getByRole('button', { name: 'Sim, saltar' }).click()
     await p2.screenshot({ path: join(OUT, '16-sem-rede.png') })
+    esperar(await p2.evaluate(() => document.fonts.check('700 20px "Barlow Condensed"')), 'letra de títulos não carregou sem rede')
+    await c2.setOffline(false)
+    await p2.evaluate(() => window.dispatchEvent(new Event('online')))
+    await p2.getByTestId('sem-rede').waitFor({ state: 'detached', timeout: 5000 })
     await c2.close()
   })
 } finally {
