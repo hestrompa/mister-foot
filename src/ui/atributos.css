@@ -3,3 +3,12 @@
 .atr-estrela { width: 12px; height: 12px; color: var(--aviso); fill: currentColor; stroke-width: 1; }
 .atr-barra { background: var(--linha); }
 .ponto-forte { letter-spacing: 0.3px; }
+
+/* Nevoeiro: a parte incerta da barra (intervalo do olheiro). */
+.atr-barra { position: relative; }
+.atr-incerto { position: absolute; top: 0; bottom: 0; opacity: 0.35; }
+.atributos .atr-nota { grid-column: 1 / -1; margin: 2px 0 0; font-size: var(--tl-xs); color: var(--texto-3); }
+.forca-faixa .forca-num { min-width: 44px; }
+.forca-faixa .forca-barra span { opacity: 0.6; }
+.atr-nevoeiro .atr { grid-template-columns: 92px 1fr 48px; }
+.atr-nevoeiro .atr-num { white-space: nowrap; text-align: right; }

@@ -223,6 +223,14 @@ try {
     await page.getByLabel('Ordenar por atributo').selectOption('rem')
     await page.locator('table.mercado-tab tbody tr').first().click()
     await page.locator('.negociar .atributos').waitFor({ timeout: 5000 })
+    // Nevoeiro: de outros clubes vê-se um intervalo (ex.: 58–70), e o olheiro pode ir observar.
+    esperar(/\d+–\d+/.test(await page.locator('table.mercado-tab tbody tr').first().innerText()), 'a força de outros clubes devia aparecer como intervalo')
+    const olh = page.getByTestId('olheiro-jogador')
+    if (await olh.count()) {
+      await olh.getByRole('button', { name: /Mandar observar/ }).click()
+      await page.locator('[role=status]').getByText(/estimativa ficou mais apertada|já não tem tempo|já viu tudo/).first().waitFor({ timeout: 3000 })
+    }
+    await foto('4b-mercado-nevoeiro.png')
     await page.getByTestId('oferta-clube').click()
     await page.locator('[role=status]').first().waitFor({ timeout: 5000 })
     await foto('4b-mercado.png')
@@ -469,6 +477,17 @@ try {
     await saltarJogo()
     await page.getByText('Outros resultados').waitFor({ timeout: 10000 })
     await foto('7-resumo.png')
+    const analise = page.locator('.analise-jogo')
+    esperar(await analise.count() === 1, 'o resumo devia ter a análise "Porque perdemos?"')
+    esperar(/Porque (ganhámos|perdemos|empatámos)\?/.test(await analise.innerText()), 'a análise devia ter o título do resultado')
+    esperar(await analise.locator('.an-causas li').count() >= 1, 'a análise devia ter pelo menos uma causa')
+    await analise.scrollIntoViewIfNeeded()
+    await foto('7-resumo-analise.png')
+    const aplicarSug = analise.locator('.an-sugestao button')
+    if (await aplicarSug.count()) {
+      await aplicarSug.click()
+      await analise.getByText('Feito: fica no plano de jogo').waitFor({ timeout: 3000 })
+    }
     await page.getByText(/Melhor em campo/).waitFor({ timeout: 3000 })
     const notas = await page.locator('.notas-colunas .nota-jogo').count()
     esperar(notas >= 22, `notas das duas equipas no resumo (vi ${notas})`)
@@ -634,6 +653,7 @@ try {
       }
       await page.locator('.taca-titulo').waitFor({ timeout: 10000 })
       await foto('12c-taca-resumo.png')
+      esperar(await page.locator('.analise-jogo').count() === 1, 'o resumo da taça devia ter a análise do jogo')
       esperar(await page.getByRole('button', { name: 'Partilhar o jogo' }).count() === 1, 'a taça devia ter o botão Partilhar o jogo')
       if (await page.getByTestId('ver-resumo').count()) {
         await page.getByTestId('ver-resumo').click()
@@ -751,15 +771,34 @@ try {
     esperar(await ct.getByRole('button').count() === 0, 'as cartas gastas ainda têm botões')
   })
 
-  await passo('cópia de segurança: guardar num ficheiro e voltar a abrir', async () => {
+  await passo('passar para outro aparelho: ficheiro, código colado e mesma carreira', async () => {
     await page.setViewportSize({ width: 1280, height: 800 })
     await page.getByRole('button', { name: 'Menu' }).click()
-    const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Guardar cópia num ficheiro' }).click()])
+    const passar = page.getByRole('region', { name: 'Passar para outro aparelho' })
+    const [dl] = await Promise.all([page.waitForEvent('download'), passar.getByRole('button', { name: 'Guardar ficheiro' }).click()])
     const caminho = await dl.path()
-    esperar(/^mister-foot-.*\.json$/.test(dl.suggestedFilename()), `nome estranho: ${dl.suggestedFilename()}`)
-    await foto('14-copia-seguranca.png')
-    // Com espaços livres, abrir a cópia põe-na no espaço 2 (sem perguntar) e a carreira atual fica no 1.
-    await page.getByLabel('Ficheiro da cópia de segurança').setInputFiles(caminho)
+    esperar(/^mister-foot-.*\.txt$/.test(dl.suggestedFilename()), `nome estranho: ${dl.suggestedFilename()}`)
+    const codigo = (await import('node:fs')).readFileSync(caminho, 'utf8')
+    esperar(codigo.startsWith('MF1.'), 'o ficheiro não tem o código')
+    // Código cortado ao colar: avisa e não abre nada.
+    await passar.getByRole('button', { name: 'Colar código' }).click()
+    await passar.getByLabel('Código da carreira').fill(codigo.slice(0, codigo.length - 30))
+    await passar.getByRole('button', { name: 'Ler código' }).click()
+    await passar.getByText(/incompleto|caracteres a mais/).waitFor({ timeout: 3000 })
+    // Código inteiro: é a mesma carreira, por isso atualiza o espaço 1 em vez de ocupar outro.
+    await passar.getByLabel('Código da carreira').fill(codigo)
+    await passar.getByRole('button', { name: 'Ler código' }).click()
+    await passar.getByText('Atualiza a mesma carreira no espaço 1.').waitFor({ timeout: 3000 })
+    await foto('14-passar-aparelho.png')
+    await passar.getByRole('button', { name: 'Cancelar' }).click()
+    // Abrir o ficheiro de uma carreira diferente (sem id igual) vai para o espaço 2.
+    const outra = JSON.parse((await import('node:zlib')).inflateRawSync(Buffer.from(codigo.split('.')[2], 'base64')).toString('utf8'))
+    outra.jogo.criado = 'outro-aparelho'
+    const caminho2 = caminho + '-outra.json'
+    ;(await import('node:fs')).writeFileSync(caminho2, JSON.stringify(outra))
+    await page.getByLabel('Ficheiro da cópia de segurança').setInputFiles(caminho2)
+    await passar.getByText('Vai para o espaço 2; a carreira atual fica guardada.').waitFor({ timeout: 3000 })
+    await passar.getByRole('button', { name: 'Receber e jogar' }).click()
     await page.locator('.topo-dinheiro').waitFor({ timeout: 5000 })
   })
 
@@ -822,7 +861,7 @@ try {
     await c3.close()
   })
 
-  await passo('app instalável: manifesto, e abre sem rede logo depois da 1.ª visita', async () => {
+  await passo('app instalável: manifesto, abre e joga sem rede (letras incluídas), aviso de rede', async () => {
     const c2 = await browser.newContext({ viewport: { width: 390, height: 844 } })
     const p2 = await c2.newPage()
     p2.on('pageerror', (e) => erros.push(`pageerror (offline): ${e.message}`))
@@ -831,10 +870,27 @@ try {
     esperar(man.display === 'standalone' && man.icons.some((i) => i.purpose === 'maskable'), 'manifesto incompleto')
     await p2.evaluate(() => navigator.serviceWorker.ready)
     await p2.waitForFunction(async () => (await caches.keys()).length > 0 && (await (await caches.open((await caches.keys())[0])).keys()).some((r) => /assets\/.*\.js/.test(r.url)), null, { timeout: 10000 })
+    // As letras (woff2 pedidas pelo css) também ficam guardadas, e o rodapé diz que está pronto.
+    await p2.waitForFunction(async () => (await (await caches.open((await caches.keys())[0])).keys()).some((r) => /\.woff2$/.test(r.url)), null, { timeout: 10000 })
+    await p2.reload({ waitUntil: 'networkidle' })
+    await p2.getByTestId('pronto-offline').waitFor({ timeout: 10000 })
     await c2.setOffline(true)
     await p2.reload({ waitUntil: 'load' })
     await p2.getByRole('heading', { name: 'Mister-foot' }).first().waitFor({ timeout: 10000 })
+    await p2.getByTestId('sem-rede').waitFor({ timeout: 5000 })
+    // Sem rede joga-se uma carreira inteira: criar, assinar e jogar uma jornada.
+    await p2.getByPlaceholder('Mister').fill('Sem rede')
+    await p2.getByRole('button', { name: 'Gerar mundo' }).click()
+    await p2.locator('button.cartao.clube').first().click()
+    await p2.getByRole('button', { name: 'Assinar contrato' }).click()
+    await p2.getByRole('button', { name: 'Jogar jornada' }).click()
+    await p2.getByRole('button', { name: 'Saltar para o fim' }).click()
+    await p2.getByRole('button', { name: 'Sim, saltar' }).click()
     await p2.screenshot({ path: join(OUT, '16-sem-rede.png') })
+    esperar(await p2.evaluate(() => document.fonts.check('700 20px "Barlow Condensed"')), 'letra de títulos não carregou sem rede')
+    await c2.setOffline(false)
+    await p2.evaluate(() => window.dispatchEvent(new Event('online')))
+    await p2.getByTestId('sem-rede').waitFor({ state: 'detached', timeout: 5000 })
     await c2.close()
   })
 } finally {
