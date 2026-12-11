@@ -2,13 +2,13 @@
 // Quanto melhor o olheiro, mais o relatório diz (sem olheiro, só o básico e uma ideia).
 import type { Jogador, Mundo } from './types'
 import type { Escalacao } from './partida'
-import { atributo, pontosFortes, NOME_ATRIBUTO } from './atributos'
+import { atributo, pontosFortes, NOME_ATRIBUTO, type Atributo } from './atributos'
 import {
   comInstrucao, mediaAtributo, mediaFator, melhores, porPosicao, NOME_CANTO, NOME_MARCACAO,
   type PlanoJogo,
 } from './plano'
 
-export interface JogadorChave { id: number; motivo: string; forte: string }
+export interface JogadorChave { id: number; motivo: string; forte: string; /** O atributo do `forte` (a UI mostra-o como o olheiro o vê). */ atr?: Atributo }
 
 export interface Sugestao {
   texto: string
@@ -50,7 +50,7 @@ export function relatorioAdversario(mundo: Mundo, escMinha: Escalacao, escAdv: E
     if (!j || usado.has(j.id)) return
     usado.add(j.id)
     const f = pontosFortes(j, 1)[0]
-    chave.push({ id: j.id, motivo, forte: f ? `${NOME_ATRIBUTO[f]} ${atributo(j, f)}` : '' })
+    chave.push({ id: j.id, motivo, forte: f ? `${NOME_ATRIBUTO[f]} ${atributo(j, f)}` : '', ...(f ? { atr: f } : {}) })
   }
   const perigoso = campoEles.filter((j) => j.posicao !== 'DEF').sort((a, b) => b.forca - a.forca || a.id - b.id)[0]
   junta(perigoso, perigoso?.craque ? 'O craque da equipa' : 'O mais perigoso')

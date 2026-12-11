@@ -17,9 +17,10 @@ import { Emblema } from './Emblema'
 import { cedidosAMim, cedidosPorMim, emprestar, exercerOpcao, MAX_CEDIDOS, pedirEmprestado, precoOpcao, recusaEmprestimo, taxaEmprestimo } from '../core/cedencias'
 import { rumoresVisiveis, textoRumor, type JogoComRumores } from '../core/rumores'
 import { Forca } from './Plantel'
-import { AtributosJogador, PontoForte } from './Atributos'
+import { AtributosJogador, ForcaVista, forcaTexto, PontoForte } from './Atributos'
+import { conhecimento, DICA_VIES, faixa, forcaParaOrdenar, NOME_VIES, pedirRelatorio, relatoriosRestantes, vejoClaro, viesOlheiro } from '../core/nevoeiro'
 import { ATRIBUTOS, NOME_ATRIBUTO, atributo, type Atributo } from '../core/atributos'
-import { estimativaPotencial } from '../core/staff'
+import { estimativaPotencial, nivelDe as nivelStaff } from '../core/staff'
 
 function PotencialJunior({ jogo, id }: { jogo: JogoComMercado; id: number }) {
   const j = jogo.mundo.jogadores[id]
@@ -183,7 +184,7 @@ function Comprar({ jogo, soLista, feito }: { jogo: JogoComMercado; soLista: bool
         (!posso || preco <= meu.dinheiro) &&
         (!q || j.nome.toLowerCase().includes(q)) &&
         !recusaDoJogador(mundo, j, jogo.clubeId))
-      .sort((a, b) => (atr ? atributo(b.j, atr) - atributo(a.j, atr) : 0) || b.j.forca - a.j.forca || a.preco - b.preco)
+      .sort((a, b) => (atr ? faixa(jogo, b.j, atributo(b.j, atr), atr).centro - faixa(jogo, a.j, atributo(a.j, atr), atr).centro : 0) || forcaParaOrdenar(jogo, b.j) - forcaParaOrdenar(jogo, a.j) || a.preco - b.preco)
       .slice(0, MAX_LINHAS)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [jogo, soLista, pos, div, posso, nome, atr, meu.dinheiro, st.lista.length])
@@ -207,9 +208,9 @@ function Comprar({ jogo, soLista, feito }: { jogo: JogoComMercado; soLista: bool
                   <td><span className={`pos pos-${j.posicao}`}>{j.posicao}</span></td>
                   <td><span className="nome-jogador">{j.curto}</span>{j.craque && <span className="craque">craque</span>}</td>
                   <td className="num">{j.idade}</td>
-                  <td><Forca valor={j.forca} /></td>
+                  <td><ForcaVista jogo={jogo} j={j} /></td>
                   <td className="num"><NotaEpoca epoca={jogo.epoca} id={j.id} /></td>
-                  <td>{atr ? <Forca valor={atributo(j, atr)} /> : <PontoForte j={j} />}</td>
+                  <td>{atr ? <ForcaVista jogo={jogo} j={j} valor={atributo(j, atr)} chave={atr} /> : <PontoForte j={j} jogo={jogo} />}</td>
                   <td className="esconde-m"><ClubeCurto jogo={jogo} id={j.clubeId} /></td>
                   <td className="num preco">{euros(preco)}</td>
                 </tr>
@@ -240,7 +241,7 @@ function TopoJogador({ j, jogo, fechar, extra }: { j: Jogador; jogo: JogoComMerc
       <span className={`pos pos-${j.posicao}`}>{j.posicao}</span>
       <span className="neg-nome">{j.nome}{j.craque && <span className="craque">craque</span>}</span>
       {extra}
-      <Forca valor={j.forca} />
+      <ForcaVista jogo={jogo} j={j} />
       <NotaEpoca epoca={jogo.epoca} id={j.id} />
       <button className="botao fantasma fechar" onClick={fechar} aria-label="Fechar" title="Fechar"><Ic n="fechar" /></button>
     </div>
@@ -290,6 +291,26 @@ function EscolhaClausula({ nivel, mudar }: { nivel: NivelClausula; mudar: (n: Ni
 }
 
 
+/** O que o olheiro sabe deste jogador e o botão para o mandar observar (o meu plantel vê-se sempre claro). */
+function OlheiroJogador({ jogo, j, feito }: { jogo: JogoComMercado; j: Jogador; feito: (r: Resultado) => void }) {
+  if (vejoClaro(jogo, j)) return null
+  const k = conhecimento(jogo, j)
+  if (k >= 0.95) return <p className="nota olheiro-jog">O olheiro conhece-o bem: os números são certos.</p>
+  const resta = relatoriosRestantes(jogo)
+  const vies = viesOlheiro(jogo)
+  const temOlheiro = nivelStaff(jogo.mundo.clubes[jogo.clubeId], 'olheiro') > 0
+  return (
+    <div className="olheiro-jog" data-testid="olheiro-jogador">
+      <p className="nota">
+        Conhecimento <b>{Math.round(k * 100)}%</b> · {temOlheiro ? <>olheiro <b title={DICA_VIES[vies]}>{NOME_VIES[vies]}</b></> : 'sem olheiro: só palpites'}
+      </p>
+      <button className="botao" disabled={resta <= 0} onClick={() => feito(pedirRelatorio(jogo, j.id))}>
+        <Ic n="procurar" />Mandar observar ({resta} {resta === 1 ? 'relatório' : 'relatórios'} esta jornada)
+      </button>
+    </div>
+  )
+}
+
 function Negociar({ jogo, id, fechar, feito }: { jogo: JogoComMercado; id: number; fechar: () => void; feito: (r: Resultado) => void }) {
   const { mundo } = jogo
   const j = mundo.jogadores[id]
@@ -308,7 +329,8 @@ function Negociar({ jogo, id, fechar, feito }: { jogo: JogoComMercado; id: numbe
       <p className="nota neg-clube"><ClubeCurto jogo={jogo} id={j.clubeId} /></p>
       <Factos itens={[['Idade', `${j.idade} anos`], ['Valor', euros(j.valor)], ['Salário', `${euros(j.salario)}/mês`], ['Contrato', `${j.contrato} ${j.contrato === 1 ? 'ano' : 'anos'}`]]} />
       <FormaEpoca jogo={jogo} id={j.id} />
-      <AtributosJogador j={j} />
+      <AtributosJogador j={j} jogo={jogo} />
+      <OlheiroJogador jogo={jogo} j={j} feito={feito} />
       {recusa ? <p className="erro">{recusa}</p> : neg?.fase === 'agente' ? (
         <>
           <Passos fase={2} />
@@ -523,7 +545,7 @@ function Anunciar({ jogo, id, fechar, feito }: { jogo: JogoComMercado; id: numbe
       <TopoJogador j={j} jogo={jogo} fechar={fechar} />
       <Factos itens={[['Idade', `${j.idade} anos`], ['Valor', euros(j.valor)], ['Salário', `${euros(j.salario)}/mês`], ['Contrato', `${j.contrato} ${j.contrato === 1 ? 'ano' : 'anos'}`]]} />
       <FormaEpoca jogo={jogo} id={j.id} />
-      <AtributosJogador j={j} />
+      <AtributosJogador j={j} jogo={jogo} />
       <h4 className="neg-fase"><Ic n="vender" />Vender</h4>
       <div className="neg-ajustes">
         <Ajuste rotulo="Preço" valor={preco} setValor={setPreco} base={j.valor} dica="pedido à venda, ou base do leilão" />
@@ -591,19 +613,19 @@ function Noticias({ jogo }: { jogo: JogoComMercado }) {
         const j = mundo.jogadores[n.jogadorId]
         const minha = n.deId === jogo.clubeId || n.paraId === jogo.clubeId
         if (n.tipo === 'saiu') {
-          return <li key={i} className={minha ? 'minha' : ''}><span className="jor">J{n.jornada}</span> <span className={`pos pos-${j?.posicao}`}>{j?.posicao}</span> <b>{j?.curto}</b> ({j?.forca}) acabou contrato com <ClubeCurto jogo={jogo} id={n.deId} /> e ficou livre</li>
+          return <li key={i} className={minha ? 'minha' : ''}><span className="jor">J{n.jornada}</span> <span className={`pos pos-${j?.posicao}`}>{j?.posicao}</span> <b>{j?.curto}</b> ({j ? forcaTexto(jogo, j) : ''}) acabou contrato com <ClubeCurto jogo={jogo} id={n.deId} /> e ficou livre</li>
         }
         if (n.tipo === 'dispensado') {
-          return <li key={i} className={minha ? 'minha' : ''}><span className="jor">J{n.jornada}</span> <span className={`pos pos-${j?.posicao}`}>{j?.posicao}</span> <b>{j?.curto}</b> ({j?.forca}) rescindiu com <ClubeCurto jogo={jogo} id={n.deId} /> e ficou livre · indemnização {euros(n.valor)}</li>
+          return <li key={i} className={minha ? 'minha' : ''}><span className="jor">J{n.jornada}</span> <span className={`pos pos-${j?.posicao}`}>{j?.posicao}</span> <b>{j?.curto}</b> ({j ? forcaTexto(jogo, j) : ''}) rescindiu com <ClubeCurto jogo={jogo} id={n.deId} /> e ficou livre · indemnização {euros(n.valor)}</li>
         }
         if (n.tipo === 'livre') {
-          return <li key={i} className={minha ? 'minha' : ''}><span className="jor">J{n.jornada}</span> <span className={`pos pos-${j?.posicao}`}>{j?.posicao}</span> <b>{j?.curto}</b> ({j?.forca}) assinou pelo <ClubeCurto jogo={jogo} id={n.paraId} /> a custo zero</li>
+          return <li key={i} className={minha ? 'minha' : ''}><span className="jor">J{n.jornada}</span> <span className={`pos pos-${j?.posicao}`}>{j?.posicao}</span> <b>{j?.curto}</b> ({j ? forcaTexto(jogo, j) : ''}) assinou pelo <ClubeCurto jogo={jogo} id={n.paraId} /> a custo zero</li>
         }
         if (n.tipo === 'reformou') {
           return <li key={i} className={minha ? 'minha' : ''}><span className="jor">J{n.jornada}</span> <b>{j?.curto}</b> ({j?.idade} anos) terminou a carreira no <ClubeCurto jogo={jogo} id={n.deId} /></li>
         }
         if (n.tipo === 'emprestimo') {
-          return <li key={i} className={minha ? 'minha' : ''}><span className="jor">J{n.jornada}</span> <span className={`pos pos-${j?.posicao}`}>{j?.posicao}</span> <b>{j?.curto}</b> ({j?.forca}) emprestado: <ClubeCurto jogo={jogo} id={n.deId} /> <Ic n="seta" className="seta" /> <ClubeCurto jogo={jogo} id={n.paraId} />{n.valor ? ` · taxa ${euros(n.valor)}` : ''}</li>
+          return <li key={i} className={minha ? 'minha' : ''}><span className="jor">J{n.jornada}</span> <span className={`pos pos-${j?.posicao}`}>{j?.posicao}</span> <b>{j?.curto}</b> ({j ? forcaTexto(jogo, j) : ''}) emprestado: <ClubeCurto jogo={jogo} id={n.deId} /> <Ic n="seta" className="seta" /> <ClubeCurto jogo={jogo} id={n.paraId} />{n.valor ? ` · taxa ${euros(n.valor)}` : ''}</li>
         }
         if (n.tipo === 'regressou') {
           return <li key={i} className={minha ? 'minha' : ''}><span className="jor">J{n.jornada}</span> <b>{j?.curto}</b> voltou do empréstimo no <ClubeCurto jogo={jogo} id={n.deId} /> para o <ClubeCurto jogo={jogo} id={n.paraId} /></li>
@@ -619,7 +641,7 @@ function Noticias({ jogo }: { jogo: JogoComMercado }) {
         }
         return (
           <li key={i} className={minha ? 'minha' : ''}>
-            <span className="jor">J{n.jornada}</span> <span className={`pos pos-${j?.posicao}`}>{j?.posicao}</span> <b>{j?.curto}</b> ({j?.forca})
+            <span className="jor">J{n.jornada}</span> <span className={`pos pos-${j?.posicao}`}>{j?.posicao}</span> <b>{j?.curto}</b> ({j ? forcaTexto(jogo, j) : ''})
             {' '}<ClubeCurto jogo={jogo} id={n.deId} /> <Ic n="seta" className="seta" /> <ClubeCurto jogo={jogo} id={n.paraId} /> · <b>{euros(n.valor)}</b>{n.leilao ? ' em leilão' : ''}{n.tipo === 'clausula' ? ' (cláusula de rescisão paga)' : ''}
           </li>
         )
@@ -645,7 +667,7 @@ function Contratos({ jogo, feito }: { jogo: JogoComMercado; feito: (r: Resultado
         <div className="cartao negociar">
           <TopoJogador j={j} jogo={jogo} fechar={() => setSel(null)} />
           <Factos itens={[['Idade', `${j.idade} anos`], ['Salário', `${euros(j.salario)}/mês`], ['Contrato', `${j.contrato} ${j.contrato === 1 ? 'ano' : 'anos'}`]]} />
-          <AtributosJogador j={j} />
+          <AtributosJogador j={j} jogo={jogo} />
           {j.contrato > 2 ? <p className="nota">Ainda é cedo para renovar.</p> : (
             <ConversaEmpresario key={j.id} jogo={jogo} j={j} tipo="renovar" feito={(r) => { if (r.ok) setSel(null); feito(r) }} />
           )}
@@ -679,7 +701,7 @@ function Livres({ jogo, feito }: { jogo: JogoComMercado; feito: (r: Resultado) =
   const { mundo } = jogo
   const [pos, setPos] = useState<Posicao | 'todas'>('todas')
   const [sel, setSel] = useState<number | null>(null)
-  const lista = livres(jogo).filter((j) => pos === 'todas' || j.posicao === pos).sort((a, b) => b.forca - a.forca).slice(0, MAX_LINHAS)
+  const lista = livres(jogo).filter((j) => pos === 'todas' || j.posicao === pos).sort((a, b) => forcaParaOrdenar(jogo, b) - forcaParaOrdenar(jogo, a)).slice(0, MAX_LINHAS)
   const j = sel != null ? mundo.jogadores[sel] : null
   return (
     <>
@@ -696,7 +718,7 @@ function Livres({ jogo, feito }: { jogo: JogoComMercado; feito: (r: Resultado) =
                   <td><span className={`pos pos-${x.posicao}`}>{x.posicao}</span></td>
                   <td><span className="nome-jogador">{x.curto}</span>{recusaDoLivre(mundo, x, jogo.clubeId, jogo.epoca.jornada) && <span className="nac" title="Acha que vale mais do que este clube">não vem</span>}</td>
                   <td className="num">{x.idade}</td>
-                  <td><Forca valor={x.forca} /></td>
+                  <td><ForcaVista jogo={jogo} j={x} /></td>
                   <td><PontoForte j={x} /></td>
                   <td className="num preco">{euros(pedidoLivre(mundo, x, jogo.clubeId))}/mês</td>
                 </tr>
@@ -715,7 +737,8 @@ function AssinarLivre({ jogo, j, fechar, feito }: { jogo: JogoComMercado; j: Jog
     <div className="cartao negociar">
       <TopoJogador j={j} jogo={jogo} fechar={fechar} />
       <Factos itens={[['Idade', `${j.idade} anos`], ['Situação', 'livre'], ['Ganhava', `${euros(j.salario)}/mês`], ['Transferência', 'sem custo']]} />
-      <AtributosJogador j={j} />
+      <AtributosJogador j={j} jogo={jogo} />
+      <OlheiroJogador jogo={jogo} j={j} feito={feito} />
       <ConversaEmpresario jogo={jogo} j={j} tipo="livre" feito={feito} />
     </div>
   )
@@ -739,7 +762,7 @@ function Juniores({ jogo, feito }: { jogo: JogoComMercado; feito: (r: Resultado)
                 <Forca valor={j.forca} />
               </div>
               <p className="nota"><PotencialJunior jogo={jogo} id={j.id} /> · ganharia {euros(salarioDe(j.forca, div))}/mês</p>
-              <AtributosJogador j={j} />
+              <AtributosJogador j={j} jogo={jogo} />
               <div className="grupo-botoes">
                 <button className="botao principal" onClick={() => feito(promoverJunior(jogo, j.id))}>Promover</button>
                 <button className="botao" onClick={() => feito(dispensarJunior(jogo, j.id))}>Dispensar</button>

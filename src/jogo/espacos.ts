@@ -20,6 +20,8 @@ export interface Resumo {
   divisao: string
   gravado: string
   dificuldade?: string
+  /** Identifica a carreira (semente do mundo + data em que começou): a mesma carreira noutro aparelho tem o mesmo. */
+  id?: string
 }
 
 interface Meta { ativo: number; resumos: Record<string, Resumo | undefined> }
@@ -36,6 +38,10 @@ function escreverMeta(m: Meta): void {
   try { localStorage.setItem(CHAVE_META, JSON.stringify(m)) } catch { /* ignora */ }
 }
 
+export function idCarreira(jogo: Pick<Jogo, 'mundo' | 'criado' | 'treinador'>): string {
+  return `${jogo.mundo.semente}:${jogo.criado ?? ''}:${jogo.treinador ?? ''}`
+}
+
 export function resumoDe(jogo: Jogo): Resumo {
   const c = jogo.mundo.clubes[jogo.clubeId]
   return {
@@ -47,6 +53,7 @@ export function resumoDe(jogo: Jogo): Resumo {
     divisao: c ? nomeDivisao(jogo.mundo, c.divisao) : '',
     gravado: new Date().toISOString(),
     dificuldade: jogo.dificuldade && jogo.dificuldade !== 'normal' ? nomeDificuldade(jogo) : undefined,
+    id: idCarreira(jogo),
   }
 }
 

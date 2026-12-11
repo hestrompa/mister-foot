@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react'
 import type { Jogo, Posicao } from '../core/types'
 import { euros } from '../core/formato'
+import { DICA_VIES, NOME_VIES, relatoriosPorJornada, viesOlheiro } from '../core/nevoeiro'
 import {
   EFEITO_FUNCAO, FOCOS, FUNCOES, NIVEL_MAX, NOME_FOCO, NOME_FUNCAO, candidatos, contratarStaff, custoStaffPorJornada,
   despedirStaff, estimativaPotencial, indemnizacao, membro, mudarFoco, mudarTreinoAtributo, staffDe, type Funcao, type Resultado,
@@ -283,6 +284,10 @@ function Prospecao({ jogo, feito, novas }: { jogo: Jogo; feito: (r: Resultado) =
   return (
     <section className="cartao st-treino" aria-label="Prospeção">
       <TituloEq n="olheiro">Prospeção do olheiro</TituloEq>
+      <p className="nota" data-testid="vies-olheiro">
+        Dos jogadores de outros clubes só vês o que o olheiro estima: intervalos de força e atributos, que apertam com um olheiro melhor, com os jogos contra eles e com relatórios pedidos no mercado ({relatoriosPorJornada(jogo)} por jornada).
+        {nivel > 0 && <> O teu olheiro é <b>{NOME_VIES[viesOlheiro(jogo)]}</b>: {DICA_VIES[viesOlheiro(jogo)]}</>}
+      </p>
       {nivel === 0 ? <p className="nota">Contrata um olheiro para o mandar à procura de talentos jovens (16 a 20 anos) fora do campeonato.</p> : (
         <>
           <p className="nota">Escolhe para onde vai o olheiro. Em cada jornada tem cerca de {porJornada}% de hipóteses de encontrar um talento; quanto melhor ele for, mais vezes encontra e mais alto é o teto de quem encontra. Cada talento fica à espera {ESPERA} jornadas e depois outro clube leva-o. Pode-se contratar a qualquer altura, pagando a compensação ao clube de formação.</p>

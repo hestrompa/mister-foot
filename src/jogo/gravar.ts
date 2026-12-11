@@ -1,11 +1,13 @@
 import { deflateSync, inflateSync, strFromU8, strToU8 } from 'fflate'
+import { limparNevoeiro } from '../core/nevoeiro'
 import type { Jogo, Mundo } from '../core/types'
 import type { EstadoEpoca, Partida } from '../core/partida'
 import { escalarAuto } from '../core/motor'
+import { indisponiveisProximoJogo, onzeParaProximoJogo } from '../core/proximo-jogo'
 import { manterPlano } from '../core/plano'
 import { gestaoIA } from '../core/ia-financas'
 import { garantirStaff, staffIA } from '../core/staff-ia'
-import { epocaTerminada, fecharEpoca, indisponiveisDe, novaEpoca, tabela } from '../core/epoca'
+import { epocaTerminada, fecharEpoca, novaEpoca, tabela } from '../core/epoca'
 import { pagarInicioEpoca, type EpocaComInicio } from '../core/inicio-epoca'
 import { bonusPatrocinio } from '../core/patrocinio'
 import { registarEpocaFinancas } from '../core/previsao'
@@ -111,7 +113,7 @@ export function sementeEpoca(jogo: Pick<Jogo, 'mundo'>): number {
 export function prepararEpoca(jogo: Jogo): Jogo {
   // Entre épocas (não num jogo novo), os outros clubes decidem obras e empréstimos.
   garantirRivais(jogo.mundo)
-  if (jogo.epoca) { gestaoIA(jogo.mundo, jogo.clubeId); staffIA(jogo.mundo, jogo.clubeId); feriasBalneario(jogo.mundo) }
+  if (jogo.epoca) { gestaoIA(jogo.mundo, jogo.clubeId); staffIA(jogo.mundo, jogo.clubeId); feriasBalneario(jogo.mundo); limparNevoeiro(jogo) }
   else garantirStaff(jogo.mundo)
   // Tabelas finais da época que acabou (o calendário antigo ainda diz quem jogou em cada divisão).
   const anterior = jogo.epoca
@@ -129,7 +131,7 @@ export function prepararEpoca(jogo: Jogo): Jogo {
     const d = anteriores.findIndex((t) => t.some((l) => l.clubeId === jogo.clubeId))
     if (d >= 0) registarEpocaFinancas(jogo, anterior, d + 1, anteriores[d].findIndex((l) => l.clubeId === jogo.clubeId) + 1)
   }
-  jogo.escalacao = manterPlano(escalarAuto(jogo.mundo, jogo.clubeId, indisponiveisDe(jogo.mundo, jogo.epoca, jogo.clubeId), jogo.escalacao?.formacao), jogo.escalacao)
+  jogo.escalacao = manterPlano(escalarAuto(jogo.mundo, jogo.clubeId, indisponiveisProximoJogo(jogo), jogo.escalacao?.formacao), jogo.escalacao)
   iniciarEpocaDirecao(jogo)
   avancarImprensa(jogo)
   return jogo
@@ -149,10 +151,9 @@ export function carregar(): Jogo | null {
     else if (epocaTerminada(j.epoca) && !torneioPorJogar(j)) { avancarDirecao(j); avancarImprensa(j); for (const n of jogarTorneio(j)) noticiaExtra(j, 'epoca', n.titulo, n.texto); qualificarEuropa(j as JogoComEuropa); registarCampeao(j as JogoComTaca, fecharEpoca(j.mundo, j.epoca).campeoes); prepararEpoca(j); mudou = true }
     if (garantirStaff(j.mundo)) mudou = true
     if (garantirRivais(j.mundo)) mudou = true
-    if (!j.escalacao) {
-      j.escalacao = escalarAuto(j.mundo, j.clubeId, indisponiveisDe(j.mundo, j.epoca, j.clubeId))
-      mudou = true
-    }
+    // Onze em falta, com buracos ou com quem não pode jogar o próximo jogo (liga, taça ou Europa): escala de novo.
+    const onze = onzeParaProximoJogo(j)
+    if (onze) { j.escalacao = onze; mudou = true }
     if (mudou) gravar(j)
     else registarResumo(j)
     return j

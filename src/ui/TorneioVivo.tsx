@@ -22,6 +22,8 @@ import { ControlosVivo, GolosLista, JogosVivo, OutrosResultados, PlacarVivo, Rel
 import { sementeJornada, sorteJogo } from './comum'
 import { MelhoresMomentos } from './MelhoresMomentos'
 import { PenaltisVivo } from './PenaltisVivo'
+import { AnaliseJogo } from './AnaliseJogo'
+import { analisarJogo, type AnaliseJogo as AnaliseDoJogo } from '../core/analise'
 import { PreJogo } from './PreJogo'
 import { Emblema } from './Emblema'
 import { Icone } from './IconesProvas'
@@ -92,7 +94,7 @@ export function PreJogoTorneio({ jogo, atualizar, jogar, simular }: { jogo: Jogo
   )
 }
 
-interface ResumoT { minha: Partida; outras: Partida[]; ronda: number; fase: string; cenas: CenaRepeticao[]; outrasCenas: Record<string, CenaRepeticao[]> }
+interface ResumoT { minha: Partida; outras: Partida[]; ronda: number; fase: string; cenas: CenaRepeticao[]; outrasCenas: Record<string, CenaRepeticao[]>; analise: AnaliseDoJogo | null }
 
 /** Ronda do torneio ao vivo: o jogo de Portugal com relato e substituições, os outros da ronda no quadro. */
 export function AoVivoTorneio({ jogo, guardar, continuar }: { jogo: JogoComTorneios; guardar: () => void; continuar: () => void }) {
@@ -159,7 +161,7 @@ export function AoVivoTorneio({ jogo, guardar, continuar }: { jogo: JogoComTorne
     t.escalacao = { ...meu.partida.onzes?.[meuLado === 'casa' ? 0 : 1] ?? jt.escalacao }
     jogarRondaTorneio(jogo, fechados.map((f) => f.jogo))
     guardar()
-    setResumo({ minha, outras: fechados.slice(1).map((f) => f.partida), ronda, fase: fase0, cenas: mon.cenas(), outrasCenas: mon.outras() })
+    setResumo({ minha, outras: fechados.slice(1).map((f) => f.partida), ronda, fase: fase0, cenas: mon.cenas(), outrasCenas: mon.outras(), analise: analisarJogo(m, meu, meuLado) })
     setFase('resumo')
   }
 
@@ -183,7 +185,7 @@ export function AoVivoTorneio({ jogo, guardar, continuar }: { jogo: JogoComTorne
     concluir()
   }
 
-  if (fase === 'resumo' && resumo) return <ResumoTorneio t={t} m={m} r={resumo} continuar={continuar} />
+  if (fase === 'resumo' && resumo) return <ResumoTorneio t={t} m={m} r={resumo} continuar={continuar} guardar={guardar} />
 
   const mp = meu.partida
   const acabou = terminou(meu) && !mon.escondido()
@@ -218,7 +220,7 @@ export function AoVivoTorneio({ jogo, guardar, continuar }: { jogo: JogoComTorne
   )
 }
 
-function ResumoTorneio({ t, m, r, continuar }: { t: Torneio; m: Jogo['mundo']; r: ResumoT; continuar: () => void }) {
+function ResumoTorneio({ t, m, r, continuar, guardar }: { t: Torneio; m: Jogo['mundo']; r: ResumoT; continuar: () => void; guardar: () => void }) {
   const p = r.minha
   const ptId = idSelecao('PT')
   const meuLado: Lado = p.casaId === ptId ? 'casa' : 'fora'
@@ -253,6 +255,7 @@ function ResumoTorneio({ t, m, r, continuar }: { t: Torneio; m: Jogo['mundo']; r
         <GolosLista mundo={m} p={p} />
         <MelhoresMomentos mundo={m} p={p} cenas={r.cenas} />
         <MelhorEmCampo mundo={m} partida={p} />
+        <AnaliseJogo analise={r.analise} porque={p.porque} plano={t.escalacao?.plano} aplicar={(pl) => { if (t.escalacao) t.escalacao = { ...t.escalacao, plano: pl }; guardar() }} />
         {r.ronda < 3 && g >= 0 && <TabelaGrupo t={t} g={g} />}
         {prox
           ? <p className="pos-mudanca">A seguir: {RONDAS_TORNEIO[t.ronda ?? 0]} contra {nomeSelecao(prox[1] === 'PT' ? prox[2] : prox[1])}.</p>

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { forcaClube, gerarMundo } from './core/mundo'
 import { divisoesDoPais, nivelDivisao, nomeDivisao, PAISES, PAISES_ESTRANGEIROS, paisDivisao, paisesDoMundo } from './core/ligas'
 import { ClubeSeparador } from './ui/Clube'
-import { AbrirCopia, descarregarCopia } from './ui/CopiaSeguranca'
+import { PassarAparelho } from './ui/CopiaSeguranca'
 import { AvisoConquistas } from './ui/Conquistas'
 import { PainelMetas, ResumoGanhos } from './ui/Metas'
 import { avancarMetas, estadoMetas, nivelMister } from './core/metas'
@@ -17,9 +17,9 @@ import { euros, lugares } from './core/formato'
 import type { Jogo, Mundo } from './core/types'
 import type { Escalacao } from './core/partida'
 import { anunciarReformas } from './core/carreira-noticias'
-import { epocaTerminada, fecharEpoca, indisponiveisDe, tabela } from './core/epoca'
+import { epocaTerminada, fecharEpoca, tabela } from './core/epoca'
 import { escalarAuto } from './core/motor'
-import { manterPlano } from './core/plano'
+import { indisponiveisProximoJogo, onzeParaProximoJogo } from './core/proximo-jogo'
 import { avancarRumores, textoRumor } from './core/rumores'
 import { avancarRivais } from './core/rivalidade-viva'
 import { apagar, carregar, gravar, gravarEmBreve, prepararEpoca } from './jogo/gravar'
@@ -27,6 +27,7 @@ import { espacoAtivo, espacoLivre, trocarPara } from './jogo/espacos'
 import { aplicarDificuldade, DIFICULDADES, type Dificuldade } from './core/dificuldade'
 import { Espacos } from './ui/Espacos'
 import { Instalar } from './ui/Instalar'
+import { ProntoSemRede } from './ui/Rede'
 import { Logotipo } from './ui/Marca'
 import { Icone } from './ui/icones'
 import './ui/inicio.css'
@@ -41,11 +42,11 @@ import { ClassificacaoSep, DivisoesSep } from './ui/Classificacao'
 import { FimEpoca, type DadosFimEpoca } from './ui/FimEpoca'
 import { Mercado, propostasPendentes } from './ui/Mercado'
 import { avancarMercado, chamarJunioresUrgencia } from './core/mercado'
-import { avancarTaca, indisponiveisTaca, meuJogoPendente, registarCampeao, type JogoComTaca } from './core/taca'
+import { avancarTaca, meuJogoPendente, registarCampeao, type JogoComTaca } from './core/taca'
 import { Staff } from './ui/Staff'
 import { ESPERA, descobertas, descobertasNovas } from './core/olheiro'
 import { AoVivoTaca, TacaSeparador, avisoTaca } from './ui/Taca'
-import { avancarEuropa, indisponiveisEuropa, meuJogoEuropa, mundoEuropa, qualificarEuropa, type JogoComEuropa } from './core/europa'
+import { avancarEuropa, meuJogoEuropa, mundoEuropa, qualificarEuropa, type JogoComEuropa } from './core/europa'
 import { AoVivoEuropa, EuropaSeparador, avisoEuropa } from './ui/Europa'
 
 import { avancarDirecao } from './core/direcao'
@@ -89,7 +90,7 @@ export default function App() {
       <Inicio
         temJogo={!!jogo}
         continuar={() => setEcra('jogo')}
-        copia={jogo ? () => descarregarCopia(jogo) : undefined}
+        jogo={jogo}
         aberto={() => { const j = carregar(); setJogo(j); if (j) setEcra('jogo') }}
         mudou={() => setJogo(carregar())}
         novo={(treinador, semente, estrangeiros, dificuldade) => {
@@ -121,10 +122,10 @@ export default function App() {
 }
 
 function Rodape() {
-  return <footer className="rodape">Mister-foot · {__VERSAO__} · clubes e jogadores fictícios</footer>
+  return <footer className="rodape">Mister-foot · {__VERSAO__} · clubes e jogadores fictícios<ProntoSemRede /></footer>
 }
 
-function Inicio({ temJogo, continuar, novo, copia, aberto, mudou }: { temJogo: boolean; continuar: () => void; novo: (t: string, s: number, estrangeiros: string[], dificuldade: Dificuldade) => void; copia?: () => void; aberto: () => void; mudou: () => void }) {
+function Inicio({ temJogo, continuar, novo, jogo, aberto, mudou }: { temJogo: boolean; continuar: () => void; novo: (t: string, s: number, estrangeiros: string[], dificuldade: Dificuldade) => void; jogo?: Jogo | null; aberto: () => void; mudou: () => void }) {
   const livre = temJogo ? espacoLivre() : 0
   const [erro, setErro] = useState('')
   const [treinador, setTreinador] = useState('')
@@ -203,14 +204,7 @@ function Inicio({ temJogo, continuar, novo, copia, aberto, mudou }: { temJogo: b
       <div className="inicio-lado">
       <Espacos aberto={aberto} mudou={mudou} />
       <Instalar />
-      <div className="cartao copia-seguranca">
-        <h2><Icone nome="descarregar" />Cópia de segurança</h2>
-        <p className="dica">As carreiras ficam gravadas neste browser. Guarda uma cópia da carreira em uso num ficheiro para a passar para outro aparelho ou não a perder se limpares o browser. Abrir uma cópia põe-na num espaço livre.</p>
-        <div className="copia-botoes">
-          {copia && <button type="button" className="botao" onClick={copia}><Icone nome="descarregar" />Guardar cópia num ficheiro</button>}
-          <AbrirCopia temJogo={temJogo} livre={livre} aberto={aberto} />
-        </div>
-      </div>
+      <PassarAparelho jogo={jogo} temJogo={temJogo} livre={livre} aberto={aberto} />
       <Novidades />
       </div>
       <Rodape />
@@ -310,9 +304,7 @@ function Principal({ jogo, sair, atualizar }: { jogo: Jogo; sair: () => void; at
   // Menos de 11 disponíveis para o próximo jogo: sobem juniores de urgência (o jogo nunca fica preso).
   useEffect(() => {
     if (aoVivo || tacaVivo || euVivo || fim || epocaTerminada(jogo.epoca)) return
-    const ind = pendTaca ? indisponiveisTaca(jogo as JogoComTaca, jogo.clubeId)
-      : pendEu ? indisponiveisEuropa(jogo as JogoComEuropa, jogo.clubeId)
-      : indisponiveisDe(mundo, jogo.epoca, jogo.clubeId)
+    const ind = indisponiveisProximoJogo(jogo)
     const nomes = chamarJunioresUrgencia(jogo, ind)
     if (!nomes.length) return
     noticiaExtra(jogo, 'meu', nomes.length > 1 ? `${nomes.length} juniores chamados de urgência` : 'Júnior chamado de urgência',
@@ -323,9 +315,8 @@ function Principal({ jogo, sair, atualizar }: { jogo: Jogo; sair: () => void; at
   const mudarEscalacao = (e: Escalacao) => atualizar({ ...jogo, escalacao: e })
   // Depois de um acontecimento (ex.: castigo interno), quem ficou indisponível sai do onze.
   const aposEvento = (j: Jogo) => {
-    const ind = indisponiveisDe(j.mundo, j.epoca, j.clubeId)
-    if (j.escalacao.titulares.some((id) => ind.has(id))) atualizar({ ...j, escalacao: manterPlano(escalarAuto(j.mundo, j.clubeId, ind, j.escalacao.formacao), j.escalacao) })
-    else atualizar(j)
+    const nova = onzeParaProximoJogo(j)
+    atualizar(nova ? { ...j, escalacao: nova } : j)
   }
   const avisosJogo = (
     <>
@@ -400,10 +391,8 @@ function Principal({ jogo, sair, atualizar }: { jogo: Jogo; sair: () => void; at
     if (!epocaTerminada(jogo.epoca) && despedido(jogo)) { atualizar(jogo); return }
     if (!epocaTerminada(jogo.epoca)) {
       // Lesionados ou castigados no onze: refaz a escalação mantendo formação e postura.
-      const ind = indisponiveisDe(mundo, jogo.epoca, jogo.clubeId)
-      if (jogo.escalacao.titulares.some((id) => ind.has(id))) {
-        atualizar({ ...jogo, escalacao: manterPlano(escalarAuto(mundo, jogo.clubeId, ind, jogo.escalacao.formacao), jogo.escalacao) })
-      }
+      const nova = onzeParaProximoJogo(jogo)
+      if (nova) atualizar({ ...jogo, escalacao: nova })
       return
     }
     // Europeu ou Mundial: o mister orienta Portugal antes de a época fechar (despedido, simula-se).
@@ -470,10 +459,8 @@ function Principal({ jogo, sair, atualizar }: { jogo: Jogo; sair: () => void; at
           avancarTaca(jogo as JogoComTaca)
           registarFichas(jogo)
           avancarEuropa(jogo as JogoComEuropa)
-          const ind = indisponiveisDe(mundo, jogo.epoca, jogo.clubeId)
-          if (jogo.escalacao.titulares.some((id) => ind.has(id))) {
-            atualizar({ ...jogo, escalacao: manterPlano(escalarAuto(mundo, jogo.clubeId, ind, jogo.escalacao.formacao), jogo.escalacao) })
-          } else atualizar(jogo)
+          const nova = onzeParaProximoJogo(jogo)
+          atualizar(nova ? { ...jogo, escalacao: nova } : jogo)
         }} />
       </div>
     )
@@ -487,10 +474,8 @@ function Principal({ jogo, sair, atualizar }: { jogo: Jogo; sair: () => void; at
           avancarEuropa(jogo as JogoComEuropa)
           avancarTaca(jogo as JogoComTaca)
           registarFichas(jogo)
-          const ind = indisponiveisDe(mundo, jogo.epoca, jogo.clubeId)
-          if (jogo.escalacao.titulares.some((id) => ind.has(id))) {
-            atualizar({ ...jogo, escalacao: manterPlano(escalarAuto(mundo, jogo.clubeId, ind, jogo.escalacao.formacao), jogo.escalacao) })
-          } else atualizar(jogo)
+          const nova = onzeParaProximoJogo(jogo)
+          atualizar(nova ? { ...jogo, escalacao: nova } : jogo)
         }} />
       </div>
     )

@@ -4,8 +4,9 @@ import { nivelDe, paisDe, temAbaixo, temAcima, ultimaDivisao } from './ligas'
 import { createRng } from './rng'
 import { parametros } from './dificuldade'
 import { forcaClube } from './mundo'
-import { epocaTerminada, indisponiveisDe, tabela } from './epoca'
+import { epocaTerminada, tabela } from './epoca'
 import { escalarAuto } from './motor'
+import { indisponiveisProximoJogo } from './proximo-jogo'
 import { RECEITA_FIXA } from './financas'
 import type { Jogo, Mundo } from './types'
 import type { EstadoMercado } from './mercado'
@@ -465,7 +466,7 @@ export function aceitarOferta(jogo: JogoComCarreira, clubeId: number): boolean {
     jogo.mercado.propostas = []
     jogo.mercado.recusados = []
   }
-  jogo.escalacao = escalarAuto(jogo.mundo, clubeId, indisponiveisDe(jogo.mundo, jogo.epoca, clubeId), jogo.escalacao?.formacao)
+  jogo.escalacao = escalarAuto(jogo.mundo, clubeId, indisponiveisProximoJogo(jogo, clubeId), jogo.escalacao?.formacao)
   st.despedido = undefined
   st.ofertas = []
   // Objetivos do clube novo, confiança de quem chega.
