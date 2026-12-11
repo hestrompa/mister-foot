@@ -1,4 +1,5 @@
 import { deflateSync, inflateSync, strFromU8, strToU8 } from 'fflate'
+import { limparNevoeiro } from '../core/nevoeiro'
 import type { Jogo, Mundo } from '../core/types'
 import type { EstadoEpoca, Partida } from '../core/partida'
 import { escalarAuto } from '../core/motor'
@@ -110,7 +111,7 @@ export function sementeEpoca(jogo: Pick<Jogo, 'mundo'>): number {
 export function prepararEpoca(jogo: Jogo): Jogo {
   // Entre épocas (não num jogo novo), os outros clubes decidem obras e empréstimos.
   garantirRivais(jogo.mundo)
-  if (jogo.epoca) { gestaoIA(jogo.mundo, jogo.clubeId); staffIA(jogo.mundo, jogo.clubeId); feriasBalneario(jogo.mundo) }
+  if (jogo.epoca) { gestaoIA(jogo.mundo, jogo.clubeId); staffIA(jogo.mundo, jogo.clubeId); feriasBalneario(jogo.mundo); limparNevoeiro(jogo) }
   else garantirStaff(jogo.mundo)
   // Tabelas finais da época que acabou (o calendário antigo ainda diz quem jogou em cada divisão).
   const anterior = jogo.epoca

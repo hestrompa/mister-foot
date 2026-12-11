@@ -28,6 +28,7 @@ import { dadosPartilha } from '../core/partilhar'
 import { condicoesDe } from '../core/condicoes'
 import { Icone } from './IconesVivo'
 import { AnaliseJogo } from './AnaliseJogo'
+import { verJogo } from '../core/nevoeiro'
 import { analisarJogo } from '../core/analise'
 import { ControlosVivo, EfeitoDecisaoLinha, GolosLista, JogosVivo, OutrosResultados, PlacarVivo, RelatoVivo } from './VivoPartes'
 
@@ -276,6 +277,7 @@ export function AoVivo({ jogo, guardar, continuar }: { jogo: Jogo; guardar: () =
     ini.base.forEach((l, i) => { antes[l.clubeId] = i })
     concluirJornada(mundo, epoca, sementeJornada(jogo, 999, sorte))
     const depois = tabela(mundo, epoca, div)
+    verJogo(jogo, meu.partida, meuLado)
     guardar()
     setResumo({ minha: meu.partida, outras: estados.slice(1).map((e) => e.partida), antes, depois, jornada, cenas: cenas.current.slice(), outrasCenas: { ...outrasCenas.current }, estado: meu })
     setFase('resumo')

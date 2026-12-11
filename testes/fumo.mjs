@@ -222,6 +222,14 @@ try {
     await page.getByLabel('Ordenar por atributo').selectOption('rem')
     await page.locator('table.mercado-tab tbody tr').first().click()
     await page.locator('.negociar .atributos').waitFor({ timeout: 5000 })
+    // Nevoeiro: de outros clubes vê-se um intervalo (ex.: 58–70), e o olheiro pode ir observar.
+    esperar(/\d+–\d+/.test(await page.locator('table.mercado-tab tbody tr').first().innerText()), 'a força de outros clubes devia aparecer como intervalo')
+    const olh = page.getByTestId('olheiro-jogador')
+    if (await olh.count()) {
+      await olh.getByRole('button', { name: /Mandar observar/ }).click()
+      await page.locator('[role=status]').getByText(/estimativa ficou mais apertada|já não tem tempo|já viu tudo/).first().waitFor({ timeout: 3000 })
+    }
+    await foto('4b-mercado-nevoeiro.png')
     await page.getByTestId('oferta-clube').click()
     await page.locator('[role=status]').first().waitFor({ timeout: 5000 })
     await foto('4b-mercado.png')

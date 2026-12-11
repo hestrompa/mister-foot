@@ -1,5 +1,6 @@
 // Taça Nacional: separador com o quadro, notícias e vencedores, e a ronda jogada ao vivo.
 import { AnaliseJogo } from './AnaliseJogo'
+import { verJogo } from '../core/nevoeiro'
 import { analisarJogo, type AnaliseJogo as AnaliseDoJogo } from '../core/analise'
 import { useEffect, useRef, useState } from 'react'
 import type { Jogo, Mundo } from '../core/types'
@@ -276,6 +277,7 @@ export function AoVivoTaca({ jogo, guardar, continuar }: { jogo: JogoComTaca; gu
     }
     const antes = mundo.clubes[clubeId].dinheiro
     const feita = jogarRondaTaca(jogo, estados.map((e) => ({ partida: { ...e.partida, jogada: true, notas: notasDoJogo(e) }, emCampo: emCampo(e) })))
+    verJogo(jogo, meu.partida, meuLado)
     guardar()
     const minha = (feita ? meuJogoNaRonda(jogo, feita) : undefined) ?? meu.partida
     setResumo({ ronda: feita ?? ronda, minha, premio: mundo.clubes[clubeId].dinheiro - antes, cenas: mon.cenas(), outrasCenas: mon.outras(), analise: analisarJogo(mundo, meu, meuLado) })

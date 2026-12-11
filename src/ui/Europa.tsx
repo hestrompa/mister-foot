@@ -1,5 +1,6 @@
 // Competições europeias: separador com grupos, eliminatórias, notícias e vencedores, e o dia europeu ao vivo.
 import { AnaliseJogo } from './AnaliseJogo'
+import { verJogo } from '../core/nevoeiro'
 import { analisarJogo, type AnaliseJogo as AnaliseDoJogo } from '../core/analise'
 import { etiquetaDivisao } from '../core/ligas'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -354,6 +355,7 @@ export function AoVivoEuropa({ jogo, guardar, continuar }: { jogo: JogoComEuropa
     }
     const antes = jogo.mundo.clubes[clubeId].dinheiro
     jogarDiaEuropa(jogo, ini.map((x) => ({ partida: { ...x.e.partida, jogada: true, notas: notasDoJogo(x.e) }, emCampo: emCampo(x.e) })))
+    verJogo(jogo, meu.e.partida, meu.e.partida.casaId === clubeId ? 'casa' : 'fora')
     guardar()
     const minha = meu.comp.rondas[dia].jogos.find((p) => p.id === meu.e.partida.id) ?? meu.e.partida
     setResumo({ minha, premio: jogo.mundo.clubes[clubeId].dinheiro - antes, cenas: mon.cenas(), outrasCenas: mon.outras(), analise: analisarJogo(jogo.mundo, meu.e, meu.e.partida.casaId === clubeId ? 'casa' : 'fora') })
