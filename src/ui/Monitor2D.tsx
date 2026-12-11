@@ -1,6 +1,7 @@
 // Campo 2D ao vivo, repetições, sons e relato do meu jogo, para os ecrãs da taça e da Europa
 // (o da liga tem a sua versão, com o mesmo comportamento).
 import { Icone } from './IconesVivo'
+import { modoRepVisivel } from './avisos'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Clube, Mundo } from '../core/types'
 import type { EventoJogo, Lado, Partida } from '../core/partida'
@@ -120,7 +121,7 @@ export function useMonitor2D({ mundo, meu, meuLado, casa, fora, semente, voltar,
       let cena = criarRepeticao(ev, emCampo(), (semente(500 + ev.minuto) ^ (ev.jogadorId ?? 0)) >>> 0)
       if (cena) todas.current.push(cena)
       if (cena && posAviso.current && ev.lance.origem === 'penalti') { cena = cenaDepoisDoAviso(cena); posAviso.current = false }
-      const m = modoRepRef.current
+      const m = modoRepVisivel(modoRepRef.current)
       if (cena && !saltando.current && !esc.current && (m === 'tudo' || (m === 'golos' && (ev.tipo === 'golo' || ev.tipo === 'var')))) {
         repPend.current = cena
         esc.current = { ev, golo: ev.tipo === 'golo' }
@@ -136,7 +137,7 @@ export function useMonitor2D({ mundo, meu, meuLado, casa, fora, semente, voltar,
       else if (ev.tipo === 'fim') apito([0.3, 0.3, 0.9])
     }
     if (ev.tipo === 'amarelo' || ev.tipo === 'vermelho' || ev.tipo === 'lesao') {
-      const mostrar = !saltando.current && !repPend.current && modoRepRef.current === 'tudo'
+      const mostrar = !saltando.current && !repPend.current && modoRepVisivel(modoRepRef.current) === 'tudo'
       const cena = mostrar || ev.tipo === 'vermelho' ? criarIncidente(ev, emCampo(), (semente(600 + ev.minuto) ^ (ev.jogadorId ?? 0)) >>> 0) : null
       if (cena && ev.tipo === 'vermelho') todas.current.push(cena)
       if (cena && mostrar) repPend.current = cena

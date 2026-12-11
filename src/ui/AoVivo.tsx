@@ -1,6 +1,7 @@
 import { euros } from '../core/formato'
 import { atributo } from '../core/atributos'
 import { personalidadeDe } from '../core/personalidade'
+import { modoRepVisivel } from './avisos'
 import { useEffect, useRef, useState } from 'react'
 import { apito, gravarSom, publicoFundo, somGolo, somLigado, somOportunidade, somVar } from './som'
 import { fazerPedido } from './Revisao'
@@ -192,7 +193,7 @@ export function AoVivo({ jogo, guardar, continuar }: { jogo: Jogo; guardar: () =
             if (cena) cenas.current.push(cena)
             if (cena && posAviso.current && ev.lance.origem === 'penalti') { cena = cenaDepoisDoAviso(cena); posAviso.current = false }
             if (cena) {
-              const m = modoRepRef.current
+              const m = modoRepVisivel(modoRepRef.current)
               if (!saltando.current && (m === 'tudo' || (m === 'golos' && (ev.tipo === 'golo' || ev.tipo === 'var')))) {
                 repPend.current = cena
                 // Em direto: esconder o desfecho até a jogada acabar.
@@ -214,7 +215,7 @@ export function AoVivo({ jogo, guardar, continuar }: { jogo: Jogo; guardar: () =
           }
           // Cartões e lesões também se veem no campo (só com as repetições todas ligadas).
           if (ev.tipo === 'amarelo' || ev.tipo === 'vermelho' || ev.tipo === 'lesao') {
-            const mostrar = !saltando.current && !repPend.current && modoRepRef.current === 'tudo'
+            const mostrar = !saltando.current && !repPend.current && modoRepVisivel(modoRepRef.current) === 'tudo'
             // As expulsões entram nos melhores momentos, mesmo vistas só no relato.
             const cena = mostrar || ev.tipo === 'vermelho' ? criarIncidente(ev, emCampoDe(mundo, e), (sementeJornada(jogo, 600 + ev.minuto, sorte) ^ (ev.jogadorId ?? 0)) >>> 0) : null
             if (cena && ev.tipo === 'vermelho') cenas.current.push(cena)

@@ -28,6 +28,8 @@ import { aplicarDificuldade, DIFICULDADES, type Dificuldade } from './core/dific
 import { Espacos } from './ui/Espacos'
 import { Instalar } from './ui/Instalar'
 import { ProntoSemRede } from './ui/Rede'
+import { guardarLembrete, marcarIcone } from './ui/avisos'
+import { Avisos } from './ui/Avisos'
 import { Logotipo } from './ui/Marca'
 import { Icone } from './ui/icones'
 import './ui/inicio.css'
@@ -202,6 +204,7 @@ function Inicio({ temJogo, continuar, novo, jogo, aberto, mudou }: { temJogo: bo
       <div className="inicio-lado">
       <Espacos aberto={aberto} mudou={mudou} />
       <Instalar />
+      <Avisos />
       <PassarAparelho jogo={jogo} temJogo={temJogo} livre={livre} aberto={aberto} />
       <Novidades />
       </div>
@@ -295,6 +298,11 @@ function Principal({ jogo, sair, atualizar }: { jogo: Jogo; sair: () => void; at
   const [euVivo, setEuVivo] = useState<string | null>(null)
   const pendEu = pendTaca ? null : meuJogoEuropa(jogo as JogoComEuropa)
   const [fim, setFim] = useState<DadosFimEpoca | null>(null)
+
+  // Número no ícone da app (o que espera por ti) e lembrete diário para o service worker.
+  const porTratar = propostasPendentes(jogo) + ofertasPendentes(jogo) + conflitosPendentes(jogo) + (pendTaca || pendEu ? 1 : 0)
+  useEffect(() => { marcarIcone(porTratar) }, [porTratar])
+  useEffect(() => { guardarLembrete(jogo) }, [jogo, jogo.epoca?.jornada])
 
   // Menos de 11 disponíveis para o próximo jogo: sobem juniores de urgência (o jogo nunca fica preso).
   useEffect(() => {

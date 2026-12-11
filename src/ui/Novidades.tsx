@@ -6,6 +6,7 @@ export const NOVIDADES: { data: string; itens: string[] }[] = [
   {
     data: '11/12',
     itens: [
+      'Avisos: no ecrã inicial liga os avisos e deixa o jogo ao vivo a correr noutra aba ou com a app minimizada. Recebes uma notificação nos golos, no intervalo, numa lesão, num penálti e no fim do jogo (tocar abre o jogo). Na app instalada o ícone mostra quantas coisas esperam por ti (propostas, ofertas, balneário, jogo da taça ou da Europa). No Chrome e no Edge com a app instalada pode vir também um lembrete por dia com o próximo jogo e o estado do mercado. No iPhone e iPad só com a app instalada no ecrã principal.',
       'Jogar sem internet a sério: a app guarda também as letras dos títulos, abre a cópia guardada se a rede estiver fraca (sem ficar à espera), e o rodapé diz "pronto para jogar sem internet" quando já tem tudo. Sem rede aparece um aviso pequeno (o jogo continua e grava no aparelho), e quando sai uma versão nova aparece "Versão nova pronta" com o botão Atualizar, sem perderes nada.',
       'Passar a carreira entre o telemóvel e o PC, sem conta: no ecrã inicial, em "Passar para outro aparelho", envia a carreira em uso (Enviar pelo telemóvel, Copiar código ou Guardar ficheiro) e no outro aparelho usa Receber carreira (Abrir ficheiro, Colar código ou arrastar o ficheiro para o cartão). Se for a mesma carreira, atualiza o espaço dela em vez de ocupar outro, e avisa se a cópia que já tens é mais recente. Um código cortado ao colar é apanhado antes de estragar alguma coisa.',
     ],
