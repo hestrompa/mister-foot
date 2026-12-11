@@ -27,6 +27,8 @@ import { MelhoresMomentos } from './MelhoresMomentos'
 import { dadosPartilha } from '../core/partilhar'
 import { condicoesDe } from '../core/condicoes'
 import { Icone } from './IconesVivo'
+import { AnaliseJogo } from './AnaliseJogo'
+import { analisarJogo } from '../core/analise'
 import { ControlosVivo, EfeitoDecisaoLinha, GolosLista, JogosVivo, OutrosResultados, PlacarVivo, RelatoVivo } from './VivoPartes'
 
 type Fase = 'jogo' | 'intervalo' | 'lesao' | 'pausa' | 'penalti' | 'resumo' | 'repeticao'
@@ -331,7 +333,7 @@ export function AoVivo({ jogo, guardar, continuar }: { jogo: Jogo; guardar: () =
     concluir()
   }
 
-  if (fase === 'resumo' && resumo) return <ResumoJornada jogo={jogo} r={resumo} continuar={continuar} />
+  if (fase === 'resumo' && resumo) return <ResumoJornada jogo={jogo} r={resumo} continuar={continuar} guardar={guardar} />
 
   const ao = tabelaAoVivo(ini.base, estados)
   const mp = meu.partida
@@ -540,7 +542,7 @@ export function PainelSubs({ jogo, estado, lado, fase, lesionado, retomar, atual
   )
 }
 
-function ResumoJornada({ jogo, r, continuar }: { jogo: Jogo; r: Resumo; continuar: () => void }) {
+function ResumoJornada({ jogo, r, continuar, guardar }: { jogo: Jogo; r: Resumo; continuar: () => void; guardar: () => void }) {
   const { mundo, clubeId } = jogo
   const p = r.minha
   const casa = p.casaId === clubeId
@@ -560,7 +562,7 @@ function ResumoJornada({ jogo, r, continuar }: { jogo: Jogo; r: Resumo; continua
         </div>
         <GolosLista mundo={mundo} p={p} />
         <MelhoresMomentos mundo={mundo} p={p} cenas={r.cenas} />
-        {p.porque && <p className="porque">{p.porque}</p>}
+        <AnaliseJogo analise={r.estado ? analisarJogo(mundo, r.estado, casa ? 'casa' : 'fora') : null} porque={p.porque} plano={jogo.escalacao.plano} aplicar={(pl) => { jogo.escalacao = { ...jogo.escalacao, plano: pl }; guardar() }} />
         <PartilharJogo dados={dadosPartilha(mundo, p, `${mundo.divisoes.find((d) => d.numero === div)?.nome ?? ''} · Jornada ${r.jornada}`)} ficheiro={`mister-foot-j${r.jornada}`} />
         <MelhorEmCampo mundo={mundo} partida={p} />
         {jogo.epoca.ultimoBalanco?.[clubeId] && (() => {

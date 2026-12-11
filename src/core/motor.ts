@@ -103,6 +103,28 @@ interface Extra {
   faltasAcum?: [number, number]
   /** Revisões do VAR e pedidos (cada uma dá desconto). */
   revisoes?: number
+  /** Números para a análise pós-jogo ("Porque perdemos?"): só se observam, não decidem nada. Ver analise.ts. */
+  analise?: AcumAnalise
+}
+
+/**
+ * Acumulados do jogo para a análise pós-jogo, por parte (0 = 1.ª, 1 = 2.ª e prolongamento) e lado (0 casa, 1 fora).
+ * Lidos por analise.ts. Não usam o gerador: o jogo é igual com ou sem eles.
+ */
+export interface AcumAnalise {
+  /** Minutos jogados por parte. */
+  min: [number, number]
+  /** Soma da quota de posse da casa por parte. */
+  posse: [number, number]
+  /** Soma por minuto da força de meio-campo, ataque e defesa (casa, fora). */
+  meio: [number, number]
+  ataque: [number, number]
+  defesa: [number, number]
+  /** Golos esperados (soma das probabilidades de golo de cada remate): [casa 1.ª, fora 1.ª, casa 2.ª, fora 2.ª]. */
+  xg: [number, number, number, number]
+  /** Soma da energia média de quem está em campo a partir do minuto 61 (casa, fora) e quantos minutos. */
+  energia: [number, number]
+  nEnergia: number
 }
 
 /** Jogada de perigo que não acaba em remate. Gerada à parte (não mexe no gerador do jogo nem no resultado). */
@@ -741,6 +763,13 @@ export function avancarMinuto(mundo: Mundo, estado: EstadoJogo): EventoJogo[] {
   const set = { casa: setores(mundo, estado, 'casa', campo.casa), fora: setores(mundo, estado, 'fora', campo.fora) }
   // Linha alta: o bloco fica curto e o meio-campo ganha; linha baixa: a equipa parte-se e o meio perde.
   for (const l of LADOS) set[l] = { ...set[l], meio: set[l].meio * linhaDe(estado.escalacoes[l].plano).meio }
+  const an = (x.analise ??= { min: [0, 0], posse: [0, 0], meio: [0, 0], ataque: [0, 0], defesa: [0, 0], xg: [0, 0, 0, 0], energia: [0, 0], nEnergia: 0 })
+  const parteAn = min <= 45 ? 0 : 1
+  an.min[parteAn]++
+  for (const l of LADOS) {
+    const i = idx(l)
+    an.meio[i] += set[l].meio; an.ataque[i] += set[l].ataque; an.defesa[i] += set[l].defesa
+  }
   // Nota: minutos e posição de quem está em campo; o gerador da nota é separado do do jogo.
   const cs = (x.contas ??= {})
   const rn = rngLeve(x.rngNota ?? (((estado.rng ^ 0x5bd1e995) >>> 0) || 1))
@@ -837,6 +866,7 @@ export function avancarMinuto(mundo: Mundo, estado: EstadoJogo): EventoJogo[] {
   const kImp = Math.exp(PESO_IMPETO_POSSE * x.impeto)
   const posseCasa = (mc * kImp) / (mc * kImp + mf / kImp)
   x.posseAcum += posseCasa
+  an.posse[parteAn] += posseCasa
   // Passes: quem tem a bola troca-a mais em posse do que a jogar direto; o passe dos jogadores conta.
   const pa = (x.passesAcum ??= [0, 0])
   for (const lado of LADOS) {
@@ -1106,6 +1136,7 @@ export function avancarMinuto(mundo: Mundo, estado: EstadoJogo): EventoJogo[] {
       const pGolo = clamp(CONVERSAO * fOrig * Math.pow(q, 0.8) * Math.pow((remC.ef * fRem + 1) / (grEf + 1), 0.6), 0.01, 0.85)
       const rr = rng.next()
       const naBarreira = origem === 'livre' && esquema === 'direto' && rng.chance(clamp(P_BARREIRA / Math.pow(remC.f.rem, 1.2), 0.12, 0.45))
+      an.xg[parteAn * 2 + ia] += naBarreira ? 0 : pGolo
       let desfecho: Lance['desfecho']
       if (naBarreira) desfecho = 'fora'
       else if (rr < pGolo) desfecho = 'golo'
@@ -1124,6 +1155,7 @@ export function avancarMinuto(mundo: Mundo, estado: EstadoJogo): EventoJogo[] {
         ...(esquema && (origem === 'canto' || origem === 'livre') ? { esquema } : {}),
         ...(remC.marcador ? { marcadorId: remC.marcador.id } : {}),
         ...(naBarreira ? { barreira: true } : {}),
+        ...(costas && origem !== 'contra' ? { costas: true as const } : {}),
         ...(faltaPen ? { falta: { faltosoId: faltaPen.faltoso.j.id, sofreuId: faltaPen.sofreu.j.id } } : origem === 'livre' && lp ? { falta: { faltosoId: lp.faltosoId, sofreuId: lp.sofreuId } } : {}),
         ...(aerea ? { estilo: 'direto' as const } : origem === 'contra' && estA === 'contra' ? { estilo: 'contra' as const } : origem === 'jogada' && estA === 'posse' ? { estilo: 'posse' as const } : {}),
       }
@@ -1164,6 +1196,7 @@ export function avancarMinuto(mundo: Mundo, estado: EstadoJogo): EventoJogo[] {
           contarRemate(cs, lance, false, false, false)
           p.estat.remates[ia]++
           const pG2 = clamp(CONVERSAO_RECARGA * Math.pow((recC.ef * recC.f.rem80 + 1) / (grEf + 1), 0.6), 0.08, 0.7)
+          an.xg[parteAn * 2 + ia] += pG2
           const r2 = rng.next()
           const d2: Lance['desfecho'] = r2 < pG2 ? 'golo' : r2 < pG2 + (1 - pG2) * 0.4 ? 'defesa' : 'fora'
           const l2: Lance = {
@@ -1390,6 +1423,14 @@ export function avancarMinuto(mundo: Mundo, estado: EstadoJogo): EventoJogo[] {
   evs.push(...relatoEstilo(mundo, estado, min))
   // Pernas: cada minuto gasta energia; o intervalo e as pausas para beber água devolvem um bocado.
   gastarEnergia(mundo, estado)
+  if (min > 60) {
+    for (const l of LADOS) {
+      const ids = estado.escalacoes[l].titulares.filter((id) => !estado.fora.includes(id) && mundo.jogadores[id]?.posicao !== 'GR')
+      const js = ids.map((id) => mundo.jogadores[id]).filter(Boolean)
+      an.energia[idx(l)] += js.length ? js.reduce((s2, j) => s2 + energiaDe(estado, j), 0) / js.length : 100
+    }
+    an.nEnergia++
+  }
   evs.push(...relatoCondicoes(mundo, estado, min))
   if (min === 45) recuperarEnergia(mundo, estado, 8)
   evs.push(...cansacoDoMinuto(mundo, estado, min))

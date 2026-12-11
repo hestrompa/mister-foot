@@ -4,6 +4,12 @@ import { Icone } from './icones'
 
 export const NOVIDADES: { data: string; itens: string[] }[] = [
   {
+    data: '11/12',
+    itens: [
+      '"Porque perdemos?": no fim de cada jogo (liga, taça, Supertaça e Europa) o resumo explica o resultado com os números do próprio jogo: posse, golos esperados (quanto valiam as ocasiões), remates e pernas na última meia hora. Aponta as causas que mais pesaram (meio-campo batido, linha alta castigada nas costas, cansaço, bolas paradas, falta de pontaria, expulsões, pressão alta do adversário) e dá uma sugestão para o próximo jogo, muitas vezes com um botão que a põe no plano de jogo.',
+    ],
+  },
+  {
     data: '10/12',
     itens: [
       'O mesmo jogo em todas as provas: a taça, a Supertaça e a Europa ao vivo passam a ter tudo o que a liga tem (ícones no relato, jogadas de perigo, estatísticas e ímpeto, tempo e árbitro, som, botão Equipa com o jogo a correr, Queimar tempo e Tudo ao ataque, efeito das tuas decisões, golos dos outros jogos em caricas, repetição com VAR no pedido de revisão). Os resumos também: marcadores com bola, o porquê do resultado e os golos dos outros jogos. E o resultado aparece sempre do lado do teu clube (calendário, jogos anteriores, taça e Europa).',

@@ -461,6 +461,17 @@ try {
     await saltarJogo()
     await page.getByText('Outros resultados').waitFor({ timeout: 10000 })
     await foto('7-resumo.png')
+    const analise = page.locator('.analise-jogo')
+    esperar(await analise.count() === 1, 'o resumo devia ter a análise "Porque perdemos?"')
+    esperar(/Porque (ganhámos|perdemos|empatámos)\?/.test(await analise.innerText()), 'a análise devia ter o título do resultado')
+    esperar(await analise.locator('.an-causas li').count() >= 1, 'a análise devia ter pelo menos uma causa')
+    await analise.scrollIntoViewIfNeeded()
+    await foto('7-resumo-analise.png')
+    const aplicarSug = analise.locator('.an-sugestao button')
+    if (await aplicarSug.count()) {
+      await aplicarSug.click()
+      await analise.getByText('Feito: fica no plano de jogo').waitFor({ timeout: 3000 })
+    }
     await page.getByText(/Melhor em campo/).waitFor({ timeout: 3000 })
     const notas = await page.locator('.notas-colunas .nota-jogo').count()
     esperar(notas >= 22, `notas das duas equipas no resumo (vi ${notas})`)
@@ -626,6 +637,7 @@ try {
       }
       await page.locator('.taca-titulo').waitFor({ timeout: 10000 })
       await foto('12c-taca-resumo.png')
+      esperar(await page.locator('.analise-jogo').count() === 1, 'o resumo da taça devia ter a análise do jogo')
       esperar(await page.getByRole('button', { name: 'Partilhar o jogo' }).count() === 1, 'a taça devia ter o botão Partilhar o jogo')
       if (await page.getByTestId('ver-resumo').count()) {
         await page.getByTestId('ver-resumo').click()
