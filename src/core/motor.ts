@@ -6,6 +6,7 @@ import type { Jogador, Mundo, Posicao } from './types'
 import { contagem, desvioDoLugar, larguraRelativa, moverJogador, papelNaFormacao, textoMovimento, type Ponto } from './posicoes'
 import type { Escalacao, EstatJogo, EventoJogo, Formacao, Lado, Lance, Partida, Postura } from './partida'
 import { fatorMoral } from './balneario'
+import { BOLAS_CONTRA, BOLAS_FAVOR, MEIO_TATICA, sessaoDe } from './sessao'
 import { fadigaDe, fatorFisico, riscoLesao, sortearLesao } from './lesoes'
 import { fatorFaltaPers, personalidadeDe } from './personalidade'
 import { atributo, fatores, notaNaPosicao, type FatoresMotor } from './atributos'
@@ -194,6 +195,8 @@ export const LINHA: Record<LinhaDefensiva, { costas: number; foraJogo: number; i
   baixa: { costas: 0.55, foraJogo: 0.04, isolado: 0.85, longe: 1.2, perigo: 1.2, pen: 1.1, meio: 0.98 },
 }
 const linhaDe = (pl?: PlanoJogo) => LINHA[pl?.linha ?? 'media']
+/** Sessão de treino da semana do clube de um lado (só o clube do utilizador tem; os outros 'normal'). */
+const sessaoClube = (mundo: Mundo, p: Partida, l: Lado) => sessaoDe(mundo.clubes[l === 'casa' ? p.casaId : p.foraId])
 const RELATO_POR_CIMA = [
   'encosta o adversário lá atrás.',
   'a bola anda sempre perto da área deles.',
@@ -764,7 +767,7 @@ export function avancarMinuto(mundo: Mundo, estado: EstadoJogo): EventoJogo[] {
   const campo = { casa: emCampo(mundo, estado, 'casa'), fora: emCampo(mundo, estado, 'fora') }
   const set = { casa: setores(mundo, estado, 'casa', campo.casa), fora: setores(mundo, estado, 'fora', campo.fora) }
   // Linha alta: o bloco fica curto e o meio-campo ganha; linha baixa: a equipa parte-se e o meio perde.
-  for (const l of LADOS) set[l] = { ...set[l], meio: set[l].meio * linhaDe(estado.escalacoes[l].plano).meio }
+  for (const l of LADOS) set[l] = { ...set[l], meio: set[l].meio * linhaDe(estado.escalacoes[l].plano).meio * (sessaoClube(mundo, p, l) === 'tatica' ? MEIO_TATICA : 1) }
   const an = (x.analise ??= { min: [0, 0], posse: [0, 0], meio: [0, 0], ataque: [0, 0], defesa: [0, 0], xg: [0, 0, 0, 0], energia: [0, 0], nEnergia: 0 })
   const parteAn = min <= 45 ? 0 : 1
   an.min[parteAn]++
@@ -1095,6 +1098,11 @@ export function avancarMinuto(mundo: Mundo, estado: EstadoJogo): EventoJogo[] {
         : pesado(rng, defensores, (c) => (c.pos === 'DEF' ? 3 : 1) * c.f.def)
       const grEf = sd.gr
       let fOrig = origem === 'penalti' ? (personalidadeDe(remC.j) === 'frio' ? 7.7 : 7) : origem === 'longe' ? 0.45 : origem === 'contra' ? 1.5 : origem === 'livre' ? 0.7 : 1
+      // Sessão de bolas paradas na semana (sessao.ts): cantos e livres mais perigosos a favor e mais bem defendidos contra.
+      if (origem === 'canto' || origem === 'livre') {
+        if (sessaoClube(mundo, p, atac) === 'bolas') fOrig *= BOLAS_FAVOR
+        if (sessaoClube(mundo, p, def) === 'bolas') fOrig *= BOLAS_CONTRA
+      }
       // Remate do rematador (e velocidade, no contra-ataque) contra o guarda-redes.
       let fRem = remC.f.rem80 * (origem === 'contra' ? remC.f.vel40 : 1)
       if (esquema === 'area' || esquema === 'cruzar') {

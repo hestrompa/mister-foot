@@ -281,7 +281,13 @@ export function chanceTreino(c: Clube | undefined, j: Jogador): number {
   if (!f) return 0
   const treinador = fatorTreinador(nivelDe(c, j.posicao === 'GR' ? 'gr' : 'adjunto'))
   return P_TREINO * f * treinador * fatorSetor(c, j.posicao) * FATOR_INTENSIDADE[intensidadeDe(c)] *
-    fatorFoco(staffDe(c as Clube)?.foco ?? 'equilibrado', j) * fatorTreinoPers(j)
+    fatorFoco(staffDe(c as Clube)?.foco ?? 'equilibrado', j) * fatorTreinoPers(j) * fatorSessao(c)
+}
+
+/** A sessão da semana (sessao.ts) gasta tempo que não vai para a evolução. */
+function fatorSessao(c: Clube | undefined): number {
+  const s = (c && (staffDe(c) as { sessao?: string } | undefined)?.sessao) || 'normal'
+  return s === 'recuperacao' ? 0.4 : s === 'tatica' || s === 'bolas' ? 0.9 : 1
 }
 
 /** Probabilidade, por semana, de o treino individual subir um atributo (cerca de 2,5x a do treino específico). */

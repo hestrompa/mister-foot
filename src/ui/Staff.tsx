@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react'
 import type { Jogo, Posicao } from '../core/types'
 import { euros } from '../core/formato'
+import { DICA_SESSAO, mudarSessao, NOME_SESSAO, RISCO_SESSAO, SESSOES, sessaoDe, ultimaSessao } from '../core/sessao'
 import { DICA_VIES, NOME_VIES, relatoriosPorJornada, viesOlheiro } from '../core/nevoeiro'
 import {
   EFEITO_FUNCAO, FOCOS, FUNCOES, NIVEL_MAX, NOME_FOCO, NOME_FUNCAO, candidatos, contratarStaff, custoStaffPorJornada,
@@ -124,6 +125,27 @@ export function Staff({ jogo, atualizar }: { jogo: Jogo; atualizar: (j: Jogo) =>
           ))}
         </div>
         <p className="nota">{DICA_INTENSIDADE[intensidadeDe(c)]}</p>
+        <h4 className="st-sub">Sessão da semana</h4>
+        <p className="nota">Em que se gasta a semana entre jogos. Muda quando quiseres: conta a partir do próximo treino (as bolas paradas e a tática contam logo no jogo seguinte).</p>
+        <div className="ob-opcoes" role="radiogroup" aria-label="Sessão da semana" data-testid="sessao-semana">
+          {SESSOES.map((k) => (
+            <button key={k} role="radio" aria-checked={sessaoDe(c) === k} className={`botao ${sessaoDe(c) === k ? 'sel' : ''}`} onClick={() => { mudarSessao(mundo, c.id, k); atualizar(jogo) }}>
+              {NOME_SESSAO[k]}
+            </button>
+          ))}
+        </div>
+        <p className="nota">{DICA_SESSAO[sessaoDe(c)]} <b className={sessaoDe(c) === 'fisico' ? 'negativo' : ''}>{RISCO_SESSAO[sessaoDe(c)][0].toUpperCase() + RISCO_SESSAO[sessaoDe(c)].slice(1)}{intensidadeDe(c) === 'forte' && sessaoDe(c) !== 'recuperacao' ? ', e o treino forte soma risco' : ''}.</b></p>
+        {(() => {
+          const u = ultimaSessao(c)
+          if (!u) return null
+          return (
+            <p className="nota" data-testid="ultima-sessao">
+              Última semana ({NOME_SESSAO[u.sessao].toLowerCase()}): {u.lesoes.length
+                ? u.lesoes.map((l) => `${mundo.jogadores[l.id]?.curto ?? '?'} lesionou-se no treino (${l.jogos} ${l.jogos === 1 ? 'jogo' : 'jogos'})`).join('; ')
+                : 'ninguém se lesionou'}{u.fis ? `; ${u.fis} jogadores ganharam físico` : ''}.
+            </p>
+          )
+        })()}
         <h4 className="st-sub">Treino específico</h4>
         <p className="nota">Escolhe um atributo para todo o plantel trabalhar mais. Sobe aos poucos todas as semanas (até nos veteranos) e muito mais em quem ganha força. A força geral não muda por isso: o jogador fica mais especialista.</p>
         <div className="ob-opcoes" role="radiogroup" aria-label="Treino específico">
@@ -286,7 +308,7 @@ function Prospecao({ jogo, feito, novas }: { jogo: Jogo; feito: (r: Resultado) =
       <TituloEq n="olheiro">Prospeção do olheiro</TituloEq>
       <p className="nota" data-testid="vies-olheiro">
         Dos jogadores de outros clubes só vês o que o olheiro estima: intervalos de força e atributos, que apertam com um olheiro melhor, com os jogos contra eles e com relatórios pedidos no mercado ({relatoriosPorJornada(jogo)} por jornada).
-        {nivel > 0 && <> O teu olheiro é <b>{NOME_VIES[viesOlheiro(jogo)]}</b>: {DICA_VIES[viesOlheiro(jogo)]}</>}
+        {nivel > 0 && <> O teu olheiro é <b>{NOME_VIES[viesOlheiro(jogo)]}</b>: {DICA_VIES[viesOlheiro(jogo)].charAt(0).toLowerCase() + DICA_VIES[viesOlheiro(jogo)].slice(1)}</>}
       </p>
       {nivel === 0 ? <p className="nota">Contrata um olheiro para o mandar à procura de talentos jovens (16 a 20 anos) fora do campeonato.</p> : (
         <>

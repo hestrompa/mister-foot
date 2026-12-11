@@ -10,7 +10,8 @@ import { simularJogo } from './motor'
 import { escalarIA } from './tatica'
 import { valorDe } from './mundo'
 import { contarJogos, fecharEpocaJogadores } from './carreira-jogador'
-import { duracaoLesao, evoluirFimEpoca, nivelDe, treinarJornada } from './staff'
+import { duracaoLesao, evoluirFimEpoca, intensidadeDe, nivelDe, treinarJornada } from './staff'
+import { aplicarSessao, sessaoDe } from './sessao'
 import { aplicarJogo, semanaDeTreino } from './balneario'
 import { observarJornada } from './olheiro'
 import { definirFadiga, fadigaDe } from './lesoes'
@@ -284,6 +285,11 @@ export function concluirJornada(mundo: Mundo, epoca: EstadoEpoca, semente: numbe
   // 4. Treino da semana: quem não está lesionado pode ganhar força (depende do staff e do foco).
   const lesionados = new Set(Object.keys(epoca.indisponiveis).map(Number).filter((id) => epoca.indisponiveis[id].motivo === 'lesao'))
   treinarJornada(mundo, jogaram, lesionados, mistura(semente, epoca.ano, j, 0x7e1), epoca.ano)
+  // Sessão da semana (só quem a escolheu: o clube do utilizador): lesões no treino, físico, recuperação.
+  for (const cid of jogaram) {
+    if (sessaoDe(mundo.clubes[cid]) === 'normal' && intensidadeDe(mundo.clubes[cid]) !== 'forte') continue
+    aplicarSessao(mundo, cid, lesionados, mistura(semente, epoca.ano, j, 0x5e5), (id, jogos, tipo) => juntarBaixa(epoca, id, { jogos, motivo: 'lesao', tipo, total: jogos }))
+  }
   // Olheiros em missão (só o clube do utilizador as tem) procuram talentos lá fora.
   observarJornada(mundo, epoca.ano, epoca.jornada, mistura(semente, epoca.ano, j, 0x0b5))
 
