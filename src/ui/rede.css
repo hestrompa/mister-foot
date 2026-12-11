@@ -1,0 +1,7 @@
+.rede-aviso { position: fixed; top: max(8px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 1000; display: flex; align-items: center; gap: 8px; max-width: calc(100vw - 16px); box-sizing: border-box; padding: 6px 8px 6px 12px; border-radius: 999px; background: #1f2a23f2; border: 1px solid #fbbf2466; color: var(--texto, #fff); font-size: 13px; box-shadow: 0 4px 16px #0008; }
+.rede-aviso.nova { border-color: #4ade8066; }
+.rede-aviso .botao { padding: 4px 10px; min-height: 0; font-size: 13px; }
+.rede-ponto { width: 8px; height: 8px; border-radius: 50%; background: #fbbf24; flex: none; }
+.rede-fechar { background: none; border: 0; color: var(--texto-2, #ccc); font-size: 18px; line-height: 1; padding: 2px 6px; cursor: pointer; }
+.pronto-offline { color: var(--texto-2); }
+.rede-ponto-so { position: fixed; top: max(6px, env(safe-area-inset-top)); left: 6px; z-index: 1000; width: 22px; height: 22px; padding: 0; display: grid; place-items: center; border-radius: 50%; background: #1f2a23e6; border: 1px solid #fbbf2466; cursor: pointer; }

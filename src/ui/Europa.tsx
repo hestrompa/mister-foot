@@ -1,4 +1,6 @@
 // Competições europeias: separador com grupos, eliminatórias, notícias e vencedores, e o dia europeu ao vivo.
+import { AnaliseJogo } from './AnaliseJogo'
+import { analisarJogo, type AnaliseJogo as AnaliseDoJogo } from '../core/analise'
 import { etiquetaDivisao } from '../core/ligas'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Jogo, Mundo } from '../core/types'
@@ -323,7 +325,7 @@ export function AoVivoEuropa({ jogo, guardar, continuar }: { jogo: JogoComEuropa
   const [, setTick] = useState(0)
   const concluido = useRef(false)
   const [lesionado, setLesionado] = useState<number | null>(null)
-  const [resumo, setResumo] = useState<{ minha: Partida; premio: number; cenas: CenaRepeticao[]; outrasCenas: Record<string, CenaRepeticao[]> } | null>(null)
+  const [resumo, setResumo] = useState<{ minha: Partida; premio: number; cenas: CenaRepeticao[]; outrasCenas: Record<string, CenaRepeticao[]>; analise: AnaliseDoJogo | null } | null>(null)
   const terminou = (x: EstadoEu) => terminouVivo(rv, x.e)
   const jogoVista = useMemo(() => ({ ...jogo, mundo: m }), [jogo, m])
   const [painel, setPainel] = useState(false)
@@ -354,7 +356,7 @@ export function AoVivoEuropa({ jogo, guardar, continuar }: { jogo: JogoComEuropa
     jogarDiaEuropa(jogo, ini.map((x) => ({ partida: { ...x.e.partida, jogada: true, notas: notasDoJogo(x.e) }, emCampo: emCampo(x.e) })))
     guardar()
     const minha = meu.comp.rondas[dia].jogos.find((p) => p.id === meu.e.partida.id) ?? meu.e.partida
-    setResumo({ minha, premio: jogo.mundo.clubes[clubeId].dinheiro - antes, cenas: mon.cenas(), outrasCenas: mon.outras() })
+    setResumo({ minha, premio: jogo.mundo.clubes[clubeId].dinheiro - antes, cenas: mon.cenas(), outrasCenas: mon.outras(), analise: analisarJogo(jogo.mundo, meu.e, meu.e.partida.casaId === clubeId ? 'casa' : 'fora') })
     setFase('resumo')
   }
 
@@ -380,7 +382,7 @@ export function AoVivoEuropa({ jogo, guardar, continuar }: { jogo: JogoComEuropa
 
   const info = COMPETICOES[meu.comp.id]
   const ronda = meu.comp.rondas[dia]
-  if (fase === 'resumo' && resumo) return <ResumoEuropa jogo={jogo} m={m} comp={meu.comp} dia={dia} p={resumo.minha} premio={resumo.premio} cenas={resumo.cenas} outrasCenas={resumo.outrasCenas} continuar={continuar} />
+  if (fase === 'resumo' && resumo) return <ResumoEuropa jogo={jogo} m={m} comp={meu.comp} dia={dia} p={resumo.minha} premio={resumo.premio} cenas={resumo.cenas} outrasCenas={resumo.outrasCenas} analise={resumo.analise} guardar={guardar} continuar={continuar} />
 
   const mp = meu.e.partida
   const acabou = terminou(meu) && !mon.escondido()
@@ -420,7 +422,7 @@ export function AoVivoEuropa({ jogo, guardar, continuar }: { jogo: JogoComEuropa
   )
 }
 
-function ResumoEuropa({ jogo, m, comp, dia, p, premio, cenas, outrasCenas, continuar }: { jogo: JogoComEuropa; m: Mundo; comp: CompEuropa; dia: number; p: Partida; premio: number; cenas: CenaRepeticao[]; outrasCenas: Record<string, CenaRepeticao[]>; continuar: () => void }) {
+function ResumoEuropa({ jogo, m, comp, dia, p, premio, cenas, outrasCenas, analise, guardar, continuar }: { jogo: JogoComEuropa; m: Mundo; comp: CompEuropa; dia: number; p: Partida; premio: number; cenas: CenaRepeticao[]; outrasCenas: Record<string, CenaRepeticao[]>; analise: AnaliseDoJogo | null; guardar: () => void; continuar: () => void }) {
   const { clubeId } = jogo
   const info = COMPETICOES[comp.id]
   const r = comp.rondas[dia]
@@ -453,7 +455,7 @@ function ResumoEuropa({ jogo, m, comp, dia, p, premio, cenas, outrasCenas, conti
           {premio > 0 ? <b className="positivo">entrou {euros(premio)} em caixa</b> : 'sem prémio'}
         </p>
         <MelhoresMomentos mundo={m} p={p} cenas={cenas} />
-        {p.porque && <p className="porque">{p.porque}</p>}
+        <AnaliseJogo analise={analise} porque={p.porque} plano={jogo.escalacao.plano} aplicar={(pl) => { jogo.escalacao = { ...jogo.escalacao, plano: pl }; guardar() }} />
         <PartilharJogo dados={dadosPartilha(m, p, `${info.nome} · ${r.nome}`)} ficheiro={`mister-foot-europa-${comp.id}-${dia + 1}`} />
         <MelhorEmCampo mundo={m} partida={p} />
         {r.fase === 'grupo' && g >= 0 && <div className="eu-grupos um"><Grupo jogo={jogo} m={m} comp={comp} g={g} /></div>}

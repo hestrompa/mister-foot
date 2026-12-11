@@ -27,6 +27,7 @@ import { espacoAtivo, espacoLivre, trocarPara } from './jogo/espacos'
 import { aplicarDificuldade, DIFICULDADES, type Dificuldade } from './core/dificuldade'
 import { Espacos } from './ui/Espacos'
 import { Instalar } from './ui/Instalar'
+import { ProntoSemRede } from './ui/Rede'
 import { Logotipo } from './ui/Marca'
 import { Icone } from './ui/icones'
 import './ui/inicio.css'
@@ -119,7 +120,7 @@ export default function App() {
 }
 
 function Rodape() {
-  return <footer className="rodape">Mister-foot · {__VERSAO__} · clubes e jogadores fictícios</footer>
+  return <footer className="rodape">Mister-foot · {__VERSAO__} · clubes e jogadores fictícios<ProntoSemRede /></footer>
 }
 
 function Inicio({ temJogo, continuar, novo, jogo, aberto, mudou }: { temJogo: boolean; continuar: () => void; novo: (t: string, s: number, estrangeiros: string[], dificuldade: Dificuldade) => void; jogo?: Jogo | null; aberto: () => void; mudou: () => void }) {
