@@ -4,6 +4,12 @@ import { Icone } from './icones'
 
 export const NOVIDADES: { data: string; itens: string[] }[] = [
   {
+    data: '11/12',
+    itens: [
+      'Repetições em 3D (teste): nas repetições de golos e ocasiões há um botão "3D (teste)" que mostra a mesma jogada com jogadores 3D, relvado, balizas e bancadas, vista por uma câmara de televisão (e de trás da baliza na segunda vista do golo). Cada jogador está exatamente onde está a carica no 2D, no mesmo instante; corre, passa, remata, mergulha e festeja com animações de captura de movimento. Só se carrega quando carregas no botão (cerca de 1,5 MB da primeira vez).',
+    ],
+  },
+  {
     data: '10/12',
     itens: [
       'O mesmo jogo em todas as provas: a taça, a Supertaça e a Europa ao vivo passam a ter tudo o que a liga tem (ícones no relato, jogadas de perigo, estatísticas e ímpeto, tempo e árbitro, som, botão Equipa com o jogo a correr, Queimar tempo e Tudo ao ataque, efeito das tuas decisões, golos dos outros jogos em caricas, repetição com VAR no pedido de revisão). Os resumos também: marcadores com bola, o porquê do resultado e os golos dos outros jogos. E o resultado aparece sempre do lado do teu clube (calendário, jogos anteriores, taça e Europa).',
