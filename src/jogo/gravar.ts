@@ -17,6 +17,7 @@ import { registarFichas } from '../core/fichas'
 import { garantirRivais } from '../core/rivalidades'
 import { avancarImprensa, noticiaExtra } from '../core/imprensa'
 import { jogarTorneio, regressoTorneio } from '../core/torneios'
+import { torneioPorJogar } from '../core/torneio-vivo'
 import { qualificarEuropa, type JogoComEuropa } from '../core/europa'
 
 import { CHAVE_JOGO as CHAVE, esquecerResumoAtivo, registarResumo } from './espacos'
@@ -144,7 +145,8 @@ export function carregar(): Jogo | null {
     let mudou = false
     if (j.epoca && registarFichas(j)) mudou = true
     if (!j.epoca) { prepararEpoca(j); mudou = true }
-    else if (epocaTerminada(j.epoca)) { avancarDirecao(j); avancarImprensa(j); for (const n of jogarTorneio(j)) noticiaExtra(j, 'epoca', n.titulo, n.texto); qualificarEuropa(j as JogoComEuropa); registarCampeao(j as JogoComTaca, fecharEpoca(j.mundo, j.epoca).campeoes); prepararEpoca(j); mudou = true }
+    // Europeu/Mundial por jogar ao vivo: a época só fecha quando Portugal sair do torneio (ecrã do jogo).
+    else if (epocaTerminada(j.epoca) && !torneioPorJogar(j)) { avancarDirecao(j); avancarImprensa(j); for (const n of jogarTorneio(j)) noticiaExtra(j, 'epoca', n.titulo, n.texto); qualificarEuropa(j as JogoComEuropa); registarCampeao(j as JogoComTaca, fecharEpoca(j.mundo, j.epoca).campeoes); prepararEpoca(j); mudou = true }
     if (garantirStaff(j.mundo)) mudou = true
     if (garantirRivais(j.mundo)) mudou = true
     if (!j.escalacao) {

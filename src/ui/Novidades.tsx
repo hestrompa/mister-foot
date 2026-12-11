@@ -4,6 +4,13 @@ import { Icone } from './icones'
 
 export const NOVIDADES: { data: string; itens: string[] }[] = [
   {
+    data: '11/12',
+    itens: [
+      'Europeu e Mundial ao vivo: no fim da época a Federação entrega-te Portugal com os 23 da convocatória. Escolhes o onze e a tática e jogas cada jogo como na liga (relato, campo 2D, substituições, outros jogos da ronda ao lado), com prolongamento e penáltis remate a remate nas eliminatórias. Expulsos e lesionados falham o jogo seguinte. Se preferires, "Simular o resto do torneio" acaba-o num instante.',
+      'As seleções sem jogadores nos campeonatos do jogo têm planteis próprios com nomes da terra, e no relato as seleções levam o artigo certo ("ataque perigoso de Portugal", "penálti para a França").',
+    ],
+  },
+  {
     data: '10/12',
     itens: [
       'O mesmo jogo em todas as provas: a taça, a Supertaça e a Europa ao vivo passam a ter tudo o que a liga tem (ícones no relato, jogadas de perigo, estatísticas e ímpeto, tempo e árbitro, som, botão Equipa com o jogo a correr, Queimar tempo e Tudo ao ataque, efeito das tuas decisões, golos dos outros jogos em caricas, repetição com VAR no pedido de revisão). Os resumos também: marcadores com bola, o porquê do resultado e os golos dos outros jogos. E o resultado aparece sempre do lado do teu clube (calendário, jogos anteriores, taça e Europa).',

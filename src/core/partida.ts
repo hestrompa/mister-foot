@@ -109,7 +109,7 @@ export interface EstatJogo {
 
 export interface Partida {
   id: string
-  competicao: 'liga' | 'taca' | 'europa'
+  competicao: 'liga' | 'taca' | 'europa' | 'selecoes'
   /** Na taça é 0. */
   divisao: number
   jornada: number

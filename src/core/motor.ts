@@ -2,6 +2,7 @@
 // o meio-campo decide a posse e quantas jogadas cada equipa tem; ataque contra defesa decide
 // a qualidade das oportunidades; rematador contra guarda-redes decide a defesa.
 import { createRng, type Rng } from './rng'
+import { doNome, paraNome } from './artigos'
 import type { Jogador, Mundo, Posicao } from './types'
 import { contagem, desvioDoLugar, larguraRelativa, moverJogador, papelNaFormacao, textoMovimento, type Ponto } from './posicoes'
 import type { Escalacao, EstatJogo, EventoJogo, Formacao, Lado, Lance, Partida, Postura } from './partida'
@@ -257,7 +258,7 @@ function aplicarRevisao(mundo: Mundo, estado: EstadoJogo, ev: EventoJogo, lado: 
   if (!r.erro) ped[il] = Math.max(0, ped[il] - 1)
   const nome = mundo.clubes[lado === 'casa' ? p.casaId : p.foraId]?.nome ?? ''
   const curto = (id?: number) => (id != null ? mundo.jogadores[id]?.curto ?? '' : '')
-  let texto = `O treinador do ${nome} pede revisão e o árbitro vai ver as imagens. `
+  let texto = `O treinador ${doNome(nome)} pede revisão e o árbitro vai ver as imagens. `
   if (!r.erro) {
     const resta = ped[il]
     texto += `${r.caso === 'pedido' ? 'Não há penálti' : r.caso === 'vermelho' ? 'O vermelho mantém-se' : 'O golo conta'}: decisão mantida. ${resta ? `Fica com ${resta} pedido${resta > 1 ? 's' : ''}.` : 'Já não tem pedidos.'}`
@@ -970,7 +971,7 @@ export function avancarMinuto(mundo: Mundo, estado: EstadoJogo): EventoJogo[] {
         penRev.quem = 'var'
         penRev.mudou = true
         const vit = pesado(rvar, campo[atac].filter((c) => c.pos !== 'GR'), (c) => (c.pos === 'AV' ? 3 : c.pos === 'MED' ? 1.5 : 0.5))
-        let txt = `O VAR chama o árbitro ao monitor e o penálti para o ${nomeClube(atac)} cai: ${penRev.motivo === 'simulacao' ? `${vit?.j.curto ?? 'o avançado'} atirou-se para o chão` : penRev.motivo === 'foradaarea' ? 'a falta foi fora da área, livre' : 'não houve falta'}.`
+        let txt = `O VAR chama o árbitro ao monitor e o penálti ${paraNome(nomeClube(atac))} cai: ${penRev.motivo === 'simulacao' ? `${vit?.j.curto ?? 'o avançado'} atirou-se para o chão` : penRev.motivo === 'foradaarea' ? 'a falta foi fora da área, livre' : 'não houve falta'}.`
         if (penRev.motivo === 'simulacao' && vit && !x.amarelosJogo[vit.j.id]) {
           x.amarelosJogo[vit.j.id] = 1
           p.estat.amarelos[ia]++
@@ -986,7 +987,7 @@ export function avancarMinuto(mundo: Mundo, estado: EstadoJogo): EventoJogo[] {
     }
     if (origem === 'penalti' && falhado && x.var) {
       const vit = pesado(rvar, campo[atac].filter((c) => c.pos !== 'GR'), (c) => (c.pos === 'AV' ? 3 : c.pos === 'MED' ? 1.5 : 0.5))
-      evs.push({ minuto: min, tipo: 'var', lado: atac, texto: `O árbitro manda seguir, mas o VAR chama-o ao monitor: falta sobre ${vit?.j.curto ?? 'o avançado'} dentro da área. Penálti para o ${nomeClube(atac)}!`, rev: { caso: 'pedido', motivo: 'contacto', erro: true, clara: true, quem: 'var', mudou: true } })
+      evs.push({ minuto: min, tipo: 'var', lado: atac, texto: `O árbitro manda seguir, mas o VAR chama-o ao monitor: falta sobre ${vit?.j.curto ?? 'o avançado'} dentro da área. Penálti ${paraNome(nomeClube(atac))}!`, rev: { caso: 'pedido', motivo: 'contacto', erro: true, clara: true, quem: 'var', mudou: true } })
     }
     if (penAnulado) {
       // Sem remate: o lance acaba na decisão do VAR.
@@ -1014,7 +1015,7 @@ export function avancarMinuto(mundo: Mundo, estado: EstadoJogo): EventoJogo[] {
     if (remC && origem === 'jogada' && remC.inst === 'rematar' && rng.chance(0.5)) origem = 'longe'
     if (falhado && !x.var && remC) {
       const vit = pesado(rvar, campo[atac].filter((c) => c.pos !== 'GR'), (c) => (c.pos === 'AV' ? 3 : c.pos === 'MED' ? 1.5 : 0.5)) ?? remC
-      evs.push({ minuto: min, tipo: 'relato', lado: atac, jogadorId: vit.j.id, texto: `Falta sobre ${vit.j.curto} e o árbitro marca livre à entrada da área. Os jogadores do ${nomeClube(atac)} juram que foi dentro!`, rev: { caso: 'pedido', motivo: 'contacto', erro: true, clara: rvar.chance(0.7) } })
+      evs.push({ minuto: min, tipo: 'relato', lado: atac, jogadorId: vit.j.id, texto: `Falta sobre ${vit.j.curto} e o árbitro marca livre à entrada da área. Os jogadores ${doNome(nomeClube(atac))} juram que foi dentro!`, rev: { caso: 'pedido', motivo: 'contacto', erro: true, clara: rvar.chance(0.7) } })
     }
     // Bola nas costas (sempre no contra-ataque, às vezes na jogada): a armadilha do fora de jogo pode apanhar
     // o avançado (mais com linha alta e bons defesas, menos contra avançados rápidos); se não apanha, ele vai isolado.

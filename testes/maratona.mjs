@@ -86,6 +86,9 @@ try {
       const pen = page.getByTestId('escolha-penalti').locator('button.ativo').or(page.getByTestId('escolha-penalti').locator('button').first()).first()
       if (await visivel(pen)) { penaltisVivo++; await clicar(pen); continue }
       if (await visivel(saltar)) { await page.waitForTimeout(400); await clicar(saltar); continue }
+      // Desempate por penáltis (taça, Europa, torneios): no fim da série segue para o resumo.
+      const verResumo = page.getByRole('button', { name: 'Ver o resumo', exact: true })
+      if (await visivel(verResumo)) { await clicar(verResumo); continue }
       if (await visivel(novaEpoca)) {
         epocas++
         const txt = await page.locator('.fim-epoca .destaque').innerText()
