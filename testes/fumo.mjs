@@ -893,6 +893,40 @@ try {
     await p2.getByTestId('sem-rede').waitFor({ state: 'detached', timeout: 5000 })
     await c2.close()
   })
+  await passo('avisos: ligar, golo/intervalo com o jogo escondido (sem parar nas repetições), número no ícone', async () => {
+    const c4 = await browser.newContext({ viewport: { width: 1280, height: 800 }, permissions: ['notifications'] })
+    await c4.addInitScript(() => {
+      window.__avisos = []
+      // O Chromium sem ecrã nega sempre as notificações: finge que o utilizador deixou.
+      Object.defineProperty(Notification, 'permission', { configurable: true, get: () => 'granted' })
+      Notification.requestPermission = () => Promise.resolve('granted')
+      Object.defineProperty(Document.prototype, 'visibilityState', { configurable: true, get: () => (window.__escondido ? 'hidden' : 'visible') })
+      if (self.ServiceWorkerRegistration) ServiceWorkerRegistration.prototype.showNotification = function (t) { window.__avisos.push(t); return Promise.resolve() }
+      navigator.setAppBadge = (n) => { window.__icone = n; return Promise.resolve() }
+      navigator.clearAppBadge = () => { window.__icone = 0; return Promise.resolve() }
+    })
+    const p4 = await c4.newPage()
+    p4.on('pageerror', (e) => erros.push(`pageerror (avisos): ${e.message}`))
+    await p4.goto(URL_BASE, { waitUntil: 'networkidle' })
+    await p4.evaluate(() => navigator.serviceWorker.ready)
+    const av = p4.getByRole('region', { name: 'Avisos' })
+    await av.getByRole('button', { name: 'Ligar avisos' }).click()
+    await av.getByRole('button', { name: 'Desligar avisos' }).waitFor({ timeout: 5000 })
+    await p4.getByPlaceholder('Mister').fill('Avisos')
+    await p4.getByRole('button', { name: 'Gerar mundo' }).click()
+    await p4.locator('button.cartao.clube').first().click()
+    await p4.getByRole('button', { name: 'Assinar contrato' }).click()
+    // Com o jogo escondido as repetições não o param: só o intervalo espera pelo mister.
+    await p4.evaluate(() => { window.__escondido = true })
+    await p4.getByRole('button', { name: 'Jogar jornada' }).click()
+    await p4.getByRole('button', { name: '4x' }).click()
+    // Para à espera do mister no intervalo (ou antes, numa lesão ou num penálti): tem de haver aviso.
+    await p4.waitForFunction(() => window.__avisos.some((t) => /^(Intervalo|Lesão|Penálti)/.test(t)), null, { timeout: 90000 })
+    const avisos = await p4.evaluate(() => window.__avisos)
+    esperar(avisos.every((t) => /^(Golo!|Intervalo|Lesão|Penálti)/.test(t)), `avisos estranhos: ${avisos.join(' | ')}`)
+    esperar(await p4.evaluate(() => typeof window.__icone === 'number'), 'o número no ícone da app não foi atualizado')
+    await c4.close()
+  })
 } finally {
   await browser.close()
 }

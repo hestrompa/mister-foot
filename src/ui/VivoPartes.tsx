@@ -1,6 +1,7 @@
 // Peças do ecrã do jogo ao vivo, iguais na liga, na taça, na Supertaça e na Europa:
 // placar com condições e estatísticas, controlos, relato com ícones e lista dos outros jogos.
-import { useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { avisar, textoAvisoVivo } from './avisos'
 import type { Mundo } from '../core/types'
 import type { EventoJogo, Lado, Partida } from '../core/partida'
 import { condicoesDoJogo, jogoComVar, lancesDoMinuto, mudarOrdem, ordemDe, pedidosRestantes, type EstadoJogo } from '../core/motor'
@@ -47,6 +48,20 @@ export function PlacarVivo({ mundo, estado, meuLado, fase, acabou, cabecalho, fl
   const casa = mundo.clubes[mp.casaId], fora = mundo.clubes[mp.foraId]
   const cond = condicoesDoJogo(mundo, estado)
   const corre = !acabou && fase !== 'intervalo'
+  // Com o jogo noutra aba (ou a app minimizada): notificação nos golos, nas paragens que esperam por ti e no fim.
+  const golosTot = mp.golos[0] + mp.golos[1]
+  const antes = useRef({ golos: golosTot, fase, acabou })
+  useEffect(() => {
+    const a = antes.current
+    antes.current = { golos: golosTot, fase, acabou }
+    const p = { casa: casa.nome, fora: fora.nome, golos: mp.golos, minuto: estado.minuto }
+    const tipo = acabou && !a.acabou ? 'fim' : golosTot > a.golos ? 'golo'
+      : fase !== a.fase && (fase === 'intervalo' || fase === 'lesao' || fase === 'penalti') ? fase : null
+    if (!tipo) return
+    const t = textoAvisoVivo(tipo, p)
+    avisar(t.titulo, t.texto)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [golosTot, fase, acabou])
   return (
     <div className={`cartao meu-jogo ${flash ? 'flash' : ''}`}>
       {cabecalho && <div className="pj-cab">{cabecalho}</div>}

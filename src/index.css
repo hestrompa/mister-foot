@@ -569,3 +569,8 @@ select:hover { border-color: var(--verde-escuro); }
   .topo-dinheiro, .shell > .clube-topo .topo-dinheiro { font-size: 17px; }
   .topo-menu { padding: 5px 9px; font-size: 13px; }
 }
+
+/* Avisos (notificações) no ecrã inicial */
+.avisos-cartao h2 { font-size: 18px; margin: 0 0 6px; }
+.avisos-cartao .dica { margin: 0 0 10px; }
+.avisos-cartao .erro { color: var(--f-fraca); margin: 6px 0 0; }
