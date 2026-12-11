@@ -1,6 +1,7 @@
 // Motor de jogo minuto a minuto. Estatístico (sem física de bola), ao estilo dos clássicos:
 // o meio-campo decide a posse e quantas jogadas cada equipa tem; ataque contra defesa decide
 // a qualidade das oportunidades; rematador contra guarda-redes decide a defesa.
+import { leiturasDoMinuto } from './leitura'
 import { createRng, type Rng } from './rng'
 import type { Jogador, Mundo, Posicao } from './types'
 import { contagem, desvioDoLugar, larguraRelativa, moverJogador, papelNaFormacao, textoMovimento, type Ponto } from './posicoes'
@@ -103,6 +104,20 @@ interface Extra {
   faltasAcum?: [number, number]
   /** Revisões do VAR e pedidos (cada uma dá desconto). */
   revisoes?: number
+  /** Território: onde está a bola (-1 junto à baliza da casa, 1 junto à baliza de fora). */
+  terreno?: number
+  /** A bola está parada (pontapé de baliza ou saída depois de um remate): o próximo minuto não é transição. */
+  terrenoParado?: boolean
+  /** Últimos minutos: [quem atacou, terreno x100 (casa), remate, contra-ataque, bola roubada alta, remate pelo ar] (lado 0/1, -1 = nada). */
+  janela?: number[][]
+  /** Duelo do meio-campo no último minuto (força do meio da casa / da de fora). */
+  meioCasa?: number
+  /** Leituras do jogo já feitas por lado (o adjunto não repete; a IA muda no máximo duas vezes). */
+  leituras?: Partial<Record<Lado, string[]>>
+  /** Até onde chegou a bola no último minuto (como `terreno`), para o 2D. */
+  terrenoVisto?: number
+  /** Minutos com a bola no meio-campo de fora, no da casa, e no meio. */
+  terrenoMin?: [number, number, number]
 }
 
 /** Jogada de perigo que não acaba em remate. Gerada à parte (não mexe no gerador do jogo nem no resultado). */
@@ -125,7 +140,7 @@ export type Ordem = 'queimar' | 'abafar'
 export const MAX_SUBS = 5
 const LADOS: Lado[] = ['casa', 'fora']
 /** Probabilidade base de uma jogada de ataque acabar em remate, por minuto. */
-const TAXA_REMATE = 0.29
+const TAXA_REMATE = 0.298
 /** Probabilidade base de golo por remate numa jogada equilibrada. */
 // (0.116 antes do VAR: ~4% dos golos eram irregulares e agora o VAR ou os pedidos de revisão anulam-nos.)
 const CONVERSAO = 0.1205
@@ -171,6 +186,19 @@ export const LINHA: Record<LinhaDefensiva, { costas: number; foraJogo: number; i
   media: { costas: 1, foraJogo: 0.12, isolado: 1, longe: 1, perigo: 1, pen: 1, meio: 1 },
   baixa: { costas: 0.55, foraJogo: 0.04, isolado: 0.85, longe: 1.2, perigo: 1.2, pen: 1.1, meio: 0.98 },
 }
+/** Território: quanto cada estilo leva a bola para a frente num minuto (antes do duelo do meio-campo). */
+const AVANCO_ESTILO: Record<Estilo | 'misto', number> = { misto: 0.34, posse: 0.3, direto: 0.4, contra: 0.3 }
+/** Peso do terreno no ritmo de remates (a bola no último terço remata muito mais do que no meio-campo). */
+const PESO_TERRENO = 0.9
+/** Bola recuperada alta: remata-se mais (por cada unidade de terreno). */
+const RECUP_ALTA = 0.3
+/** Contra-ataques: transição com a equipa do outro partida; sem transição (ataque organizado), muito menos. */
+const TRANS_CONTRA = 2
+const CONTRA_SEM_TRANSICAO = 0.6
+/** O ataque que morre sem remate recua um pouco antes de a bola mudar de dono (ou de ser reciclada). */
+const RECICLA = 0.75
+/** Minutos que a leitura do jogo olha para trás. */
+export const JANELA = 15
 const linhaDe = (pl?: PlanoJogo) => LINHA[pl?.linha ?? 'media']
 const RELATO_POR_CIMA = [
   'encosta o adversário lá atrás.',
@@ -859,6 +887,7 @@ export function avancarMinuto(mundo: Mundo, estado: EstadoJogo): EventoJogo[] {
   const lp = min === 46 || pp || cp ? undefined : x.livrePendente
   x.livrePendente = undefined
   const atac: Lado = pp ?? cp ?? lp?.lado ?? (rng.chance(posseCasa) ? 'casa' : 'fora')
+  const posseAntes = x.posseMinuto
   x.posseMinuto = atac
   x.remateMinuto = undefined
   x.cantoMinuto = undefined
@@ -875,6 +904,31 @@ export function avancarMinuto(mundo: Mundo, estado: EstadoJogo): EventoJogo[] {
   const fHomem = mcD === 'homem' ? clamp(1 - 0.8 * (fVel - 1), 0.8, 1.1) : 1
   const q = (sa.ataque + 1) / (sd.defesa * fHomem + 1)
   const ia = idx(atac)
+  // Território (fases do jogo): onde está a bola quando o minuto começa e até onde quem ataca a consegue levar.
+  // Perder a bola lá à frente deixa a equipa partida (contra-ataque do outro); ganhá-la alta (pressão) deixa
+  // pouco caminho até à baliza. O meio-campo empurra o terreno: quem o ganha joga no meio-campo do outro.
+  const sA = atac === 'casa' ? 1 : -1
+  const bolaParada = !!(pp || cp || lp)
+  const tIni = bolaParada ? 0.8 : x.terrenoParado ? -0.55 : (x.terreno ?? 0) * sA
+  const transicao = !bolaParada && !x.terrenoParado && !!posseAntes && posseAntes !== atac
+  x.terrenoParado = false
+  // Duelo do meio-campo puro (sem o peso do estilo: a posse segura a bola, não a leva mais depressa).
+  const rMeio = (sa.meio + 1) / (sd.meio + 1)
+  let avanco = AVANCO_ESTILO[estilo[atac] ?? 'misto'] * clamp(Math.pow(rMeio, 0.6), 0.65, 1.5)
+  // A pressão alta trava a saída de bola de quem ainda está no seu meio-campo (a bola longa salta-a; o bom passe sai dela).
+  if (mcD === 'pressao' && tIni < 0.1 && estilo[atac] !== 'direto') avanco *= clamp(0.84 * Math.pow(passeConstrucao(campo[atac]) * efc.passe, 1.5), 0.7, 1)
+  // Contra-ataque a sério: depois de ganhar a bola, a equipa que vive disso sai disparada.
+  if (transicao && estilo[atac] === 'contra') avanco *= 1.5
+  // Linha baixa: deixa chegar à entrada da área, mas lá dentro não há espaço.
+  // O bloco baixo do contra-ataque faz o mesmo.
+  const tetoT = plD?.linha === 'baixa' || estilo[def] === 'contra' ? 0.72 : 1
+  const tFim = bolaParada ? tIni : clamp(tIni + avanco + (rng.next() - 0.5) * 0.5, -1, Math.max(tIni, tetoT))
+  // Remates: quase só do último terço; do próprio meio-campo, só de quem chega lá depressa.
+  const fZona = bolaParada || (transicao && estilo[atac] === 'contra') ? 1 : clamp(Math.exp(PESO_TERRENO * (tFim - 0.35)), 0.45, 1.6)
+  // Bola ganha alta (pressão): pouco caminho até à baliza. Bola perdida lá à frente: a equipa do outro está partida.
+  const fRecup = transicao && tIni > 0.15 ? 1 + RECUP_ALTA * tIni : 1
+  // Quem joga em posse sobe os laterais e os médios: ao perder a bola fica ainda mais exposto.
+  const fTrans = transicao ? (1 + TRANS_CONTRA * Math.abs(tIni)) * (estilo[def] === 'posse' && tIni < 0 ? 1.4 : 1) : CONTRA_SEM_TRANSICAO
   // Postura: ao ataque há mais gente na área e mais remates; à defesa, menos. A pressão alta também remata mais.
   const pAtac = estado.escalacoes[atac].postura
   // Estilo: a posse espera pelo espaço (remata menos), o jogo direto remata mais vezes, o contra-ataque escolhe o momento.
@@ -885,6 +939,7 @@ export function avancarMinuto(mundo: Mundo, estado: EstadoJogo): EventoJogo[] {
     * FATOR_ORDEM_ATACA[x.ordem?.[atac] ?? ''] * FATOR_ORDEM_DEFENDE[x.ordem?.[def] ?? '']
     * fatorAnimo(x, atac, min, p.golos[ia] - p.golos[1 - ia])
     * (1 + PESO_IMPETO_REMATE * impetoDe(x, atac))
+    * fZona * fRecup
   // O canto: dá remate se alguém ganha a bola no ar (físico de quem ataca contra o de quem defende).
   let cantoRemate = false
   const top = (cs2: EmCampo[]) => {
@@ -930,6 +985,7 @@ export function avancarMinuto(mundo: Mundo, estado: EstadoJogo): EventoJogo[] {
       * (estA === 'contra' ? 3 : estA === 'direto' ? 1.15 : estA === 'posse' ? 0.6 : 1) * (estD === 'posse' ? 1.2 : 1)
       // Linha alta: mais espaço nas costas (e mais ainda contra avançados rápidos); linha baixa: quase nenhum.
       * linhaD.costas * (plD?.linha === 'alta' ? fVel * fVel * (estA === 'direto' ? 1.2 : 1) : 1)
+      * fTrans
     const r = rng.next()
     // O penálti nasce de uma falta na área: mais com marcação individual, linha baixa (muita gente na área),
     // defesas faltosos e avançados mais rápidos do que eles. O árbitro decide quantos marca.
@@ -1123,6 +1179,7 @@ export function avancarMinuto(mundo: Mundo, estado: EstadoJogo): EventoJogo[] {
         ...(grC ? { guardaRedesId: grC.j.id } : {}),
         ...(esquema && (origem === 'canto' || origem === 'livre') ? { esquema } : {}),
         ...(remC.marcador ? { marcadorId: remC.marcador.id } : {}),
+        ...(origem === 'jogada' && !aerea && transicao && tIni > 0.3 ? { recuperacao: true } : {}),
         ...(naBarreira ? { barreira: true } : {}),
         ...(faltaPen ? { falta: { faltosoId: faltaPen.faltoso.j.id, sofreuId: faltaPen.sofreu.j.id } } : origem === 'livre' && lp ? { falta: { faltosoId: lp.faltosoId, sofreuId: lp.sofreuId } } : {}),
         ...(aerea ? { estilo: 'direto' as const } : origem === 'contra' && estA === 'contra' ? { estilo: 'contra' as const } : origem === 'jogada' && estA === 'posse' ? { estilo: 'posse' as const } : {}),
@@ -1210,9 +1267,47 @@ export function avancarMinuto(mundo: Mundo, estado: EstadoJogo): EventoJogo[] {
       if (rc < P_VERMELHO_PENALTI * efc.cartoes[idx(def)]) darCartao(def, faltaPen.faltoso, 'vermelho', ' na falta do penálti')
       else if (rc < (P_VERMELHO_PENALTI + P_AMARELO_PENALTI) * efc.cartoes[idx(def)]) darCartao(def, faltaPen.faltoso, 'amarelo', ' na falta do penálti')
     }
-  } else if (!cp && !lp && rng.chance(0.02)) {
+  } else if (!cp && !lp && rng.chance(0.02 * (1 + 2 * Math.max(0, tFim)))) {
     p.estat.cantos[ia]++
     x.cantoPendente = atac
+  }
+  // Território no fim do minuto: depois de um remate (ou golo) a bola fica parada (pontapé de baliza ou saída);
+  // sem remate, o ataque recicla para trás e a bola fica onde a jogada morreu (para quem a ganhar).
+  if (houveRemate || evs.some((v) => v.tipo === 'golo')) { x.terreno = 0; x.terrenoParado = !x.cantoPendente }
+  else x.terreno = clamp(tFim * RECICLA, -1, 1) * sA
+  // Estatística: minutos com a bola no meio-campo de cada um, e bolas ganhas lá à frente.
+  {
+    const tc = tFim * sA
+    x.terrenoVisto = Math.round(tc * 100) / 100
+    const tt = (x.terrenoMin ??= [0, 0, 0])
+    if (tc > 0.15) tt[0]++; else if (tc < -0.15) tt[1]++; else tt[2]++
+    const lados = tt[0] + tt[1] || 1
+    p.estat.territorio = [Math.round(100 * tt[0] / lados), 100 - Math.round(100 * tt[0] / lados)]
+    if (transicao && tIni > 0.15) { const ra = (p.estat.recuperacoes ??= [0, 0]); ra[ia]++ }
+  }
+  // Janela dos últimos minutos (para a leitura do jogo: adjunto e treinadores da IA).
+  {
+    const jn = (x.janela ??= [])
+    const lances = [...evs.filter((v) => (v.tipo === 'golo' || v.tipo === 'oportunidade') && v.lance).map((v) => v.lance!), ...(x.remateMinuto ? [x.remateMinuto.lance] : [])]
+    const l0 = lances[0]
+    const aereo = !!l0 && (l0.estilo === 'direto' || l0.esquema === 'area' || l0.esquema === 'cruzar')
+    jn.push([ia, Math.round(tFim * sA * 100), houveRemate ? ia : -1, l0?.origem === 'contra' ? ia : -1, transicao && tIni > 0.15 ? ia : -1, aereo ? ia : -1])
+    if (jn.length > JANELA) jn.shift()
+    x.meioCasa = Math.round(100 * (set.casa.meio + 1) / (set.fora.meio + 1)) / 100
+  }
+  // Relato: a jogada nasceu de uma bola roubada lá à frente.
+  {
+    const k = evs.findIndex((v) => (v.tipo === 'golo' || v.tipo === 'oportunidade') && v.lance?.recuperacao)
+    if (k >= 0) {
+      const v = evs[k]
+      const dfs = campo[def].filter((c) => c.pos === 'DEF' || c.pos === 'MED')
+      const perdeu = dfs.length ? dfs[(min + v.jogadorId!) % dfs.length].j.curto : 'a defesa'
+      const quem = mundo.jogadores[v.outroId ?? v.jogadorId!]?.curto ?? ''
+      const txt = mcA === 'pressao'
+        ? `A pressão alta do ${nomeClube(atac)} dá frutos: ${quem} rouba a bola a ${perdeu} à saída da área.`
+        : `${quem} antecipa-se a ${perdeu} e ganha a bola no meio-campo do ${nomeClube(def)}.`
+      evs.splice(k, 0, { minuto: min, tipo: 'relato', lado: atac, ...(v.outroId != null || v.jogadorId != null ? { jogadorId: v.outroId ?? v.jogadorId } : {}), texto: txt })
+    }
   }
   // Remates e cantos puxam quem os faz para cima; um golo baralha (quem sofre reage, ver fatorAnimo).
   {
@@ -1361,6 +1456,11 @@ export function avancarMinuto(mundo: Mundo, estado: EstadoJogo): EventoJogo[] {
     }
   }
 
+  // Leitura do jogo: os treinadores da IA ajustam a equipa ao que veem; o adjunto avisa o mister.
+  {
+    const rl = rngLeve(((rngAntes ^ 0x6a09e667) + min * 0x85ebca6b) >>> 0 || 1)
+    evs.push(...leiturasDoMinuto(mundo, estado, () => rl.next()))
+  }
   // Pedidos de penálti que não eram nada (sem VAR: o banco pode pedir revisão; com VAR: o VAR espreita).
   if (!houveRemate && rvar.chance(P_PEDIDO_FALSO)) {
     const vit = pesado(rvar, campo[atac].filter((c) => c.pos === 'AV' || c.pos === 'MED'), (c) => (c.pos === 'AV' ? 3 : 1))
@@ -1933,10 +2033,11 @@ export function posseDoMinuto(estado: EstadoJogo): Lado | undefined {
 }
 
 /** Remate sem perigo e canto do último minuto (para o campo 2D ao vivo). */
-export function lancesDoMinuto(estado: EstadoJogo): { remate?: { lado: Lado; lance: Lance }; canto?: Lado; cantoEsquema?: Lance['esquema']; perigo?: Perigo; dominio?: number } {
+export function lancesDoMinuto(estado: EstadoJogo): { remate?: { lado: Lado; lance: Lance }; canto?: Lado; cantoEsquema?: Lance['esquema']; perigo?: Perigo; dominio?: number; terreno?: number } {
   const x = ex(estado)
   return {
     ...(x.impeto ? { dominio: x.impeto } : {}),
+    ...(x.terrenoVisto != null ? { terreno: x.terrenoVisto } : {}),
     ...(x.remateMinuto ? { remate: x.remateMinuto } : {}), ...(x.cantoMinuto ? { canto: x.cantoMinuto } : {}),
     ...(x.cantoEsquema ? { cantoEsquema: x.cantoEsquema } : {}), ...(x.perigoMinuto ? { perigo: x.perigoMinuto } : {}),
   }
@@ -1966,7 +2067,8 @@ export function cartoesDosEventos(eventos: readonly EventoJogo[]): Record<number
   for (const ev of eventos) {
     if (ev.jogadorId == null) continue
     if (ev.tipo === 'amarelo') out[ev.jogadorId] = 'amarelo'
-    else if (ev.tipo === 'vermelho') out[ev.jogadorId] = out[ev.jogadorId] === 'amarelo' ? 'segundo' : 'vermelho'
+    // Um vermelho direto a quem já tinha amarelo continua a ser vermelho direto (como no estado do motor).
+    else if (ev.tipo === 'vermelho') out[ev.jogadorId] = out[ev.jogadorId] === 'amarelo' && ev.texto.startsWith('Segundo amarelo') ? 'segundo' : 'vermelho'
   }
   return out
 }

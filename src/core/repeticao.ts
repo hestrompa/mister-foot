@@ -338,7 +338,7 @@ function guiao(rng: Rng, l: Lance, rem: Lugar, pas: Lugar | undefined, dfs: Luga
   /** Devolve o instante em que o condutor chega a B (a bola dividida faz perder tempo). */
   const conducaoEPasse = (A: { x: number; y: number }, B: { x: number; y: number }, tConduz: number, condutor: Lugar, pFinta: number): number => {
     bola.push({ t: 0, ...A, z: 0 })
-    const candidatos = ld.filter((c) => c !== gr && c !== dfs && c.pos !== 'GR')
+    const candidatos = ld.filter((c) => c !== gr && c !== dfs && c.pos !== 'GR' && !fixos.has(c.id))
     const meios = candidatos.filter((c) => c.pos === 'MED')
     // Quem é rápido e bom de bola tenta (e consegue) mais fintas.
     const vitima = rng.chance(Math.min(0.9, pFinta * (0.55 + 0.9 * n01((condutor.a.vel + condutor.a.rem) / 2)))) ? rng.pick(meios.length ? meios : candidatos) : undefined
@@ -390,6 +390,18 @@ function guiao(rng: Rng, l: Lance, rem: Lugar, pas: Lugar | undefined, dfs: Luga
       const contra = l.origem === 'contra'
       g.contra = contra
       const A = { x: contra ? 28 + r() * 10 : 50 + r() * 10, y: yc }
+      if (l.recuperacao && !contra && l.estilo !== 'direto') {
+        // Bola ganha alta: a jogada começa com o desarme no meio-campo deles, perto da área.
+        A.x = 60 + r() * 8
+        const quem = pas ?? rem
+        const vit = ld.filter((c) => c !== gr && c !== dfs && (c.pos === 'MED' || c.pos === 'DEF')).sort((a, b) => Math.abs(a.by - yc) - Math.abs(b.by - yc))[0]
+        if (vit) {
+          const lado = A.y > 34 ? -1 : 1
+          const chao = { x: A.x - 0.6, y: clamp(A.y + lado * 1.4, 2, 66) }
+          fixos.set(vit.id, [{ t: 0, x: A.x + 0.9, y: A.y }, { t: 0.25, ...chao }, { t: 1.4, ...chao }, { t: 2.6, x: chao.x - 4, y: chao.y }])
+          g.acoes.push({ tipo: 'desarme', t: 0.1, autorId: quem.id, vitimaId: vit.id, de: { x: A.x - 0.9, y: A.y }, ate: { x: A.x + 0.9, y: A.y } })
+        }
+      }
       const B = { x: A.x + (contra ? 26 + r() * 6 : 15 + r() * 7), y: lerp(yc, 34, 0.2) }
       // Conduz mais depressa quem é mais rápido.
       let tConduz = (contra ? 3.2 : 1.9) * (1.12 - 0.24 * n01((pas ?? rem).a.vel))
@@ -986,6 +998,8 @@ export interface MinutoAmbiente {
   dominio?: number
   /** Linha defensiva de cada lado (ausente = média). */
   linhas?: Partial<Record<Lado, 'alta' | 'media' | 'baixa'>>
+  /** Até onde o motor diz que a bola chegou neste minuto (-1 junto à baliza da casa, 1 junto à de fora). */
+  terreno?: number
   semente: number
 }
 
@@ -1150,6 +1164,11 @@ export function criarAmbiente(m: MinutoAmbiente): CenaRepeticao {
       if (d > 22) w *= (0.25 + qPas) * (est === 'posse' ? 0.3 : 1)
       // Em posse procura-se o colega perto e livre (passe curto, também para trás).
       if (est === 'posse' && d < 16) w *= 1.8
+      // Território do motor: se a equipa ainda não chegou onde o minuto a leva, procura o passe para a frente; se já passou, recicla.
+      if (m.terreno != null) {
+        const alvoRel = 52.5 + 40 * m.terreno * dir(c.lado)
+        w *= clamp(1 + (frente / 12) * clamp((alvoRel - rel) / 30, -0.8, 0.8), 0.3, 2.2)
+      }
       const marcado = Math.min(...adversarios.map((a) => dist(P(a), p)))
       if (marcado < 3.5) w *= 0.7 - 0.4 * qPas
       tot += w
