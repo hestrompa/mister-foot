@@ -151,7 +151,7 @@ export function PreJogo({ jogo, mudar, jogar, outro, avisos }: { jogo: Jogo; mud
         </div>
         <div className="pj-equipas">
           <div className="pj-eq pj-eq-meu"><Emblema clube={meu} tamanho={48} /><div className="pj-eq-info"><b>{meu.nome}</b>
-            <span className="pj-eq-det">{epoca.jornada > 1 && <span className="dica">{posMeu + 1}.º · {tab[posMeu]?.pts ?? 0} pts</span>}
+            <span className="pj-eq-det">{epoca.jornada > 1 && posMeu >= 0 && <span className="dica">{posMeu + 1}.º · {tab[posMeu]?.pts ?? 0} pts</span>}
             {tab[posMeu] && tab[posMeu].forma.length > 0 && <FormaPills forma={tab[posMeu].forma} />}</span></div></div>
           <span className="pj-vs" aria-label="contra">vs</span>
           <div className="pj-eq pj-eq-adv"><Emblema clube={adv} tamanho={48} /><div className="pj-eq-info"><b>{adv.nome}</b>

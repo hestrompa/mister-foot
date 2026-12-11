@@ -1,10 +1,12 @@
 // Antevisão do jogo: como a minha tática encaixa na provável tática do adversário, setor a setor.
+import { ForcaVista } from './Atributos'
+import { faixa, textoFaixa } from '../core/nevoeiro'
+import { atributo as atributoDe, NOME_ATRIBUTO as NOME_ATR } from '../core/atributos'
 import type { Jogo } from '../core/types'
 import type { Escalacao, Partida } from '../core/partida'
 import { NOME_ESTILO, type PlanoJogo } from '../core/plano'
 import { relatorioAdversario } from '../core/relatorio'
 import { nivelDe } from '../core/staff'
-import { Forca } from './Plantel'
 import { forcaSetores } from '../core/motor'
 import { escalarIA } from '../core/tatica'
 import { indisponiveisDe } from '../core/epoca'
@@ -62,7 +64,8 @@ function RelatorioOlheiro({ jogo, escAdv, aplicar }: { jogo: Jogo; escAdv: Escal
       <ul className="rel-chave">
         {rel.chave.map((c) => {
           const j = mundo.jogadores[c.id]
-          return <li key={c.id}><span className={`pos pos-${j.posicao}`}>{j.posicao}</span><b>{j.curto}</b><Forca valor={j.forca} /><span className="rel-motivo">{c.motivo}{c.forte ? ` · ${c.forte}` : ''}</span></li>
+          const forte = c.atr ? `${NOME_ATR[c.atr]} ${textoFaixa(faixa(jogo, j, atributoDe(j, c.atr), c.atr))}` : c.forte
+          return <li key={c.id}><span className={`pos pos-${j.posicao}`}>{j.posicao}</span><b>{j.curto}</b><ForcaVista jogo={jogo} j={j} /><span className="rel-motivo">{c.motivo}{forte ? ` · ${forte}` : ''}</span></li>
         })}
       </ul>
       {rel.habitos && <p className="dica">{rel.habitos}</p>}

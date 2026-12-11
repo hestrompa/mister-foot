@@ -1,4 +1,7 @@
 // Taça Nacional: separador com o quadro, notícias e vencedores, e a ronda jogada ao vivo.
+import { AnaliseJogo } from './AnaliseJogo'
+import { verJogo } from '../core/nevoeiro'
+import { analisarJogo, type AnaliseJogo as AnaliseDoJogo } from '../core/analise'
 import { useEffect, useRef, useState } from 'react'
 import type { Jogo, Mundo } from '../core/types'
 import type { Lado, Partida } from '../core/partida'
@@ -209,7 +212,7 @@ export function avisoTaca(jogo: JogoComTaca, ronda: RondaTaca, p: Partida): { ti
   return { titulo: sup ? `${NOME_SUPERTACA} · campeão contra vencedor da taça · ${onde}` : `${NOME_TACA} · ${ronda.nome} · ${onde}`, indisp: indisponiveisTaca(jogo, jogo.clubeId), partida: p }
 }
 
-interface ResumoTaca { ronda: RondaTaca; minha: Partida; premio: number; cenas: CenaRepeticao[]; outrasCenas: Record<string, CenaRepeticao[]> }
+interface ResumoTaca { ronda: RondaTaca; minha: Partida; premio: number; cenas: CenaRepeticao[]; outrasCenas: Record<string, CenaRepeticao[]>; analise: AnaliseDoJogo | null }
 
 /** Ronda da taça ao vivo: o meu jogo com relato e substituições, os outros no quadro. */
 export function AoVivoTaca({ jogo, guardar, continuar }: { jogo: JogoComTaca; guardar: () => void; continuar: () => void }) {
@@ -274,9 +277,10 @@ export function AoVivoTaca({ jogo, guardar, continuar }: { jogo: JogoComTaca; gu
     }
     const antes = mundo.clubes[clubeId].dinheiro
     const feita = jogarRondaTaca(jogo, estados.map((e) => ({ partida: { ...e.partida, jogada: true, notas: notasDoJogo(e) }, emCampo: emCampo(e) })))
+    verJogo(jogo, meu.partida, meuLado)
     guardar()
     const minha = (feita ? meuJogoNaRonda(jogo, feita) : undefined) ?? meu.partida
-    setResumo({ ronda: feita ?? ronda, minha, premio: mundo.clubes[clubeId].dinheiro - antes, cenas: mon.cenas(), outrasCenas: mon.outras() })
+    setResumo({ ronda: feita ?? ronda, minha, premio: mundo.clubes[clubeId].dinheiro - antes, cenas: mon.cenas(), outrasCenas: mon.outras(), analise: analisarJogo(mundo, meu, meuLado) })
     setFase('resumo')
   }
 
@@ -300,7 +304,7 @@ export function AoVivoTaca({ jogo, guardar, continuar }: { jogo: JogoComTaca; gu
     concluir()
   }
 
-  if (fase === 'resumo' && resumo) return <ResumoRonda jogo={jogo} r={resumo} continuar={continuar} />
+  if (fase === 'resumo' && resumo) return <ResumoRonda jogo={jogo} r={resumo} continuar={continuar} guardar={guardar} />
 
   const mp = meu.partida
   const acabou = terminou(meu) && !mon.escondido()
@@ -335,7 +339,7 @@ export function AoVivoTaca({ jogo, guardar, continuar }: { jogo: JogoComTaca; gu
   )
 }
 
-function ResumoRonda({ jogo, r, continuar }: { jogo: JogoComTaca; r: ResumoTaca; continuar: () => void }) {
+function ResumoRonda({ jogo, r, continuar, guardar }: { jogo: JogoComTaca; r: ResumoTaca; continuar: () => void; guardar: () => void }) {
   const { mundo, clubeId } = jogo
   const t = garantirTaca(jogo)
   const p = r.minha
@@ -368,7 +372,7 @@ function ResumoRonda({ jogo, r, continuar }: { jogo: JogoComTaca; r: ResumoTaca;
           {premioEsperado > 0 ? <b className="positivo">prémio {euros(premioEsperado)}</b> : 'sem prémio'}
         </p>
         <MelhoresMomentos mundo={mundo} p={p} cenas={r.cenas} />
-        {p.porque && <p className="porque">{p.porque}</p>}
+        <AnaliseJogo analise={r.analise} porque={p.porque} plano={jogo.escalacao.plano} aplicar={(pl) => { jogo.escalacao = { ...jogo.escalacao, plano: pl }; guardar() }} />
         <PartilharJogo dados={dadosPartilha(mundo, p, sup ? NOME_SUPERTACA : `${NOME_TACA} · ${r.ronda.nome}`)} ficheiro={`mister-foot-taca-${t.ano}-${r.ronda.nome.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`} />
         <MelhorEmCampo mundo={mundo} partida={p} />
         {meuProx && prox && (
