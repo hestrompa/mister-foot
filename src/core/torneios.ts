@@ -8,11 +8,12 @@ import { anotar, mudarMoralJogador } from './balneario'
 import { definirFadiga, fadigaDe, sortearLesao } from './lesoes'
 import { escolherConvocados, estadoSelecao, type JogoComSelecao } from './selecao'
 import type { Jogador, Posicao } from './types'
+import type { Escalacao } from './partida'
 
 export type TipoTorneio = 'Europeu' | 'Mundial'
 
 /** Seleções e o peso de cada uma (0 a 1). Os códigos com jogadores no mundo usam os jogadores reais. */
-const SELECOES: Record<string, { nome: string; peso: number }> = {
+export const SELECOES: Record<string, { nome: string; peso: number }> = {
   PT: { nome: 'Portugal', peso: 0.88 }, ES: { nome: 'Espanha', peso: 0.93 }, FR: { nome: 'França', peso: 0.95 },
   DE: { nome: 'Alemanha', peso: 0.88 }, EN: { nome: 'Inglaterra', peso: 0.9 }, IT: { nome: 'Itália', peso: 0.86 },
   NL: { nome: 'Países Baixos', peso: 0.82 }, BE: { nome: 'Bélgica', peso: 0.78 }, HR: { nome: 'Croácia', peso: 0.78 },
@@ -59,6 +60,15 @@ export interface Torneio {
   jogado: boolean
   /** Regresso dos convocados (cansaço e lesões) já aplicado na época seguinte. */
   regresso?: boolean
+  /** Ronda seguinte (0 a 6) depois do sorteio; o estado do gerador e as forças, para continuar entre gravações. */
+  ronda?: number
+  rng?: number
+  forcas?: Record<string, number>
+  /** Portugal com o mister no banco: o onze escolhido e quem falha o próximo jogo (expulsos e lesionados). */
+  escalacao?: Escalacao
+  baixas?: number[]
+  /** O mister preferiu simular o resto do torneio. */
+  simular?: boolean
 }
 
 export type JogoComTorneios = JogoComSelecao & { torneios?: Torneio[] }
@@ -206,22 +216,22 @@ export function tabelaGrupo(t: Torneio, g: number): [string, number, number, num
   return [...l.values()].sort((x, y) => y[1] - x[1] || y[2] - x[2] || y[3] - x[3] || x[0].localeCompare(y[0]))
 }
 
-/**
- * Joga o torneio no fim da época (antes de fecharEpoca: os planteis e lesões ainda são os da época).
- * Devolve notícias (título e texto) ou nada se não houver torneio.
- */
-export function jogarTorneio(jogo: JogoComTorneios): { titulo: string; texto: string }[] {
+/** Rondas do torneio: 3 jornadas de grupos, quartos, meias e final. */
+export const RONDAS_TORNEIO = ['1.ª jornada', '2.ª jornada', '3.ª jornada', 'Quartos de final', 'Meias-finais', 'Final'] as const
+const PARES_GRUPO: [number, number][] = [[0, 1], [2, 3], [0, 2], [3, 1], [3, 0], [1, 2]]
+
+/** Sorteio e forças (idempotente). Os lesionados no fim da época dão lugar ao seguinte da lista. */
+export function prepararTorneio(jogo: JogoComTorneios): Torneio | null {
   const tipo = torneioDoVerao(jogo.epoca.ano)
-  if (!tipo) return []
+  if (!tipo) return null
   let t = torneioAtual(jogo)
   if (!t) {
     t = { tipo, ano: jogo.epoca.ano + 1, epoca: jogo.epoca.ano, convocados: {}, grupos: [], jogos: [], fase: {}, jogado: false }
     convocar(jogo, t)
     torneios(jogo).push(t)
   }
-  if (t.jogado) return []
+  if (t.jogado || t.grupos.length) return t
   const { mundo } = jogo
-  // Lesionados no fim da época dão lugar ao seguinte da lista.
   for (const cod of Object.keys(t.convocados)) {
     if (t.convocados[cod].some((id) => jogo.epoca.indisponiveis[id]?.motivo === 'lesao' || !mundo.jogadores[id]?.clubeId)) {
       t.convocados[cod] = escolherConvocados(jogo, cod, VAGAS)
@@ -233,25 +243,84 @@ export function jogarTorneio(jogo: JogoComTorneios): { titulo: string; texto: st
   const ord = PARTICIPANTES[tipo].slice().sort((a, b) => f[b] - f[a] || a.localeCompare(b))
   const potes = [0, 1, 2, 3].map((p) => rng.shuffle(ord.slice(p * 4, p * 4 + 4)))
   t.grupos = [0, 1, 2, 3].map((g) => potes.map((p) => p[g]))
-  const pares: [number, number][] = [[0, 1], [2, 3], [0, 2], [3, 1], [3, 0], [1, 2]]
-  t.grupos.forEach((gr, g) => { for (const [i, k] of pares) jogar(jogo, t!, f, rng, `Grupo ${'ABCD'[g]}`, gr[i], gr[k], false) })
-  const tabs = t.grupos.map((_, g) => tabelaGrupo(t!, g))
-  for (const tab of tabs) for (const [cod] of tab.slice(2)) t.fase[cod] = 'fase de grupos'
-  // Quartos: 1.º A x 2.º B, 1.º B x 2.º A, 1.º C x 2.º D, 1.º D x 2.º C.
-  const q = [[tabs[0][0][0], tabs[1][1][0]], [tabs[2][0][0], tabs[3][1][0]], [tabs[1][0][0], tabs[0][1][0]], [tabs[3][0][0], tabs[2][1][0]]]
-  const venc: string[] = []
-  for (const [a, b] of q) { const x = jogar(jogo, t, f, rng, 'Quartos de final', a, b, true); const v = vencedor(x); venc.push(v); t.fase[v === a ? b : a] = 'quartos de final' }
-  const fin: string[] = []
-  for (const [a, b] of [[venc[0], venc[1]], [venc[2], venc[3]]]) { const x = jogar(jogo, t, f, rng, 'Meias-finais', a, b, true); const v = vencedor(x); fin.push(v); t.fase[v === a ? b : a] = 'meias-finais' }
-  const final = jogar(jogo, t, f, rng, 'Final', fin[0], fin[1], true)
-  t.campeao = vencedor(final)
-  t.fase[t.campeao === fin[0] ? fin[1] : fin[0]] = 'final'
-  t.fase[t.campeao] = 'campeão'
+  t.forcas = f
+  t.ronda = 0
+  t.rng = rng.state()
+  return t
+}
+
+/** Os jogos [fase, a, b] da ronda atual (vazio quando o torneio acabou). */
+export function jogosDaRonda(t: Torneio): [string, string, string][] {
+  const r = t.ronda ?? 0
+  if (r < 3) return t.grupos.flatMap((gr, g) => PARES_GRUPO.slice(r * 2, r * 2 + 2).map(([i, k]) => [`Grupo ${'ABCD'[g]}`, gr[i], gr[k]] as [string, string, string]))
+  if (r === 3) {
+    const tabs = t.grupos.map((_, g) => tabelaGrupo(t, g))
+    // Quartos: 1.º A x 2.º B, 1.º C x 2.º D, 1.º B x 2.º A, 1.º D x 2.º C.
+    return [[tabs[0][0][0], tabs[1][1][0]], [tabs[2][0][0], tabs[3][1][0]], [tabs[1][0][0], tabs[0][1][0]], [tabs[3][0][0], tabs[2][1][0]]]
+      .map(([a, b]) => ['Quartos de final', a, b])
+  }
+  const anterior = r === 4 ? 'Quartos de final' : r === 5 ? 'Meias-finais' : ''
+  const v = t.jogos.filter((x) => x.fase === anterior).map(vencedor)
+  if (r === 4) return [['Meias-finais', v[0], v[1]], ['Meias-finais', v[2], v[3]]]
+  if (r === 5) return [['Final', v[0], v[1]]]
+  return []
+}
+
+/** Portugal ainda joga nesta ronda. */
+export function jogoDePortugal(t: Torneio): [string, string, string] | undefined {
+  return t.jogado ? undefined : jogosDaRonda(t).find(([, a, b]) => a === 'PT' || b === 'PT')
+}
+
+/**
+ * Joga a ronda atual. Os jogos `vivos` (jogados ao vivo, com o mesmo a/b) entram como vieram; os outros simulam-se.
+ * Atualiza até onde chegou cada seleção. Devolve os jogos da ronda.
+ */
+export function jogarRondaTorneio(jogo: JogoComTorneios, vivos: JogoTorneio[] = []): JogoTorneio[] {
+  const t = torneioAtual(jogo)
+  if (!t || t.jogado || !t.grupos.length) return []
+  const r = t.ronda ?? 0
+  const lista = jogosDaRonda(t)
+  if (!lista.length) return []
+  const f = t.forcas ?? forcas(jogo, t)
+  const rng = createRng(t.rng ?? mistura(jogo.mundo.semente, t.ano, 0x70e0))
+  const out: JogoTorneio[] = []
+  for (const [fase, a, b] of lista) {
+    const v = vivos.find((x) => x.a === a && x.b === b)
+    if (v) { const x = { ...v, fase }; t.jogos.push(x); out.push(x) } else out.push(jogar(jogo, t, f, rng, fase, a, b, r >= 3))
+  }
+  if (r === 2) for (const g of t.grupos.keys()) for (const [cod] of tabelaGrupo(t, g).slice(2)) t.fase[cod] = 'fase de grupos'
+  if (r >= 3) {
+    const nome = r === 3 ? 'quartos de final' : r === 4 ? 'meias-finais' : 'final'
+    for (const x of out) { const v = vencedor(x); t.fase[v === x.a ? x.b : x.a] = nome }
+    if (r === 5) { t.campeao = vencedor(out[0]); t.fase[t.campeao] = 'campeão' }
+  }
+  t.ronda = r + 1
+  t.rng = rng.state()
+  return out
+}
+
+/**
+ * Joga o torneio no fim da época (antes de fecharEpoca: os planteis e lesões ainda são os da época).
+ * Continua de onde ficou (rondas jogadas ao vivo). Devolve notícias (título e texto) ou nada se não houver torneio.
+ */
+export function jogarTorneio(jogo: JogoComTorneios): { titulo: string; texto: string }[] {
+  const t = prepararTorneio(jogo)
+  if (!t || t.jogado) return []
+  let guarda = 0
+  while ((t.ronda ?? 0) < RONDAS_TORNEIO.length && guarda++ < 10) jogarRondaTorneio(jogo)
+  return fecharTorneio(jogo, t)
+}
+
+/** Fim do torneio: melhor marcador, melhor jogador, efeitos nos jogadores e notícias. */
+function fecharTorneio(jogo: JogoComTorneios, t: Torneio): { titulo: string; texto: string }[] {
+  const { mundo } = jogo
   t.jogado = true
+  const final = t.jogos.find((x) => x.fase === 'Final')!
+  t.campeao ??= vencedor(final)
 
   // Marcadores e melhor jogador (golos, depois a força, de quem chegou mais longe).
   const golos = new Map<number, number>()
-  for (const x of t.jogos) for (const id of x.marcadores) golos.set(id, (golos.get(id) ?? 0) + 1)
+  for (const x of t.jogos) for (const id of x.marcadores) if (mundo.jogadores[id]) golos.set(id, (golos.get(id) ?? 0) + 1)
   const ordem = [...golos.entries()].sort((a, b) => b[1] - a[1] || (mundo.jogadores[b[0]]?.forca ?? 0) - (mundo.jogadores[a[0]]?.forca ?? 0) || a[0] - b[0])
   if (ordem.length) t.goleador = { id: ordem[0][0], golos: ordem[0][1] }
   const campeoes = t.convocados[t.campeao] ?? []

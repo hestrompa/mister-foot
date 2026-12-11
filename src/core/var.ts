@@ -39,7 +39,7 @@ export const JANELA_PEDIDO = 2
 
 /** Jogos com VAR: 1.ª divisão, Europa e taça quando joga um clube da 1.ª. */
 export function temVar(p: Partida, mundo?: Mundo): boolean {
-  if (p.competicao === 'europa') return true
+  if (p.competicao === 'europa' || p.competicao === 'selecoes') return true
   if (p.competicao === 'liga') return p.divisao === 1
   return mundo?.clubes[p.casaId]?.divisao === 1 || mundo?.clubes[p.foraId]?.divisao === 1
 }

@@ -1,6 +1,7 @@
 import { euros } from '../core/formato'
 import { atributo } from '../core/atributos'
 import { personalidadeDe } from '../core/personalidade'
+import { modoRepVisivel } from './avisos'
 import { useEffect, useRef, useState } from 'react'
 import { apito, gravarSom, publicoFundo, somGolo, somLigado, somOportunidade, somVar } from './som'
 import { fazerPedido } from './Revisao'
@@ -27,7 +28,14 @@ import { MelhoresMomentos } from './MelhoresMomentos'
 import { dadosPartilha } from '../core/partilhar'
 import { condicoesDe } from '../core/condicoes'
 import { Icone } from './IconesVivo'
+<<<<<<< HEAD
 import { ControlosVivo, EfeitoDecisaoLinha, GolosLista, LeituraAdjunto, JogosVivo, OutrosResultados, PlacarVivo, RelatoVivo } from './VivoPartes'
+=======
+import { AnaliseJogo } from './AnaliseJogo'
+import { verJogo } from '../core/nevoeiro'
+import { analisarJogo } from '../core/analise'
+import { ControlosVivo, EfeitoDecisaoLinha, GolosLista, JogosVivo, OutrosResultados, PlacarVivo, RelatoVivo } from './VivoPartes'
+>>>>>>> origin/main
 
 type Fase = 'jogo' | 'intervalo' | 'lesao' | 'pausa' | 'penalti' | 'resumo' | 'repeticao'
 
@@ -192,7 +200,7 @@ export function AoVivo({ jogo, guardar, continuar }: { jogo: Jogo; guardar: () =
             if (cena) cenas.current.push(cena)
             if (cena && posAviso.current && ev.lance.origem === 'penalti') { cena = cenaDepoisDoAviso(cena); posAviso.current = false }
             if (cena) {
-              const m = modoRepRef.current
+              const m = modoRepVisivel(modoRepRef.current)
               if (!saltando.current && (m === 'tudo' || (m === 'golos' && (ev.tipo === 'golo' || ev.tipo === 'var')))) {
                 repPend.current = cena
                 // Em direto: esconder o desfecho até a jogada acabar.
@@ -214,7 +222,7 @@ export function AoVivo({ jogo, guardar, continuar }: { jogo: Jogo; guardar: () =
           }
           // Cartões e lesões também se veem no campo (só com as repetições todas ligadas).
           if (ev.tipo === 'amarelo' || ev.tipo === 'vermelho' || ev.tipo === 'lesao') {
-            const mostrar = !saltando.current && !repPend.current && modoRepRef.current === 'tudo'
+            const mostrar = !saltando.current && !repPend.current && modoRepVisivel(modoRepRef.current) === 'tudo'
             // As expulsões entram nos melhores momentos, mesmo vistas só no relato.
             const cena = mostrar || ev.tipo === 'vermelho' ? criarIncidente(ev, emCampoDe(mundo, e), (sementeJornada(jogo, 600 + ev.minuto, sorte) ^ (ev.jogadorId ?? 0)) >>> 0) : null
             if (cena && ev.tipo === 'vermelho') cenas.current.push(cena)
@@ -274,6 +282,7 @@ export function AoVivo({ jogo, guardar, continuar }: { jogo: Jogo; guardar: () =
     ini.base.forEach((l, i) => { antes[l.clubeId] = i })
     concluirJornada(mundo, epoca, sementeJornada(jogo, 999, sorte))
     const depois = tabela(mundo, epoca, div)
+    verJogo(jogo, meu.partida, meuLado)
     guardar()
     setResumo({ minha: meu.partida, outras: estados.slice(1).map((e) => e.partida), antes, depois, jornada, cenas: cenas.current.slice(), outrasCenas: { ...outrasCenas.current }, estado: meu })
     setFase('resumo')
@@ -331,7 +340,7 @@ export function AoVivo({ jogo, guardar, continuar }: { jogo: Jogo; guardar: () =
     concluir()
   }
 
-  if (fase === 'resumo' && resumo) return <ResumoJornada jogo={jogo} r={resumo} continuar={continuar} />
+  if (fase === 'resumo' && resumo) return <ResumoJornada jogo={jogo} r={resumo} continuar={continuar} guardar={guardar} />
 
   const ao = tabelaAoVivo(ini.base, estados)
   const mp = meu.partida
@@ -541,7 +550,7 @@ export function PainelSubs({ jogo, estado, lado, fase, lesionado, retomar, atual
   )
 }
 
-function ResumoJornada({ jogo, r, continuar }: { jogo: Jogo; r: Resumo; continuar: () => void }) {
+function ResumoJornada({ jogo, r, continuar, guardar }: { jogo: Jogo; r: Resumo; continuar: () => void; guardar: () => void }) {
   const { mundo, clubeId } = jogo
   const p = r.minha
   const casa = p.casaId === clubeId
@@ -561,7 +570,7 @@ function ResumoJornada({ jogo, r, continuar }: { jogo: Jogo; r: Resumo; continua
         </div>
         <GolosLista mundo={mundo} p={p} />
         <MelhoresMomentos mundo={mundo} p={p} cenas={r.cenas} />
-        {p.porque && <p className="porque">{p.porque}</p>}
+        <AnaliseJogo analise={r.estado ? analisarJogo(mundo, r.estado, casa ? 'casa' : 'fora') : null} porque={p.porque} plano={jogo.escalacao.plano} aplicar={(pl) => { jogo.escalacao = { ...jogo.escalacao, plano: pl }; guardar() }} />
         <PartilharJogo dados={dadosPartilha(mundo, p, `${mundo.divisoes.find((d) => d.numero === div)?.nome ?? ''} · Jornada ${r.jornada}`)} ficheiro={`mister-foot-j${r.jornada}`} />
         <MelhorEmCampo mundo={mundo} partida={p} />
         {jogo.epoca.ultimoBalanco?.[clubeId] && (() => {
