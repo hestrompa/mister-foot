@@ -4,6 +4,13 @@ import { Icone } from './icones'
 
 export const NOVIDADES: { data: string; itens: string[] }[] = [
   {
+    data: '11/12',
+    itens: [
+      'Motor com território e fases de jogo: a bola anda pelo campo minuto a minuto e quem ganha o meio-campo empurra o jogo para o meio-campo do outro (onde se remata muito mais). A pressão alta rouba bolas lá à frente e a jogada começa aí (também no 2D, com o desarme); perder a bola com a equipa toda lá à frente deixa-te exposto ao contra-ataque; o bloco baixo e a linha baixa deixam chegar à entrada da área mas não deixam entrar. Novas estatísticas ao vivo: Território e Bolas roubadas à frente.',
+      'Leitura do jogo: o teu adjunto olha para os últimos 15 minutos e avisa no relato quando perdes o meio-campo, quando os contra-ataques deles fazem estragos, quando a pressão deles te rouba a bola à saída, quando eles ganham tudo pelo ar ou quando não consegues entrar no bloco baixo. No botão Equipa aparece o que ele diz, com um botão para fazer já o ajuste (estilo, linha, formação, marcação). Os treinadores da IA leem o jogo da mesma maneira e mexem na equipa a meio do jogo.',
+    ],
+  },
+  {
     data: '10/12',
     itens: [
       'O mesmo jogo em todas as provas: a taça, a Supertaça e a Europa ao vivo passam a ter tudo o que a liga tem (ícones no relato, jogadas de perigo, estatísticas e ímpeto, tempo e árbitro, som, botão Equipa com o jogo a correr, Queimar tempo e Tudo ao ataque, efeito das tuas decisões, golos dos outros jogos em caricas, repetição com VAR no pedido de revisão). Os resumos também: marcadores com bola, o porquê do resultado e os golos dos outros jogos. E o resultado aparece sempre do lado do teu clube (calendário, jogos anteriores, taça e Europa).',
