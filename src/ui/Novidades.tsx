@@ -4,6 +4,12 @@ import { Icone } from './icones'
 
 export const NOVIDADES: { data: string; itens: string[] }[] = [
   {
+    data: '11/12',
+    itens: [
+      'Passar a carreira entre o telemóvel e o PC, sem conta: no ecrã inicial, em "Passar para outro aparelho", envia a carreira em uso (Enviar pelo telemóvel, Copiar código ou Guardar ficheiro) e no outro aparelho usa Receber carreira (Abrir ficheiro, Colar código ou arrastar o ficheiro para o cartão). Se for a mesma carreira, atualiza o espaço dela em vez de ocupar outro, e avisa se a cópia que já tens é mais recente. Um código cortado ao colar é apanhado antes de estragar alguma coisa.',
+    ],
+  },
+  {
     data: '10/12',
     itens: [
       'O mesmo jogo em todas as provas: a taça, a Supertaça e a Europa ao vivo passam a ter tudo o que a liga tem (ícones no relato, jogadas de perigo, estatísticas e ímpeto, tempo e árbitro, som, botão Equipa com o jogo a correr, Queimar tempo e Tudo ao ataque, efeito das tuas decisões, golos dos outros jogos em caricas, repetição com VAR no pedido de revisão). Os resumos também: marcadores com bola, o porquê do resultado e os golos dos outros jogos. E o resultado aparece sempre do lado do teu clube (calendário, jogos anteriores, taça e Europa).',

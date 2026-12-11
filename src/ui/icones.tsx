@@ -21,6 +21,10 @@ const DESENHOS = {
   bola: <><circle cx="12" cy="12" r="9" /><path d="M12 7.5l4 2.9-1.5 4.7h-5L8 10.4z" /><path d="M12 3v4.5M21 10.4h-5M17.6 19.3l-3.1-4.2M6.4 19.3l3.1-4.2M3 10.4h5" /></>,
   euro: <path d="M17.5 6.5A6.5 6.5 0 1 0 17.5 17.5M4.5 10.5h9M4.5 13.5h9" />,
   escudo: <path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z" />,
+  sincronizar: <><rect x="2.5" y="5" width="10" height="7" rx="1" /><path d="M5 15h5" /><rect x="15" y="8" width="6.5" height="11" rx="1.5" /><path d="M8 18.5c2 1.5 5 1.5 6.5 0M12.5 2.5c2.3 0 4.5 1.2 5.5 3.5M16.5 5.5h1.8V3.7" /></>,
+  partilhar: <><circle cx="17.5" cy="5.5" r="2.5" /><circle cx="6.5" cy="12" r="2.5" /><circle cx="17.5" cy="18.5" r="2.5" /><path d="M8.7 10.7l6.6-3.9M8.7 13.3l6.6 3.9" /></>,
+  copiar: <><rect x="8.5" y="8.5" width="11" height="12" rx="1.5" /><path d="M15.5 8.5V5a1.5 1.5 0 0 0-1.5-1.5H6A1.5 1.5 0 0 0 4.5 5v10A1.5 1.5 0 0 0 6 16.5h2.5" /></>,
+  colar: <><rect x="5" y="4.5" width="14" height="16.5" rx="1.5" /><path d="M9 4.5V3h6v1.5M9 2.5h6v3H9zM8.5 10.5h7M8.5 14h7M8.5 17.5h4" /></>,
   lingua: <><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c2.5 2.6 3.7 5.6 3.7 9s-1.2 6.4-3.7 9c-2.5-2.6-3.7-5.6-3.7-9S9.5 5.6 12 3z" /></>,
 } satisfies Record<string, ReactNode>
 

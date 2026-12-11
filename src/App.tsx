@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { forcaClube, gerarMundo } from './core/mundo'
 import { divisoesDoPais, nivelDivisao, nomeDivisao, PAISES, PAISES_ESTRANGEIROS, paisDivisao, paisesDoMundo } from './core/ligas'
 import { ClubeSeparador } from './ui/Clube'
-import { AbrirCopia, descarregarCopia } from './ui/CopiaSeguranca'
+import { PassarAparelho } from './ui/CopiaSeguranca'
 import { AvisoConquistas } from './ui/Conquistas'
 import { PainelMetas, ResumoGanhos } from './ui/Metas'
 import { avancarMetas, estadoMetas, nivelMister } from './core/metas'
@@ -87,7 +87,7 @@ export default function App() {
       <Inicio
         temJogo={!!jogo}
         continuar={() => setEcra('jogo')}
-        copia={jogo ? () => descarregarCopia(jogo) : undefined}
+        jogo={jogo}
         aberto={() => { const j = carregar(); setJogo(j); if (j) setEcra('jogo') }}
         mudou={() => setJogo(carregar())}
         novo={(treinador, semente, estrangeiros, dificuldade) => {
@@ -122,7 +122,7 @@ function Rodape() {
   return <footer className="rodape">Mister-foot · {__VERSAO__} · clubes e jogadores fictícios</footer>
 }
 
-function Inicio({ temJogo, continuar, novo, copia, aberto, mudou }: { temJogo: boolean; continuar: () => void; novo: (t: string, s: number, estrangeiros: string[], dificuldade: Dificuldade) => void; copia?: () => void; aberto: () => void; mudou: () => void }) {
+function Inicio({ temJogo, continuar, novo, jogo, aberto, mudou }: { temJogo: boolean; continuar: () => void; novo: (t: string, s: number, estrangeiros: string[], dificuldade: Dificuldade) => void; jogo?: Jogo | null; aberto: () => void; mudou: () => void }) {
   const livre = temJogo ? espacoLivre() : 0
   const [erro, setErro] = useState('')
   const [treinador, setTreinador] = useState('')
@@ -201,14 +201,7 @@ function Inicio({ temJogo, continuar, novo, copia, aberto, mudou }: { temJogo: b
       <div className="inicio-lado">
       <Espacos aberto={aberto} mudou={mudou} />
       <Instalar />
-      <div className="cartao copia-seguranca">
-        <h2><Icone nome="descarregar" />Cópia de segurança</h2>
-        <p className="dica">As carreiras ficam gravadas neste browser. Guarda uma cópia da carreira em uso num ficheiro para a passar para outro aparelho ou não a perder se limpares o browser. Abrir uma cópia põe-na num espaço livre.</p>
-        <div className="copia-botoes">
-          {copia && <button type="button" className="botao" onClick={copia}><Icone nome="descarregar" />Guardar cópia num ficheiro</button>}
-          <AbrirCopia temJogo={temJogo} livre={livre} aberto={aberto} />
-        </div>
-      </div>
+      <PassarAparelho jogo={jogo} temJogo={temJogo} livre={livre} aberto={aberto} />
       <Novidades />
       </div>
       <Rodape />
