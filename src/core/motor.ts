@@ -525,6 +525,8 @@ function emCampo(mundo: Mundo, estado: EstadoJogo, lado: Lado): EmCampo[] {
     // Moral e cansaço acumulado das últimas semanas mexem pouco, mas mexem.
     const f = fatores(j)
     let ef = forcaNoLugar(j, pos) * fatorEnergia(energiaDe(estado, j)) * fatorMoral(j) * fatorFisico(j)
+    // Conversa ao intervalo (conversa.ts): cada um volta com mais ou menos garra. Sem conversa, 1.
+    ef *= (estado.conversa as { fator?: Record<number, number> } | undefined)?.fator?.[id] ?? 1
     // Relvado pesado: quem é forte fisicamente rende mais do que quem vive da técnica (e o contrário num relvado rápido).
     if (efc.fisico && pos !== 'GR') ef *= Math.pow(f.fis / f.pas, 0.35 * efc.fisico)
     // Marcado de perto: rende menos, conforme a qualidade do marcador.

@@ -465,6 +465,21 @@ try {
     await page.locator('.relato').getByText(/passa a jogar a avançado/).waitFor({ timeout: 5000 })
   })
 
+  await passo('conversa no balneário ao intervalo', async () => {
+    const vels = page.locator('button.vel')
+    await vels.last().click()
+    const painel = page.locator('.painel-subs')
+    // Repetições de golos podem atrasar: dá tempo até ao intervalo.
+    await painel.getByText('Intervalo', { exact: true }).waitFor({ timeout: 90000 })
+    const conv = page.getByTestId('conversa-intervalo')
+    await conv.waitFor({ timeout: 3000 })
+    await conv.getByRole('button', { name: 'Exigir mais' }).click()
+    await conv.locator('.ci-reacoes li').first().waitFor({ timeout: 3000 })
+    await foto('6d-conversa-intervalo.png')
+    await painel.getByRole('button', { name: 'Segunda parte' }).click()
+    await page.locator('.relato').getByText(/Conversa no balneário/).waitFor({ timeout: 5000 })
+  })
+
   await passo('saltar e ver o resumo', async () => {
     await saltarJogo()
     await page.getByText('Outros resultados').waitFor({ timeout: 10000 })

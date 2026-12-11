@@ -1,0 +1,12 @@
+.conversa-intervalo { margin: var(--esp-2) 0 var(--esp-3); padding: var(--esp-2) var(--esp-3); border: 1px solid var(--linha); border-radius: var(--raio-2); background: var(--fundo-2); }
+.conversa-intervalo .ci-tit { margin: 0 0 var(--esp-1); font-family: var(--letra-titulos); font-size: var(--tl-base); }
+.conversa-intervalo .dica { margin: 0 0 var(--esp-2); }
+.ci-tons { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: var(--esp-2); }
+.ci-resumo { margin: 0 0 var(--esp-1); font-weight: var(--peso-medio); }
+.ci-resumo.bom { color: var(--verde); }
+.ci-resumo.mau { color: var(--perigo); }
+.ci-reacoes { margin: 0; padding-left: 18px; font-size: var(--tl-s); color: var(--texto-2); display: grid; gap: 2px; }
+.ci-reacoes li.bom::marker { color: var(--verde); }
+.ci-reacoes li.mau::marker { color: var(--perigo); }
+.ci-reacoes li.mau { color: var(--texto); }
+.conversa-feita { margin: 0 0 var(--esp-2); }

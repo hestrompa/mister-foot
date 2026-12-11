@@ -1,6 +1,8 @@
 // Peças do ecrã do jogo ao vivo, iguais na liga, na taça, na Supertaça e na Europa:
 // placar com condições e estatísticas, controlos, relato com ícones e lista dos outros jogos.
+import { conversaFeita, conversarIntervalo, DICA_TOM, NOME_TOM, TONS, type ResultadoConversa } from '../core/conversa'
 import { useState, type ReactNode } from 'react'
+import './conversa.css'
 import type { Mundo } from '../core/types'
 import type { EventoJogo, Lado, Partida } from '../core/partida'
 import { condicoesDoJogo, jogoComVar, lancesDoMinuto, mudarOrdem, ordemDe, pedidosRestantes, type EstadoJogo } from '../core/motor'
@@ -246,6 +248,42 @@ export function SeriePenaltis({ mundo, p }: { mundo: Mundo; p: Partida }) {
           {p.serie!.filter((x) => x[0] === l).map((x, i) => <span key={i} className={`pen ${x[2] ? 'marcou' : 'falhou'}`} title={`${mundo.jogadores[x[1]]?.curto ?? ''}: ${x[2] ? 'golo' : 'falhou'}`}><IconeProva nome={x[2] ? 'certo' : 'errado'} /></span>)}
         </div>
       ))}
+    </div>
+  )
+}
+
+/** Conversa no balneário ao intervalo: escolhe-se o tom e vê-se como cada um reagiu (uma vez por jogo). */
+export function ConversaIntervalo({ mundo, estado, lado, atualizar }: { mundo: Mundo; estado: EstadoJogo; lado: Lado; atualizar: () => void }) {
+  const [res, setRes] = useState<ResultadoConversa | null>(null)
+  const feita = conversaFeita(estado, lado)
+  if (feita && !res) return <p className="dica conversa-feita">Conversa no balneário feita ({NOME_TOM[feita].toLowerCase()}).</p>
+  return (
+    <div className="conversa-intervalo" data-testid="conversa-intervalo">
+      <h4 className="ci-tit">Conversa no balneário</h4>
+      {!res ? (
+        <>
+          <p className="dica">Como falas com eles? Cada um reage à sua maneira (personalidade, moral e o resultado).</p>
+          <div className="ci-tons">
+            {TONS.map((t) => (
+              <button key={t} className="botao" title={DICA_TOM[t]} onClick={() => {
+                const r = conversarIntervalo(mundo, estado, lado, t)
+                registarDecisao(estado, lado, `conversa: ${NOME_TOM[t].toLowerCase()}`)
+                setRes(r)
+                atualizar()
+              }}>{NOME_TOM[t]}</button>
+            ))}
+          </div>
+        </>
+      ) : (
+        <>
+          <p className={`ci-resumo ${res.media >= 0.005 ? 'bom' : res.media <= -0.005 ? 'mau' : ''}`}>{res.resumo}</p>
+          <ul className="ci-reacoes">
+            {res.reacoes.slice(0, 4).map((r) => (
+              <li key={r.id} className={r.delta >= 0.012 ? 'bom' : r.delta <= -0.012 ? 'mau' : ''}>{r.texto}</li>
+            ))}
+          </ul>
+        </>
+      )}
     </div>
   )
 }

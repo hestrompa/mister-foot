@@ -30,7 +30,7 @@ import { Icone } from './IconesVivo'
 import { AnaliseJogo } from './AnaliseJogo'
 import { verJogo } from '../core/nevoeiro'
 import { analisarJogo } from '../core/analise'
-import { ControlosVivo, EfeitoDecisaoLinha, GolosLista, JogosVivo, OutrosResultados, PlacarVivo, RelatoVivo } from './VivoPartes'
+import { ControlosVivo, ConversaIntervalo, EfeitoDecisaoLinha, GolosLista, JogosVivo, OutrosResultados, PlacarVivo, RelatoVivo } from './VivoPartes'
 
 type Fase = 'jogo' | 'intervalo' | 'lesao' | 'pausa' | 'penalti' | 'resumo' | 'repeticao'
 
@@ -476,6 +476,7 @@ export function PainelSubs({ jogo, estado, lado, fase, lesionado, retomar, atual
         <span className="dica">{restam} substituições restantes</span>
       </div>
       <EfeitoDecisaoLinha estado={estado} lado={lado} />
+      {fase === 'intervalo' && <ConversaIntervalo mundo={mundo} estado={estado} lado={lado} atualizar={atualizar} />}
       {fase === 'lesao' && lesionado != null && <p className="aviso-txt">{mundo.jogadores[lesionado].curto} lesionou-se. Escolhe quem entra.</p>}
       <div className="grupo-botoes">
         {POSTURAS.map((x) => (
