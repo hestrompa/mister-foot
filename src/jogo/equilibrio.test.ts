@@ -7,6 +7,8 @@ import { concluirJornada, epocaTerminada, novaEpoca, tabela } from '../core/epoc
 import { escalarAuto } from '../core/motor'
 import type { Jogo } from '../core/types'
 import { carregar, gravar } from './gravar'
+import { torneioPorJogar } from '../core/torneio-vivo'
+import type { JogoComTorneios } from '../core/torneios'
 import { garantirStaff } from '../core/staff-ia'
 import { garantirRivais } from '../core/rivalidades'
 
@@ -88,6 +90,12 @@ describe('gravar e carregar a meio da época', () => {
       let n = 0
       while (!epocaTerminada(epoca)) concluirJornada(mundo, epoca, n++)
       gravar({ mundo, epoca, escalacao: escalarAuto(mundo, clubeId, new Set()), treinador: 'T', clubeId, criado: '' })
+      // 2027/28 acaba com o Europeu: a época espera que o mister oriente Portugal (ou mande simular).
+      const espera = carregar()! as JogoComTorneios
+      expect(espera.mundo.epoca).toBe(2027)
+      expect(torneioPorJogar(espera)).toBeTruthy()
+      torneioPorJogar(espera)!.simular = true
+      gravar(espera)
       const j = carregar()!
       expect(j.mundo.epoca).toBe(2028)
       expect(j.epoca.jornada).toBe(1)

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { ONome, doNome, paraNome } from '../core/artigos'
 import type { Clube, Mundo } from '../core/types'
 import type { Lado } from '../core/partida'
 import type { Condicoes, Relvado, Tempo } from '../core/condicoes'
@@ -946,11 +947,11 @@ export function Repeticao2D({ cena, mundo, casa, fora, fim, rotuloFim = 'Continu
 
   const lado = cena.atacante === 'casa' ? casa : fora
   const TEASER: Record<CenaRepeticao['origem'], string> = {
-    jogada: `Ataque perigoso do ${lado.nome}...`, contra: `Contra-ataque do ${lado.nome}!`, canto: `Canto para o ${lado.nome}...`,
-    livre: `Livre perigoso para o ${lado.nome}...`, longe: `O ${lado.nome} arrisca de longe...`, penalti: `O ${lado.nome} entra na área...`,
+    jogada: `Ataque perigoso ${doNome(lado.nome)}...`, contra: `Contra-ataque ${doNome(lado.nome)}!`, canto: `Canto ${paraNome(lado.nome)}...`,
+    livre: `Livre perigoso ${paraNome(lado.nome)}...`, longe: `${ONome(lado.nome)} arrisca de longe...`, penalti: `${ONome(lado.nome)} entra na área...`,
   }
   const tipo = cena.incidente ? TIPO_INCIDENTE[cena.incidente.tipo] : cena.origem === 'penalti' && marco === 0 ? 'Jogada' : ORIGEM[cena.origem]
-  const texto = cena.var && marco === 2 && varFase < 2 ? (varFase === 1 ? 'O VAR está a ver o lance...' : 'Golo! Mas o lance vai ser verificado...') : marco === 2 ? cena.texto : cena.origem === 'penalti' && marco === 1 ? `Penálti para o ${lado.nome}!` : TEASER[cena.origem]
+  const texto = cena.var && marco === 2 && varFase < 2 ? (varFase === 1 ? 'O VAR está a ver o lance...' : 'Golo! Mas o lance vai ser verificado...') : marco === 2 ? cena.texto : cena.origem === 'penalti' && marco === 1 ? `Penálti ${paraNome(lado.nome)}!` : TEASER[cena.origem]
   if (cena.ambiente) {
     return (
       <div className="cartao campo-vivo" data-testid="campo-vivo">

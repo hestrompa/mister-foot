@@ -39,7 +39,7 @@ export interface EventoFicha {
 export interface FichaJogo {
   id: string
   ano: number
-  competicao: 'liga' | 'taca' | 'europa'
+  competicao: 'liga' | 'taca' | 'europa' | 'selecoes'
   /** Ex.: "Jornada 5", "Taça · Oitavos", "Supertaça". */
   ronda: string
   casa: EquipaFicha

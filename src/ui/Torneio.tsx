@@ -48,14 +48,14 @@ export function TorneioSelecoes({ jogo }: { jogo: JogoComTorneios }) {
   for (const x of t.jogos) for (const id of x.marcadores) golos.set(id, (golos.get(id) ?? 0) + 1)
   return (
     <div className="torneio" data-testid="torneio">
-      <h4 className="torneio-tit"><Icone nome="taca" /> {nomeT}{t.jogado && t.campeao ? ` · campeã: ${nomeSelecao(t.campeao)}` : ' · convocatória'}</h4>
+      <h4 className="torneio-tit"><Icone nome="taca" /> {nomeT}{t.jogado && t.campeao ? ` · campeã: ${nomeSelecao(t.campeao)}` : t.grupos.length ? ' · a decorrer' : ' · convocatória'}</h4>
       {t.jogado ? (
         <p>
           Portugal: <b>{t.fase.PT ?? '?'}</b>.
           {t.goleador && <> Melhor marcador: <b>{mundo.jogadores[t.goleador.id]?.nome ?? '?'}</b> ({t.goleador.golos}).</>}
           {t.melhor && <> Melhor jogador: <b>{mundo.jogadores[t.melhor]?.nome ?? '?'}</b>.</>}
         </p>
-      ) : <p className="nota">Joga-se no fim da época. Se algum convocado se lesionar até lá, entra o seguinte da lista.</p>}
+      ) : t.grupos.length ? <p className="nota">Portugal: {t.fase.PT ?? 'em prova'}.</p> : <p className="nota">Joga-se no fim da época. Se algum convocado se lesionar até lá, entra o seguinte da lista.</p>}
       {meus.length ? (
         <ul className="bn-lista">
           {meus.map(({ cod, j }) => (
@@ -63,10 +63,10 @@ export function TorneioSelecoes({ jogo }: { jogo: JogoComTorneios }) {
           ))}
         </ul>
       ) : <p className="nota">Nenhum jogador teu foi convocado.</p>}
-      <button className="botao fantasma" onClick={() => setAbrir(!abrir)}>{abrir ? 'Esconder' : t.jogado ? 'Ver o torneio' : 'Ver os 23 de Portugal'}</button>
+      <button className="botao fantasma" onClick={() => setAbrir(!abrir)}>{abrir ? 'Esconder' : t.grupos.length ? 'Ver o torneio' : 'Ver os 23 de Portugal'}</button>
       {abrir && (
         <div className="torneio-det">
-          {t.jogado && (
+          {t.grupos.length > 0 && (
             <>
               <div className="torneio-grupos">
                 {t.grupos.map((_, g) => (

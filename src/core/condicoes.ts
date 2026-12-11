@@ -133,6 +133,8 @@ function hash(s: string): number {
 
 /** Mês do jogo (0 = janeiro): a liga começa em agosto e acaba em maio. */
 export function mesDoJogo(p: Partida, totalJornadas = 34): number {
+  // Europeu e Mundial: junho.
+  if (p.competicao === 'selecoes') return 5
   if (p.jornada > 0) return (7 + Math.floor(((p.jornada - 1) * 10) / Math.max(1, totalJornadas))) % 12
   // Taça e Europa: do outono à primavera.
   return [9, 10, 11, 0, 1, 2, 3][hash(p.id + 'm') % 7]

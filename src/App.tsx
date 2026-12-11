@@ -28,6 +28,8 @@ import { aplicarDificuldade, DIFICULDADES, type Dificuldade } from './core/dific
 import { Espacos } from './ui/Espacos'
 import { Instalar } from './ui/Instalar'
 import { ProntoSemRede } from './ui/Rede'
+import { guardarLembrete, marcarIcone } from './ui/avisos'
+import { Avisos } from './ui/Avisos'
 import { Logotipo } from './ui/Marca'
 import { Icone } from './ui/icones'
 import './ui/inicio.css'
@@ -52,7 +54,9 @@ import { AoVivoEuropa, EuropaSeparador, avisoEuropa } from './ui/Europa'
 import { avancarDirecao } from './core/direcao'
 import { avancarBalneario } from './core/balneario-acoes'
 import { avancarSelecao } from './core/selecao'
-import { avancarTorneio, jogarTorneio } from './core/torneios'
+import { avancarTorneio, jogarTorneio, torneioAtual } from './core/torneios'
+import { torneioPorJogar } from './core/torneio-vivo'
+import { AoVivoTorneio, PreJogoTorneio } from './ui/TorneioVivo'
 import { Balneario, conflitosPendentes } from './ui/Balneario'
 import { registarFichas } from './core/fichas'
 import { avancarImprensa, noticiaExtra, noticiasPorLer } from './core/imprensa'
@@ -202,6 +206,7 @@ function Inicio({ temJogo, continuar, novo, jogo, aberto, mudou }: { temJogo: bo
       <div className="inicio-lado">
       <Espacos aberto={aberto} mudou={mudou} />
       <Instalar />
+      <Avisos />
       <PassarAparelho jogo={jogo} temJogo={temJogo} livre={livre} aberto={aberto} />
       <Novidades />
       </div>
@@ -295,6 +300,14 @@ function Principal({ jogo, sair, atualizar }: { jogo: Jogo; sair: () => void; at
   const [euVivo, setEuVivo] = useState<string | null>(null)
   const pendEu = pendTaca ? null : meuJogoEuropa(jogo as JogoComEuropa)
   const [fim, setFim] = useState<DadosFimEpoca | null>(null)
+  // Europeu/Mundial no fim da época: o mister orienta Portugal até sair do torneio (ou mandar simular).
+  const [torneioVivo, setTorneioVivo] = useState<string | null>(null)
+  const pendTorneio = !aoVivo && !fim && !despedido(jogo) ? torneioPorJogar(jogo) : null
+
+  // Número no ícone da app (o que espera por ti) e lembrete diário para o service worker.
+  const porTratar = propostasPendentes(jogo) + ofertasPendentes(jogo) + conflitosPendentes(jogo) + (pendTaca || pendEu ? 1 : 0)
+  useEffect(() => { marcarIcone(porTratar) }, [porTratar])
+  useEffect(() => { guardarLembrete(jogo) }, [jogo, jogo.epoca?.jornada])
 
   // Menos de 11 disponíveis para o próximo jogo: sobem juniores de urgência (o jogo nunca fica preso).
   useEffect(() => {
@@ -390,6 +403,15 @@ function Principal({ jogo, sair, atualizar }: { jogo: Jogo; sair: () => void; at
       if (nova) atualizar({ ...jogo, escalacao: nova })
       return
     }
+    // Europeu ou Mundial: o mister orienta Portugal antes de a época fechar (despedido, simula-se).
+    if (despedido(jogo)) { const t = torneioAtual(jogo); if (t && !t.jogado) t.simular = true }
+    if (torneioPorJogar(jogo)) { atualizar(jogo); return }
+    fecharEpocaJogo()
+  }
+
+  const fecharEpocaJogo = () => {
+    setTorneioVivo(null)
+    setSep('jogo')
     const divisaoAntes = meu.divisao
     const posicao = tabela(mundo, jogo.epoca, divisaoAntes).findIndex((l) => l.clubeId === meu.id) + 1
     for (const n of jogarTorneio(jogo)) noticiaExtra(jogo, 'epoca', n.titulo, n.texto)
@@ -423,6 +445,18 @@ function Principal({ jogo, sair, atualizar }: { jogo: Jogo; sair: () => void; at
 
   if (fim) {
     return <div className="ecra jogo shell">{cabecalho}<main className="conteudo"><FimEpoca jogo={jogo} d={fim} continuar={() => setFim(null)} /></main></div>
+  }
+  if (torneioVivo) {
+    return (
+      <div className="ecra jogo ecra-vivo">
+        <AoVivoTorneio key={torneioVivo} jogo={jogo} guardar={() => atualizar(jogo)} continuar={() => {
+          setTorneioVivo(null)
+          setSep('jogo')
+          if (torneioPorJogar(jogo)) atualizar(jogo)
+          else fecharEpocaJogo()
+        }} />
+      </div>
+    )
   }
   if (tacaVivo) {
     return (
@@ -471,7 +505,7 @@ function Principal({ jogo, sair, atualizar }: { jogo: Jogo; sair: () => void; at
       {cabecalho}
       <Navegacao<Separador>
         seccoes={[
-          { s: 'jogo', subs: [{ k: 'jogo', t: 'Próximo jogo', n: pendTaca || pendEu ? '!' : undefined }, { k: 'calendario', t: 'Calendário' }] },
+          { s: 'jogo', subs: [{ k: 'jogo', t: 'Próximo jogo', n: pendTaca || pendEu || pendTorneio ? '!' : undefined }, { k: 'calendario', t: 'Calendário' }] },
           { s: 'equipa', subs: [{ k: 'plantel', t: 'Plantel' }, { k: 'balneario', t: 'Balneário', n: conflitosPendentes(jogo) }, { k: 'staff', t: 'Staff', n: descobertasNovas(jogo.mundo, jogo.clubeId) }, { k: 'mercado', t: 'Mercado', n: propostasPendentes(jogo) }] },
           { s: 'competicoes', subs: [{ k: 'classificacao', t: 'Classificação' }, { k: 'divisoes', t: 'Divisões' }, { k: 'taca', t: 'Taça', n: pendTaca ? '!' : undefined }, { k: 'europa', t: 'Europa', n: pendEu ? '!' : undefined }] },
           { s: 'clube', subs: [{ k: 'clube', t: 'Clube' }] },
@@ -490,7 +524,11 @@ function Principal({ jogo, sair, atualizar }: { jogo: Jogo; sair: () => void; at
       {sep === 'jogo' && (
         <div className="sep-jogo">
           <div className="sep-jogo-main">
-            {(pendTaca
+            {(pendTorneio
+          ? <PreJogoTorneio key={`torneio-${pendTorneio.ano}-${pendTorneio.ronda}`} jogo={jogo} atualizar={() => atualizar(jogo)}
+              jogar={() => setTorneioVivo(`${pendTorneio.ano}-${pendTorneio.ronda}`)}
+              simular={() => { pendTorneio.simular = true; fecharEpocaJogo() }} />
+          : pendTaca
           ? <PreJogo key="taca" jogo={jogo} mudar={mudarEscalacao} avisos={avisosJogo} outro={avisoTaca(jogo as JogoComTaca, pendTaca.ronda, pendTaca.partida)} jogar={() => setTacaVivo(`${jogo.epoca.ano}-${pendTaca.partida.id}`)} />
           : pendEu
             ? <PreJogo key="europa" jogo={{ ...jogo, mundo: mundoEuropa(jogo as JogoComEuropa) }} mudar={mudarEscalacao} avisos={avisosJogo} outro={avisoEuropa(jogo as JogoComEuropa, pendEu.comp, pendEu.ronda, pendEu.partida, pendEu.dia)} jogar={() => setEuVivo(`${jogo.epoca.ano}-${pendEu.partida.id}`)} />
